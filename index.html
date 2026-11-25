@@ -8,7 +8,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -18,7 +18,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
             display: ['Montserrat', 'system-ui', 'sans-serif'],
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
           },
@@ -58,7 +58,7 @@
     }
 
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-family: 'Inter', system-ui, sans-serif;
       background-color: #0A1526;
       background-image:
         radial-gradient(ellipse 80% 45% at 15% 0%, rgba(212, 175, 55, 0.09), transparent 60%),
@@ -91,14 +91,53 @@
 
     .topic-card {
       background: linear-gradient(165deg, rgba(24, 47, 84, 0.94) 0%, rgba(14, 29, 53, 0.97) 100%);
-      border: 1px solid rgba(212, 175, 55, 0.22);
+      border: 1px solid rgba(212, 175, 55, 0.25);
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
     .topic-card:hover {
       transform: translateY(-4px);
-      border-color: rgba(212, 175, 55, 0.62);
-      box-shadow: 0 22px 44px -16px rgba(3, 8, 18, 0.95), 0 0 28px -10px rgba(212, 175, 55, 0.25);
+      border-color: rgba(212, 175, 55, 0.68);
+      box-shadow: 0 22px 44px -16px rgba(3, 8, 18, 0.95), 0 0 28px -10px rgba(212, 175, 55, 0.28);
+    }
+
+    /* Folder Tab Styling */
+    .folder-wrapper {
+      position: relative;
+      padding-top: 14px;
+    }
+
+    .folder-tab {
+      position: absolute;
+      top: 0;
+      left: 18px;
+      height: 18px;
+      min-width: 84px;
+      padding: 0 12px;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      background: linear-gradient(180deg, rgba(33, 62, 107, 0.98) 0%, rgba(24, 47, 84, 0.96) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-bottom: none;
+      display: inline-flex;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #F3D87F;
+      z-index: 1;
+      transition: border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .folder-wrapper:hover .folder-tab {
+      border-color: rgba(212, 175, 55, 0.78);
+    }
+
+    .folder-wrapper.is-all .folder-tab {
+      background: linear-gradient(135deg, #F3D87F 0%, #D4AF37 100%);
+      color: #0A1526;
+      border-color: #F3D87F;
     }
 
     .parchment-card {
@@ -198,25 +237,21 @@
         </div>
       </a>
 
-      <!-- Right: ONLY Student Auth / Profile Controls -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <!-- Logged Out -->
+      <!-- Right: Student Auth Button or Logged-in Profile Pill -->
+      <div class="flex items-center gap-2.5">
         <button id="auth-open-btn" onclick="openAuthModal('login')" class="gold-gradient-bg inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0A1526] shadow-lg shadow-gold-600/20 transition hover:brightness-105 active:scale-95">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span>Đăng nhập / Đăng ký</span>
+          <span>👤 Đăng nhập / Đăng ký</span>
         </button>
 
-        <!-- Logged In -->
-        <div id="student-nav-pill" class="hidden items-center gap-2 sm:gap-2.5">
-          <div class="flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-800/95 px-3 py-1.5">
-            <div id="nav-avatar-initials" class="flex h-7 w-7 items-center justify-center rounded-lg gold-gradient-bg text-xs font-black text-[#0A1526]">F</div>
-            <div class="leading-tight">
-              <p id="nav-student-name" class="max-w-[110px] sm:max-w-[150px] truncate text-xs font-bold text-cream-50">Học viên</p>
-              <div class="flex items-center gap-2 text-[11px] font-bold">
-                <span class="text-gold-200"><span id="nav-student-xp">0</span> XP</span>
-                <span class="text-amber-300">🔥 <span id="nav-student-streak">0</span></span>
+        <div id="student-nav-pill" class="hidden items-center gap-2">
+          <div class="flex items-center gap-2.5 rounded-xl border border-gold-400/30 bg-navy-800/90 px-3 py-1.5">
+            <div id="nav-avatar-initials" class="flex h-7 w-7 items-center justify-center rounded-lg gold-gradient-bg font-display text-xs font-black text-[#0A1526]">
+              F
+            </div>
+            <div class="hidden sm:block leading-tight">
+              <div id="nav-student-name" class="max-w-[120px] truncate text-xs font-bold text-cream-50">Học viên</div>
+              <div class="text-[10px] font-semibold text-gold-200">
+                <span id="nav-student-xp">0</span> XP • 🔥 <span id="nav-student-streak">0</span>
               </div>
             </div>
           </div>
@@ -230,6 +265,7 @@
           </button>
         </div>
       </div>
+
     </div>
   </header>
 
@@ -237,7 +273,7 @@
   <main id="top" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
     <!-- ================================================================
-         VIEW A: HOME SCREEN (HERO + TOPIC CARDS SELECTION GRID)
+         VIEW A: HOME SCREEN (HERO + TOPIC FOLDERS SELECTION GRID)
          ================================================================ -->
     <div id="home-view" class="space-y-8">
 
@@ -259,7 +295,7 @@
                 Conquer TOEIC <span class="gold-gradient-text">990</span> — From Zero to Hero
               </h1>
               <p class="max-w-2xl text-sm text-slate-300 leading-relaxed">
-                Chọn chủ đề bên dưới để luyện gõ từ phản xạ, Flashcards 3D và Trắc nghiệm chuẩn cấu trúc đề thi kèm <strong class="text-gold-200">Từ đồng nghĩa &amp; Bẫy TOEIC</strong>.
+                Chọn thư mục chủ đề bên dưới để xem trọn bộ từ vựng, <strong class="text-gold-200">Từ đồng nghĩa &amp; Bẫy TOEIC</strong>, rồi luyện tập ngay với Gõ từ phản xạ, Flashcards 3D và Trắc nghiệm.
               </p>
             </div>
 
@@ -287,21 +323,25 @@
               </div>
             </div>
 
-            <!-- Quick Summary Pills (Streak & Total XP & Vocab) -->
-            <div class="grid grid-cols-3 gap-3">
+            <!-- Quick Summary Pills -->
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
               <div class="rounded-xl border border-gold-400/20 bg-navy-900/75 px-3.5 py-3">
                 <p class="text-[11px] font-medium text-slate-400">Chuỗi ngày học</p>
-                <p class="mt-0.5 font-display text-lg sm:text-xl font-black text-cream-50">
+                <p class="mt-0.5 font-display text-lg font-black text-cream-50">
                   🔥 <span id="hero-streak">0</span> <span class="text-xs font-semibold text-gold-200">ngày</span>
                 </p>
               </div>
               <div class="rounded-xl border border-gold-400/20 bg-navy-900/75 px-3.5 py-3">
                 <p class="text-[11px] font-medium text-slate-400">Tổng điểm XP</p>
-                <p id="hero-xp" class="mt-0.5 font-display text-lg sm:text-xl font-black gold-gradient-text">0 XP</p>
+                <p id="hero-xp" class="mt-0.5 font-display text-lg font-black gold-gradient-text">0 XP</p>
               </div>
               <div class="rounded-xl border border-gold-400/20 bg-navy-900/75 px-3.5 py-3">
-                <p class="text-[11px] font-medium text-slate-400">Kho từ hiện có</p>
-                <p id="hero-vocab-count" class="mt-0.5 font-display text-lg sm:text-xl font-black text-cream-50">0 từ</p>
+                <p class="text-[11px] font-medium text-slate-400">Số thư mục</p>
+                <p id="hero-topic-count" class="mt-0.5 font-display text-lg font-black text-cream-50">0 Topic</p>
+              </div>
+              <div class="rounded-xl border border-gold-400/20 bg-navy-900/75 px-3.5 py-3">
+                <p class="text-[11px] font-medium text-slate-400">Bài đã luyện</p>
+                <p id="hero-sessions-count" class="mt-0.5 font-display text-lg font-black text-emerald-300">0 bài</p>
               </div>
             </div>
           </div>
@@ -324,43 +364,47 @@
                   <line x1="65" y1="6" x2="65" y2="33" stroke="#9F7A1C" stroke-width="2.4" stroke-linecap="round" />
                   <path d="M65 7 L86 11 L65 18 Z" fill="#D4AF37" />
                   <circle cx="54" cy="17" r="3.8" fill="#0A1526" />
-                  <path d="M54 21.5 L54 34 M54 25 L64 20 M54 25 L46 31 M54 34 L48 45 M54 34 L61 42" stroke="#0A1526" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                  <path d="M6 74 L46 37 L58 46 L68 35 L104 74 Z" fill="#0A1526" />
-                  <path d="M46 37 L54 50 L45 48 L36 58 Z" fill="#EFECE1" opacity="0.85" />
+                  <path d="M54 21 L54 35 M54 24 L64 20 M54 24 L46 29 M54 35 L48 45 M54 35 L60 43" stroke="#0A1526" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                  <polygon points="55,36 98,74 12,74" fill="#11223D" />
+                  <polygon points="55,36 72,56 56,50 42,57" fill="#D4AF37" />
                 </svg>
               </div>
 
-              <blockquote class="mt-5 font-serif text-base sm:text-lg italic font-medium leading-relaxed text-[#0E1E36]">
+              <blockquote class="mt-5 font-serif text-base sm:text-lg italic font-semibold leading-relaxed text-[#0A1526]">
                 “Your dream job is out there speaking English right now. Make sure you understand it when it calls.”
               </blockquote>
 
-              <div class="mt-4 flex items-center justify-between border-t border-[#0A1526]/15 pt-3">
-                <span class="font-serif text-xs sm:text-sm font-semibold italic text-[#8B6718]">— Ho Sy Thinh —</span>
-                <span class="font-display text-[10px] font-extrabold uppercase tracking-widest text-[#11223D]/70">Conquer TOEIC 990</span>
+              <div class="mt-4 flex items-center justify-between border-t border-[#0A1526]/12 pt-3">
+                <span class="font-display text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8B6718]">
+                  CONQUER TOEIC 990
+                </span>
+                <span class="font-serif text-xs sm:text-sm font-bold italic text-[#11223D]">
+                  — Ho Sy Thinh —
+                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. TOPIC SELECTION GRID (PRIMARY FOCUS) -->
+      <!-- 2. TOPIC FOLDERS GRID (PRIMARY FOCUS) -->
       <section class="space-y-5">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p class="font-display text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold-200">
-              Lộ trình từ vựng trọng tâm
+              Thư mục chủ đề TOEIC
             </p>
             <h2 class="mt-1 font-display text-xl sm:text-2xl font-black text-cream-50">
-              CHỌN CHỦ ĐỀ ÔN LUYỆN
+              CHỌN THƯ MỤC ÔN LUYỆN
             </h2>
           </div>
           <p id="topic-count-subtitle" class="text-xs sm:text-sm text-slate-400">
-            Bấm vào bất kỳ chủ đề nào để bắt đầu học ngay
+            Mở từng thư mục để xem từ vựng và chọn chế độ luyện tập
           </p>
         </div>
 
-        <!-- Topic Cards Grid (Rendered Dynamically) -->
-        <div id="topic-cards-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Topic Folders Grid (Rendered Dynamically) -->
+        <div id="topic-cards-grid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <!-- Populated by JS -->
         </div>
       </section>
@@ -368,7 +412,7 @@
     </div>
 
     <!-- ================================================================
-         VIEW B: TOPIC STUDY WORKSPACE (4 MODES)
+         VIEW B: TOPIC DETAIL WORKSPACE (VOCAB LIST DEFAULT -> PRACTICE OPTIONS)
          ================================================================ -->
     <div id="study-view" class="hidden space-y-6">
 
@@ -376,10 +420,10 @@
       <div class="royal-card flex flex-col gap-4 rounded-2xl p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-center gap-3">
           <button onclick="goHome()" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-900/90 px-4 py-2.5 text-xs sm:text-sm font-bold text-gold-200 transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">
-            <span>← Chọn chủ đề khác</span>
+            <span>← Quay lại thư mục</span>
           </button>
           <div>
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-gold-200/80">Đang ôn luyện</p>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-gold-200/80">Thư mục đang mở</p>
             <h2 id="study-topic-title" class="font-display text-lg sm:text-xl font-black text-cream-50">Topic Name</h2>
           </div>
         </div>
@@ -391,29 +435,90 @@
         </div>
       </div>
 
-      <!-- Study Workspace Card with 4 Tabs -->
+      <!-- Study Workspace Card with 4 Prominent Option Cards -->
       <section class="royal-card rounded-3xl p-5 sm:p-7">
 
-        <!-- 4 Study Mode Tabs -->
+        <!-- 4 Study Mode Option Cards -->
         <div class="border-b border-gold-400/20 pb-5">
-          <div class="grid grid-cols-2 gap-2 sm:inline-flex sm:flex-wrap rounded-2xl border border-gold-400/20 bg-navy-950/90 p-1.5">
-            <button onclick="switchStudyTab('typing')" data-stab="typing" class="study-tab rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all">
-              ⌨️ Gõ từ (Finn TOEIC)
+          <p class="mb-3 font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-gold-200/85">
+            Chọn chế độ học &amp; luyện tập
+          </p>
+          <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <button onclick="switchStudyTab('table')" data-stab="table" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
+              <span class="text-xl shrink-0">📖</span>
+              <div class="leading-tight">
+                <div class="text-xs sm:text-sm font-extrabold">Danh sách từ vựng</div>
+                <div class="mt-0.5 text-[10px] opacity-80">Xem nghĩa &amp; bẫy TOEIC</div>
+              </div>
             </button>
-            <button onclick="switchStudyTab('flashcards')" data-stab="flashcards" class="study-tab rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all">
-              🃏 Flashcards 3D
+            <button onclick="switchStudyTab('typing')" data-stab="typing" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
+              <span class="text-xl shrink-0">⌨️</span>
+              <div class="leading-tight">
+                <div class="text-xs sm:text-sm font-extrabold">Luyện gõ từ</div>
+                <div class="mt-0.5 text-[10px] opacity-80">Chuẩn Finn TOEIC</div>
+              </div>
             </button>
-            <button onclick="switchStudyTab('quiz')" data-stab="quiz" class="study-tab rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all">
-              📝 Trắc nghiệm
+            <button onclick="switchStudyTab('flashcards')" data-stab="flashcards" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
+              <span class="text-xl shrink-0">🃏</span>
+              <div class="leading-tight">
+                <div class="text-xs sm:text-sm font-extrabold">Flashcards 3D</div>
+                <div class="mt-0.5 text-[10px] opacity-80">Lật thẻ + Phát âm</div>
+              </div>
             </button>
-            <button onclick="switchStudyTab('table')" data-stab="table" class="study-tab rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all">
-              📖 Bảng từ vựng
+            <button onclick="switchStudyTab('quiz')" data-stab="quiz" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
+              <span class="text-xl shrink-0">⚡</span>
+              <div class="leading-tight">
+                <div class="text-xs sm:text-sm font-extrabold">Trắc nghiệm</div>
+                <div class="mt-0.5 text-[10px] opacity-80">4 đáp án • 3 chế độ</div>
+              </div>
             </button>
           </div>
         </div>
 
-        <!-- ==================== TAB 1: GÕ TỪ (FINN TOEIC STYLE) ==================== -->
-        <div id="stab-typing" class="pt-6">
+        <!-- ==================== TAB 1: DANH SÁCH TỪ VỰNG (DEFAULT ACCORDION) ==================== -->
+        <div id="stab-table" class="pt-6 space-y-5">
+          <!-- Quick Practice CTA Banner -->
+          <div class="flex flex-col gap-3 rounded-2xl border border-gold-400/25 bg-navy-950/75 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="text-xs sm:text-sm text-slate-300">
+              <strong class="text-gold-200">Mẹo học nhanh:</strong> Xem lướt danh sách từ &amp; bẫy TOEIC bên dưới, sau đó bấm luyện tập ngay để nhớ sâu.
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="switchStudyTab('typing')" class="gold-gradient-bg rounded-xl px-3.5 py-2 text-xs font-extrabold text-[#0A1526] shadow-md transition hover:brightness-105 active:scale-95">
+                ⌨️ Bắt đầu Gõ từ
+              </button>
+              <button onclick="switchStudyTab('flashcards')" class="rounded-xl border border-gold-400/35 bg-navy-900 px-3.5 py-2 text-xs font-bold text-gold-200 transition hover:bg-navy-800 active:scale-95">
+                🃏 Học Flashcards
+              </button>
+              <button onclick="switchStudyTab('quiz')" class="rounded-xl border border-gold-400/35 bg-navy-900 px-3.5 py-2 text-xs font-bold text-gold-200 transition hover:bg-navy-800 active:scale-95">
+                ⚡ Làm Trắc nghiệm
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Counter -->
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="relative flex-1 max-w-md">
+              <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-200/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+              <input id="vocab-search" type="text" oninput="renderVocabTable()" placeholder="Tìm nhanh từ vựng trong chủ đề này..." class="w-full rounded-xl border border-gold-400/25 bg-navy-950 py-2.5 pl-10 pr-4 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-3">
+              <p id="vocab-table-count" class="text-xs font-semibold text-slate-400">Hiển thị 0 từ</p>
+              <button onclick="toggleAllVocabDetails()" id="toggle-all-details-btn" class="rounded-lg border border-gold-400/25 bg-navy-900 px-3 py-1.5 text-xs font-bold text-gold-200 hover:bg-navy-800">
+                Mở rộng tất cả
+              </button>
+            </div>
+          </div>
+
+          <!-- Accordion List of Vocab Cards -->
+          <div id="vocab-accordion-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- ==================== TAB 2: GÕ TỪ (FINN TOEIC STYLE) ==================== -->
+        <div id="stab-typing" class="hidden pt-6">
           <div class="mx-auto max-w-2xl">
             <!-- Progress Bar -->
             <div class="mb-5 flex items-center gap-3">
@@ -493,7 +598,7 @@
                   </div>
                 </div>
 
-                <!-- Knowledge Box: Warm Parchment Style for High Readability -->
+                <!-- Knowledge Box: Warm Parchment Style -->
                 <div class="parchment-card rounded-2xl p-5 space-y-4 text-left">
                   <div id="res-synonyms-section">
                     <h4 class="font-display text-xs font-black uppercase tracking-wider text-[#11223D] mb-1.5">
@@ -545,14 +650,14 @@
                   🔄 Luyện lại chủ đề này
                 </button>
                 <button onclick="goHome()" class="rounded-xl border border-gold-400/30 bg-navy-900 px-6 py-3 text-sm font-bold text-gold-200 hover:bg-navy-800">
-                  ← Chọn chủ đề khác
+                  ← Chọn thư mục khác
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- ==================== TAB 2: FLASHCARDS 3D ==================== -->
+        <!-- ==================== TAB 3: FLASHCARDS 3D ==================== -->
         <div id="stab-flashcards" class="hidden pt-6">
           <div class="mx-auto mb-4 flex max-w-2xl flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
@@ -643,7 +748,7 @@
           </div>
         </div>
 
-        <!-- ==================== TAB 3: TRẮC NGHIỆM ==================== -->
+        <!-- ==================== TAB 4: TRẮC NGHIỆM ==================== -->
         <div id="stab-quiz" class="hidden pt-6">
           <div class="mx-auto max-w-3xl">
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -710,40 +815,14 @@
                 </div>
               </div>
               <div class="flex flex-wrap justify-center gap-3">
-                <button onclick="startQuiz()" class="gold-gradient-bg rounded-xl px-7 py-3 text-sm font-extrabold text-[#0A1526] transition hover:brightness-105">
-                  ✨ Làm đề mới
+                <button onclick="startQuiz()" class="gold-gradient-bg rounded-xl px-6 py-3 text-sm font-extrabold text-[#0A1526] transition hover:brightness-105">
+                  🔄 Làm lại bài trắc nghiệm
                 </button>
                 <button onclick="goHome()" class="rounded-xl border border-gold-400/30 bg-navy-900 px-6 py-3 text-sm font-bold text-gold-200 hover:bg-navy-800">
-                  ← Chọn chủ đề khác
+                  ← Chọn thư mục khác
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-
-        <!-- ==================== TAB 4: BẢNG TỪ VỰNG ==================== -->
-        <div id="stab-table" class="hidden pt-6">
-          <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="relative flex-1 max-w-md">
-              <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-200/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-              <input id="vocab-search" type="text" oninput="renderVocabTable()" placeholder="Tìm từ tiếng Anh, nghĩa hoặc ghi chú..." class="w-full rounded-xl border border-gold-400/25 bg-navy-950 py-2.5 pl-10 pr-4 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
-            </div>
-            <p id="vocab-table-count" class="text-xs font-semibold text-slate-400">Hiển thị 0 từ</p>
-          </div>
-
-          <div class="overflow-x-auto rounded-2xl border border-gold-400/20 bg-navy-950/75">
-            <table class="w-full text-left text-sm">
-              <thead class="border-b border-gold-400/20 bg-navy-900/90 text-[11px] font-extrabold uppercase tracking-wider text-gold-200">
-                <tr>
-                  <th class="px-4 py-3.5 w-48">Từ vựng &amp; Phát âm</th>
-                  <th class="px-4 py-3.5 w-64">Nghĩa &amp; Họ từ</th>
-                  <th class="px-4 py-3.5">Ghi chú &amp; Bẫy TOEIC</th>
-                </tr>
-              </thead>
-              <tbody id="vocab-table-body" class="divide-y divide-gold-400/10"></tbody>
-            </table>
           </div>
         </div>
 
@@ -867,10 +946,16 @@
       </div>
 
       <div class="mt-5 flex-1 overflow-y-auto pr-1">
-        <!-- Admin Tab 1: Google Sheets CSV -->
+        <!-- Admin Tab 1: Google Sheets CSV / TSV -->
         <div id="admin-pane-sheets" class="space-y-4">
+          <!-- Live Detected Status Banner -->
+          <div id="admin-detected-summary" class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold-400/30 bg-navy-950/85 px-4 py-3 text-xs">
+            <span class="font-bold text-slate-300">Trạng thái kho từ hiện tại:</span>
+            <span id="admin-detected-counts" class="font-extrabold text-emerald-300">Đang kiểm tra...</span>
+          </div>
+
           <div class="space-y-2">
-            <label for="sheet-url-input" class="block text-xs font-bold text-gold-200">Đường link CSV đã xuất bản từ Google Sheets (để test ngay trên máy này):</label>
+            <label for="sheet-url-input" class="block text-xs font-bold text-gold-200">Đường link đã xuất bản từ Google Sheets (hỗ trợ cả CSV và TSV):</label>
             <input id="sheet-url-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" class="w-full rounded-xl border border-gold-400/30 bg-navy-950 px-4 py-3 text-xs sm:text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
           </div>
 
@@ -879,7 +964,7 @@
               Lưu &amp; Tải dữ liệu ngay
             </button>
             <button onclick="clearVocabCacheAndReload()" class="rounded-xl border border-gold-400/30 bg-navy-900 px-4 py-2.5 text-xs sm:text-sm font-bold text-gold-200 transition hover:bg-navy-800">
-              ↻ Tải lại &amp; Xóa Cache 24h
+              ↻ Xóa Cache &amp; Tải lại mới nhất
             </button>
             <button onclick="resetCustomSheetUrl()" class="rounded-xl border border-rose-400/30 bg-navy-950 px-4 py-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
               Xóa link test
@@ -889,9 +974,9 @@
           <div class="rounded-2xl border border-gold-400/20 bg-navy-950/75 p-4 space-y-2 text-xs text-slate-300 leading-relaxed">
             <p class="font-bold text-gold-200">📌 3 bước gắn link cố định cho toàn bộ học viên:</p>
             <ol class="list-decimal list-inside space-y-1.5">
-              <li>Trong Google Sheets, chọn <strong>Tệp → Chia sẻ → Xuất bản lên web</strong>, đổi định dạng sang <strong>CSV (.csv)</strong> rồi copy link.</li>
-              <li>Mở file <code class="rounded bg-navy-800 px-1.5 py-0.5 text-gold-200">index.html</code> trên GitHub, tìm dòng <code class="rounded bg-navy-800 px-1.5 py-0.5 text-gold-200">const DEFAULT_GOOGLE_SHEET_CSV_URL = "";</code> ở đầu thẻ script và dán link vào trong cặp dấu nháy.</li>
-              <li>Bấm <strong>Commit changes</strong>. Từ đó về sau, mỗi khi thêm Topic mới trên Google Sheets, web tự cập nhật (có Cache 24h giúp siêu tiết kiệm băng thông).</li>
+              <li>Trong Google Sheets, chọn <strong>Tệp → Chia sẻ → Xuất bản lên web</strong>, chọn định dạng <strong>CSV (.csv)</strong> hoặc <strong>TSV (.tsv)</strong> rồi copy link.</li>
+              <li>Mở file <code class="rounded bg-navy-800 px-1.5 py-0.5 text-gold-200">index.html</code> trên GitHub, tìm dòng <code class="rounded bg-navy-800 px-1.5 py-0.5 text-gold-200">const DEFAULT_GOOGLE_SHEET_CSV_URL = "";</code> ở đầu thẻ script và dán link vào giữa cặp dấu nháy.</li>
+              <li>Bấm <strong>Commit changes</strong>. Từ đó về sau, mỗi khi thêm Topic mới trên Google Sheets, web tự nhận diện đúng từng thư mục (có Cache 24h tiết kiệm băng thông).</li>
             </ol>
           </div>
         </div>
@@ -930,16 +1015,18 @@
   <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
   <script>
     /* =========================================================================
-       1. CẤU HÌNH KẾT NỐI (DÁN LINK GOOGLE SHEETS CSV CỐ ĐỊNH TẠI ĐÂY)
+       1. CẤU HÌNH KẾT NỐI (DÁN LINK GOOGLE SHEETS CSV / TSV CỐ ĐỊNH TẠI ĐÂY)
        ========================================================================= */
-    const DEFAULT_GOOGLE_SHEET_CSV_URL = "";
+    const DEFAULT_GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSaapf4fBG2BfLlMDwPhTA8RwaZ1h83_TkF9kydvhUzt07PPPUHpyoURQMqKZsPc7z7RTk3ddyxwoWB/pub?gid=0&single=true&output=tsv";
 
     const SUPABASE_URL = "https://xxclyrgleznppaoodrqz.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_H9bubGB0OsRVV7gnKVSLKQ_U4C9dG2V";
 
-    const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v1";
-    const CACHE_KEY_TIME = "finn_toeic_vocab_cache_time_v1";
-    const CUSTOM_SHEET_KEY = "finn_toeic_custom_sheet_url_v1";
+    // Phiên bản cache v4 để tự động làm mới dữ liệu từ link Google Sheets cố định
+    const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v4";
+    const CACHE_KEY_TIME = "finn_toeic_vocab_cache_time_v4";
+    const CUSTOM_SHEET_KEY = "finn_toeic_sheet_url";
+    const LEGACY_SHEET_KEY = "finn_toeic_custom_sheet_url_v1";
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 giờ
 
     let supabaseClient = null;
@@ -952,103 +1039,52 @@
     }
 
     /* =========================================================================
-       2. DỮ LIỆU MẪU PHONG PHÚ (3 TOPIC — DÙNG KHI CHƯA GẮN LINK GOOGLE SHEETS)
+       2. DỮ LIỆU MẪU (DÙNG KHI CHƯA GẮN LINK GOOGLE SHEETS)
        ========================================================================= */
     const SAMPLE_VOCAB = [
       // Topic 1: Recruitment
       {
         id: "s1", topic: "Topic 1: Recruitment", word: "applicant", phonetic: "/ˈæp.lɪ.kənt/", part_of_speech: "n",
-        meaning: "ứng viên, người nộp đơn xin việc",
+        meaning: "ứng viên, người nộp đơn xin việc", level: "500+",
+        example: "Successful applicants will be notified by email.",
         synonyms: "apply (v): ứng tuyển, nộp đơn<br>application (n): đơn xin việc<br>candidate (n): ứng cử viên",
-        notes: "Ex: Successful applicants will be notified by email.<br>(Các ứng viên trúng tuyển sẽ được thông báo qua email.)<br>• <b>TOEIC Part 5 Bẫy Word Form:</b> Rất dễ nhầm giữa <b>applicant</b> (chỉ người) và <b>application</b> (chỉ đơn từ/vật)."
+        notes: "• <b>TOEIC Part 5 Bẫy Word Form:</b> Rất dễ nhầm giữa <b>applicant</b> (chỉ người) và <b>application</b> (chỉ đơn từ/vật)."
       },
       {
         id: "s2", topic: "Topic 1: Recruitment", word: "qualified", phonetic: "/ˈkwɒl.ɪ.faɪd/", part_of_speech: "adj",
-        meaning: "đủ điều kiện, đủ tiêu chuẩn",
+        meaning: "đủ điều kiện, đủ tiêu chuẩn", level: "500+",
+        example: "We are seeking a highly qualified marketing director.",
         synonyms: "qualify (v): đủ điều kiện<br>qualification (n): bằng cấp, năng lực<br>competent (adj): có năng lực",
-        notes: "Ex: We are seeking a highly qualified marketing director.<br>(Chúng tôi đang tìm một giám đốc marketing cực kỳ đủ tiêu chuẩn.)<br>• <b>TOEIC Bẫy Giới Từ:</b> Luôn đi với <b>FOR</b> (be qualified for = đủ tiêu chuẩn cho vị trí gì)."
+        notes: "• <b>TOEIC Bẫy Giới Từ:</b> Luôn đi với <b>FOR</b> (be qualified for = đủ tiêu chuẩn cho vị trí gì)."
       },
       {
         id: "s3", topic: "Topic 1: Recruitment", word: "eligible", phonetic: "/ˈel.ɪ.dʒə.bəl/", part_of_speech: "adj",
-        meaning: "đủ tư cách, đủ điều kiện hưởng quyền lợi",
+        meaning: "đủ tư cách, đủ điều kiện hưởng quyền lợi", level: "600+",
+        example: "Only full-time employees are eligible for paid leave.",
         synonyms: "eligibility (n): sự đủ tư cách<br>qualified (adj): đủ tiêu chuẩn",
-        notes: "Ex: Only full-time employees are eligible for paid leave.<br>(Chỉ nhân viên chính thức mới đủ điều kiện nghỉ phép có lương.)<br>• <b>TOEIC Cấu trúc:</b> <b>be eligible FOR sth</b> hoặc <b>be eligible TO DO sth</b>."
+        notes: "• <b>TOEIC Cấu trúc:</b> <b>be eligible FOR sth</b> hoặc <b>be eligible TO DO sth</b>."
       },
-      {
-        id: "s4", topic: "Topic 1: Recruitment", word: "opening", phonetic: "/ˈəʊ.pən.ɪŋ/", part_of_speech: "n",
-        meaning: "vị trí trống (cần tuyển), sự mở cửa",
-        synonyms: "vacancy (n): vị trí trống<br>position (n): chức vụ",
-        notes: "Ex: There is an opening in the sales department.<br>• <b>TOEIC Part 7:</b> Thường paraphrase chéo với <b>vacancy</b> trong bài Quảng cáo tuyển dụng (Job Ad)."
-      },
-      {
-        id: "s5", topic: "Topic 1: Recruitment", word: "prospective", phonetic: "/prəˈspek.tɪv/", part_of_speech: "adj",
-        meaning: "tiềm năng, có triển vọng, sắp tới",
-        synonyms: "potential (adj): tiềm năng<br>future (adj): tương lai",
-        notes: "Ex: I have a meeting with a prospective client this afternoon.<br>• <b>TOEIC Part 7:</b> Hay gặp cụm <b>prospective employee / client</b> (ứng viên / khách hàng tiềm năng)."
-      },
-
       // Topic 2: Regulations
       {
-        id: "s6", topic: "Topic 2: Regulations", word: "comply", phonetic: "/kəmˈplaɪ/", part_of_speech: "v",
-        meaning: "tuân thủ, tuân theo (quy định)",
+        id: "s4", topic: "Topic 2: Regulations", word: "comply", phonetic: "/kəmˈplaɪ/", part_of_speech: "v",
+        meaning: "tuân thủ, tuân theo (quy định)", level: "550+",
+        example: "All building materials must comply with safety regulations.",
         synonyms: "observe (v), obey (v): tuân theo<br>adhere to (v): tuân thủ<br>compliance (n): sự tuân thủ",
-        notes: "Ex: All building materials must comply with safety regulations.<br>• <b>TOEIC Bẫy Giới Từ Cực Nặng:</b> <b>comply</b> là nội động từ, BẮT BUỘC đi với giới từ <b>WITH</b>."
+        notes: "• <b>TOEIC Bẫy Giới Từ Cực Nặng:</b> <b>comply</b> là nội động từ, BẮT BUỘC đi với giới từ <b>WITH</b>."
       },
       {
-        id: "s7", topic: "Topic 2: Regulations", word: "attire", phonetic: "/əˈtaɪər/", part_of_speech: "n",
-        meaning: "quần áo, trang phục, cách ăn mặc",
+        id: "s5", topic: "Topic 2: Regulations", word: "attire", phonetic: "/əˈtaɪər/", part_of_speech: "n",
+        meaning: "quần áo, trang phục, cách ăn mặc", level: "600+",
+        example: "Jeans are not appropriate attire for a formal gala.",
         synonyms: "clothing (n): quần áo<br>apparel (n): trang phục",
-        notes: "Ex: Jeans are not appropriate attire for a formal gala.<br>• <b>TOEIC Part 7:</b> Danh từ KHÔNG đếm được. Cụm hay gặp: <b>business attire</b> (trang phục công sở), <b>formal attire</b>."
+        notes: "• <b>TOEIC Part 7:</b> Danh từ KHÔNG đếm được. Cụm hay gặp: <b>business attire</b> (trang phục công sở), <b>formal attire</b>."
       },
       {
-        id: "s8", topic: "Topic 2: Regulations", word: "refrain", phonetic: "/rɪˈfreɪn/", part_of_speech: "v",
-        meaning: "kiềm chế, hạn chế, tránh làm gì",
+        id: "s6", topic: "Topic 2: Regulations", word: "refrain", phonetic: "/rɪˈfreɪn/", part_of_speech: "v",
+        meaning: "kiềm chế, hạn chế, tránh làm gì", level: "650+",
+        example: "Please refrain from smoking in the laboratory.",
         synonyms: "abstain (v): kiêng cữ<br>avoid (v): tránh",
-        notes: "Ex: Please refrain from smoking in the laboratory.<br>• <b>TOEIC Bẫy Giới Từ:</b> Bắt buộc đi với <b>FROM + V-ing</b>. Thường xuất hiện trong biển báo nội quy lịch sự."
-      },
-      {
-        id: "s9", topic: "Topic 2: Regulations", word: "adhere", phonetic: "/ədˈhɪər/", part_of_speech: "v",
-        meaning: "bám sát, tuân thủ chặt chẽ",
-        synonyms: "adherence (n): sự tuân thủ<br>comply with (v): tuân theo",
-        notes: "Ex: We must strictly adhere to the safety guidelines.<br>• <b>TOEIC Bẫy Giới Từ:</b> <b>adhere</b> luôn đi với giới từ <b>TO</b> (adhere to policies/rules)."
-      },
-      {
-        id: "s10", topic: "Topic 2: Regulations", word: "enforce", phonetic: "/ɪnˈfɔːrs/", part_of_speech: "v",
-        meaning: "thi hành, làm cho có hiệu lực",
-        synonyms: "enforcement (n): sự thực thi<br>implement (v): triển khai",
-        notes: "Ex: It is the duty of management to enforce company regulations.<br>• <b>TOEIC Collocation:</b> <b>strictly enforced</b> (được thi hành nghiêm ngặt), <b>enforce regulations</b>."
-      },
-
-      // Topic 3: Office Work
-      {
-        id: "s11", topic: "Topic 3: Office Work", word: "timely", phonetic: "/ˈtaɪm.li/", part_of_speech: "adj",
-        meaning: "kịp thời, đúng lúc",
-        synonyms: "prompt (adj): mau lẹ, nhanh chóng",
-        notes: "Ex: Thank you for your timely response.<br>• <b>TOEIC Bẫy Part 5:</b> Có đuôi -ly nhưng là <b>TÍNH TỪ</b>. Cụm kinh điển: <b>in a timely manner</b> (một cách kịp thời)."
-      },
-      {
-        id: "s12", topic: "Topic 3: Office Work", word: "submit", phonetic: "/səbˈmɪt/", part_of_speech: "v",
-        meaning: "đệ trình, nộp (tài liệu, báo cáo)",
-        synonyms: "submission (n): sự đệ trình<br>turn in / hand in (phr): nộp lại",
-        notes: "Ex: You must submit your expense report before Friday.<br>• <b>TOEIC Part 5/6:</b> Cấu trúc <b>submit A to B</b> (nộp A cho B)."
-      },
-      {
-        id: "s13", topic: "Topic 3: Office Work", word: "delegate", phonetic: "/ˈdel.ɪ.ɡeɪt/", part_of_speech: "v",
-        meaning: "ủy quyền, giao phó (nhiệm vụ)",
-        synonyms: "delegation (n): phái đoàn, sự ủy thác<br>assign (v): phân công",
-        notes: "Ex: A good manager knows how to delegate tasks to her team.<br>• <b>TOEIC Bẫy Loại Từ:</b> Làm động từ = giao phó công việc; làm danh từ = đại biểu dự hội nghị."
-      },
-      {
-        id: "s14", topic: "Topic 3: Office Work", word: "extension", phonetic: "/ɪkˈsten.ʃən/", part_of_speech: "n",
-        meaning: "sự gia hạn; số máy lẻ điện thoại nội bộ",
-        synonyms: "extend (v): gia hạn, kéo dài",
-        notes: "Ex: Please call me at extension 304 if you need assistance.<br>• <b>TOEIC Part 3/4:</b> Cực kỳ hay gặp với nghĩa <b>số máy nhánh nội bộ</b> và <b>deadline extension</b> (gia hạn hạn chót)."
-      },
-      {
-        id: "s15", topic: "Topic 3: Office Work", word: "confidential", phonetic: "/ˌkɒn.fɪˈden.ʃəl/", part_of_speech: "adj",
-        meaning: "bí mật, tuyệt mật, cẩn mật",
-        synonyms: "confidentiality (n): tính bảo mật<br>classified (adj): tuyệt mật",
-        notes: "Ex: Client financial records are strictly confidential.<br>• <b>TOEIC Part 7:</b> Hay đi cụm <b>strictly confidential</b> trong email nội bộ công ty."
+        notes: "• <b>TOEIC Bẫy Giới Từ:</b> Bắt buộc đi với <b>FROM + V-ing</b>. Thường xuất hiện trong biển báo nội quy lịch sự."
       }
     ];
 
@@ -1058,8 +1094,9 @@
     let allVocab = [];
     let activeTopic = null; // null = Home View, "ALL" or topic string = Study View
     let activeTopicWords = [];
-    let currentStudyTab = "typing"; // 'typing' | 'flashcards' | 'quiz' | 'table'
+    let currentStudyTab = "table"; // Mặc định mở 'table' (Danh sách từ vựng)
     let slowSpeech = false;
+    let allVocabExpanded = false;
 
     // Student Auth & Progress State
     let currentUser = null;
@@ -1068,18 +1105,18 @@
     let masteredIds = new Set();
     let authModalMode = "login";
 
-    // Tab 1: Typing State
+    // Tab 2: Typing State
     let typingDeck = [];
     let typingIdx = 0;
     let typingCorrect = 0;
     let typingShowingResult = false;
 
-    // Tab 2: Flashcard State
+    // Tab 3: Flashcard State
     let fcDeck = [];
     let fcIdx = 0;
     let fcFlipped = false;
 
-    // Tab 3: Quiz State
+    // Tab 4: Quiz State
     let quizMode = "en-vi";
     let quizQuestions = [];
     let quizIdx = 0;
@@ -1090,7 +1127,7 @@
     let convertedRows = [];
 
     /* =========================================================================
-       4. UTILITIES (SAFE RICH TEXT, CSV PARSER, TOAST, SPEECH)
+       4. UTILITIES (SAFE RICH TEXT, CSV/TSV PARSER, TOAST, SPEECH)
        ========================================================================= */
     function escapeHtml(str) {
       if (str === null || str === undefined) return "";
@@ -1102,7 +1139,7 @@
         .replace(/'/g, "&#39;");
     }
 
-    // Cho phép render an toàn <br>, <b>, <strong>, <i> trong synonyms & notes
+    // Cho phép render an toàn <br>, <b>, <strong>, <i> và ký tự xuống dòng \n
     function formatRichText(str) {
       if (!str) return "";
       let safe = escapeHtml(str);
@@ -1118,13 +1155,6 @@
       return safe;
     }
 
-    function getLocalDateISO(dateObj = new Date()) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
     function shuffleArr(arr) {
       const copy = [...arr];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -1134,23 +1164,32 @@
       return copy;
     }
 
+    function getLocalDateISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
-      const el = document.createElement("div");
-      const palette = {
-        success: "border-emerald-400/45 bg-[#0D2824] text-emerald-100",
-        error: "border-rose-400/45 bg-[#2B121D] text-rose-100",
-        gold: "border-gold-400/55 bg-[#1B2B46] text-gold-200",
-        info: "border-gold-400/30 bg-[#182F54] text-cream-50"
+      if (!container) return;
+      const colors = {
+        success: "border-emerald-400/45 bg-emerald-950/95 text-emerald-100",
+        error: "border-rose-400/45 bg-rose-950/95 text-rose-100",
+        gold: "border-gold-400/60 bg-navy-900/95 text-gold-200",
+        info: "border-gold-400/30 bg-navy-900/95 text-cream-50"
       };
-      el.className = `toast-enter pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl ${palette[type] || palette.info}`;
-      el.textContent = message;
-      container.appendChild(el);
+      const toast = document.createElement("div");
+      toast.className = `toast-enter pointer-events-auto max-w-sm rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur-md ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
       setTimeout(() => {
-        el.style.opacity = "0";
-        el.style.transition = "opacity 0.25s ease";
-        setTimeout(() => el.remove(), 260);
-      }, 3000);
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
     }
 
     function speakText(text, lang = "en-US") {
@@ -1159,30 +1198,47 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = lang;
-        utter.rate = slowSpeech ? 0.72 : 0.9;
+        utter.rate = slowSpeech ? 0.65 : 0.88;
         const voices = window.speechSynthesis.getVoices();
         if (voices.length > 0) {
-          let chosen = null;
-          if (lang === "en-US") {
-            const prefs = ["Microsoft Aria Online", "Samantha", "Google US English", "Victoria"];
-            for (const p of prefs) {
-              chosen = voices.find(v => v.name.includes(p));
-              if (chosen) break;
-            }
+          const preferred = lang === "en-GB"
+            ? ["Google UK English Female", "Daniel", "Serena", "Microsoft Libby"]
+            : ["Microsoft Aria Online (Natural)", "Samantha", "Victoria", "Google US English"];
+          let selected = null;
+          for (const name of preferred) {
+            selected = voices.find(v => v.name.includes(name));
+            if (selected) break;
           }
-          if (!chosen) chosen = voices.find(v => v.lang.replace("_", "-") === lang);
-          if (!chosen) chosen = voices.find(v => v.lang.startsWith("en"));
-          if (chosen) utter.voice = chosen;
+          if (!selected) selected = voices.find(v => v.lang === lang);
+          if (!selected) selected = voices.find(v => v.lang.startsWith("en"));
+          if (selected) utter.voice = selected;
         }
         window.speechSynthesis.speak(utter);
       } catch (e) {
-        console.warn("Speech error:", e);
+        console.warn("Speech synthesis failed:", e);
       }
     }
 
-    // RFC-4180 CSV Parser (hỗ trợ dấu phẩy, ngoặc kép, xuống dòng & thẻ HTML trong ô)
-    function parseCSV(csvText) {
-      const clean = csvText.replace(/^\uFEFF/, "");
+    // Smart Delimiter Auto-Detection + RFC-4180 Parser (hỗ trợ cả CSV dấu phẩy và TSV dấu Tab)
+    function detectDelimiter(text, sourceUrl = "") {
+      if (sourceUrl && sourceUrl.toLowerCase().includes("output=tsv")) {
+        return "\t";
+      }
+      const clean = text.replace(/^\uFEFF/, "");
+      const firstLineEnd = clean.search(/\r?\n/);
+      const firstLine = firstLineEnd === -1 ? clean : clean.slice(0, firstLineEnd);
+
+      const tabCount = (firstLine.match(/\t/g) || []).length;
+      const commaCount = (firstLine.match(/,/g) || []).length;
+
+      if (tabCount >= 2 && tabCount >= commaCount) {
+        return "\t";
+      }
+      return ",";
+    }
+
+    function parseDelimitedText(rawText, delimiter = ",") {
+      const clean = rawText.replace(/^\uFEFF/, "");
       const rows = [];
       let row = [];
       let field = "";
@@ -1202,9 +1258,10 @@
             field += ch;
           }
         } else {
-          if (ch === '"') {
+          // Chỉ bắt đầu chuỗi có ngoặc kép khi dấu " nằm ở đầu ô (tránh vỡ khi TSV có dấu " giữa câu)
+          if (ch === '"' && field.length === 0) {
             inQuotes = true;
-          } else if (ch === ",") {
+          } else if (ch === delimiter) {
             row.push(field);
             field = "";
           } else if (ch === "\r" && next === "\n") {
@@ -1246,8 +1303,10 @@
       const iPhon = idxOf(["phonetic", "phiên âm", "phien am"]);
       const iPos = idxOf(["part_of_speech", "type", "pos", "loại từ", "loai tu"]);
       const iMean = idxOf(["meaning", "vietnamese", "nghĩa", "nghia"]);
+      const iEx = idxOf(["example", "ví dụ", "vi du"]);
+      const iLvl = idxOf(["level", "trình độ", "trinh do"]);
       const iSyn = idxOf(["synonyms", "synonym", "họ từ", "tu dong nghia"]);
-      const iNotes = idxOf(["notes", "example", "ghi chú", "ghi chu"]);
+      const iNotes = idxOf(["notes", "ghi chú", "ghi chu"]);
 
       const result = [];
       for (let r = 1; r < rows.length; r++) {
@@ -1256,25 +1315,39 @@
         const meaning = (iMean >= 0 ? cols[iMean] : cols[4] || "").trim();
         if (!word || !meaning) continue;
 
+        const rawTopic = (iTopic >= 0 ? cols[iTopic] : cols[0] || "TOEIC Vocabulary").trim();
+        const cleanTopic = rawTopic.replace(/\s+/g, " ") || "TOEIC Vocabulary";
+        const example = (iEx >= 0 ? cols[iEx] : "").trim();
+        const notes = (iNotes >= 0 ? cols[iNotes] : "").trim();
+
         result.push({
-          id: `csv-${r}`,
-          topic: (iTopic >= 0 ? cols[iTopic] : cols[0] || "TOEIC Vocabulary").trim() || "TOEIC Vocabulary",
+          id: `sheet-${r}`,
+          topic: cleanTopic,
           word,
           phonetic: (iPhon >= 0 ? cols[iPhon] : "").trim(),
           part_of_speech: (iPos >= 0 ? cols[iPos] : "").trim() || "word",
           meaning,
+          example,
+          level: (iLvl >= 0 ? cols[iLvl] : "").trim() || "500+",
           synonyms: (iSyn >= 0 ? cols[iSyn] : "").trim(),
-          notes: (iNotes >= 0 ? cols[iNotes] : "").trim()
+          notes
         });
       }
       return result;
     }
 
     /* =========================================================================
-       5. TẢI KHO TỪ VỰNG (GOOGLE SHEETS CSV + CACHE 24H + FALLBACK SAMPLE)
+       5. TẢI KHO TỪ VỰNG (GOOGLE SHEETS CSV/TSV + CACHE V3 24H + FALLBACK SAMPLE)
        ========================================================================= */
     function getActiveSheetUrl() {
-      const custom = (localStorage.getItem(CUSTOM_SHEET_KEY) || "").trim();
+      let custom = (localStorage.getItem(CUSTOM_SHEET_KEY) || "").trim();
+      if (!custom) {
+        const legacy = (localStorage.getItem(LEGACY_SHEET_KEY) || "").trim();
+        if (legacy) {
+          localStorage.setItem(CUSTOM_SHEET_KEY, legacy);
+          custom = legacy;
+        }
+      }
       return custom || DEFAULT_GOOGLE_SHEET_CSV_URL.trim();
     }
 
@@ -1289,17 +1362,32 @@
       }
     }
 
+    function updateAdminDetectedSummary() {
+      const el = document.getElementById("admin-detected-counts");
+      if (!el) return;
+      const topicCount = new Set(allVocab.map(v => v.topic).filter(Boolean)).size;
+      el.textContent = `${topicCount} thư mục chủ đề • ${allVocab.length} từ vựng`;
+    }
+
     async function loadVocabulary(forceRefresh = false) {
+      // Xóa cache cũ nếu còn tồn tại để đảm bảo dữ liệu sạch hoàn toàn
+      try {
+        localStorage.removeItem("finn_toeic_vocab_cache_v1");
+        localStorage.removeItem("finn_toeic_vocab_cache_time_v1");
+        localStorage.removeItem("finn_toeic_vocab_cache_v3");
+        localStorage.removeItem("finn_toeic_vocab_cache_time_v3");
+      } catch (e) {}
+
       const sheetUrl = getActiveSheetUrl();
 
       if (!sheetUrl) {
         allVocab = [...SAMPLE_VOCAB];
-        updateFooterSourceStatus(`Nguồn từ vựng: Dữ liệu mẫu (${allVocab.length} từ • 3 Topic)`, false);
+        updateFooterSourceStatus(`Nguồn từ vựng: Dữ liệu mẫu (${allVocab.length} từ • 2 Topic)`, false);
         afterVocabLoaded();
         return;
       }
 
-      // Kiểm tra Cache 24h trong localStorage
+      // Kiểm tra Cache v3 (24h) trong localStorage
       if (!forceRefresh) {
         try {
           const cachedTime = Number(localStorage.getItem(CACHE_KEY_TIME) || 0);
@@ -1308,7 +1396,8 @@
             const parsed = JSON.parse(cachedRaw);
             if (Array.isArray(parsed) && parsed.length > 0) {
               allVocab = parsed;
-              updateFooterSourceStatus(`Google Sheets CSV (Cache 24h • ${allVocab.length} từ)`, true);
+              const tCount = new Set(allVocab.map(v => v.topic)).size;
+              updateFooterSourceStatus(`Google Sheets (Cache 24h • ${tCount} Topic • ${allVocab.length} từ)`, true);
               afterVocabLoaded();
               return;
             }
@@ -1320,11 +1409,12 @@
         updateFooterSourceStatus("Đang tải từ vựng từ Google Sheets...", false);
         const res = await fetch(sheetUrl);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const csvText = await res.text();
-        const rows = parseCSV(csvText);
+        const rawText = await res.text();
+        const delimiter = detectDelimiter(rawText, sheetUrl);
+        const rows = parseDelimitedText(rawText, delimiter);
         const parsed = rowsToVocabObjects(rows);
 
-        if (parsed.length === 0) throw new Error("File CSV chưa có dữ liệu từ vựng hợp lệ.");
+        if (parsed.length === 0) throw new Error("Bảng tính chưa có dữ liệu từ vựng hợp lệ.");
 
         allVocab = parsed;
         try {
@@ -1332,20 +1422,25 @@
           localStorage.setItem(CACHE_KEY_TIME, String(Date.now()));
         } catch (e) {}
 
-        updateFooterSourceStatus(`Google Sheets CSV (Đã đồng bộ • ${allVocab.length} từ)`, true);
-        if (forceRefresh) showToast(`Đã tải ${allVocab.length} từ vựng từ Google Sheets!`, "success");
+        const tCount = new Set(allVocab.map(v => v.topic)).size;
+        const fmt = delimiter === "\t" ? "TSV" : "CSV";
+        updateFooterSourceStatus(`Google Sheets ${fmt} (Đã đồng bộ • ${tCount} Topic • ${allVocab.length} từ)`, true);
+        if (forceRefresh) showToast(`Đã tải ${tCount} chủ đề (${allVocab.length} từ) chuẩn ${fmt}!`, "success");
       } catch (err) {
         console.error("Google Sheets load error:", err);
         allVocab = [...SAMPLE_VOCAB];
         updateFooterSourceStatus("Lỗi tải Google Sheets — đang dùng dữ liệu mẫu", false);
-        if (forceRefresh) showToast("Không thể đọc link CSV Google Sheets. Hãy kiểm tra quyền xuất bản.", "error");
+        if (forceRefresh) showToast("Không thể đọc link Google Sheets. Hãy kiểm tra quyền xuất bản.", "error");
       }
 
       afterVocabLoaded();
     }
 
     function afterVocabLoaded() {
-      document.getElementById("hero-vocab-count").textContent = `${allVocab.length} từ`;
+      const topicCount = new Set(allVocab.map(v => v.topic).filter(Boolean)).size;
+      const heroTopicEl = document.getElementById("hero-topic-count");
+      if (heroTopicEl) heroTopicEl.textContent = `${topicCount} Topic`;
+      updateAdminDetectedSummary();
       renderTopicCardsGrid();
       if (activeTopic !== null) {
         openTopic(activeTopic, false);
@@ -1353,16 +1448,23 @@
     }
 
     /* =========================================================================
-       6. HOME SCREEN: TOPIC CARDS GRID
+       6. HOME SCREEN: TOPIC FOLDERS GRID
        ========================================================================= */
     function renderTopicCardsGrid() {
       const grid = document.getElementById("topic-cards-grid");
-      const topics = [...new Set(allVocab.map(v => v.topic).filter(Boolean))];
+      const topics = [];
+      const seenTopics = new Set();
+      allVocab.forEach(v => {
+        const t = (v.topic || "").trim();
+        if (t && !seenTopics.has(t)) {
+          seenTopics.add(t);
+          topics.push(t);
+        }
+      });
 
       document.getElementById("topic-count-subtitle").textContent =
-        `${topics.length} chủ đề • ${allVocab.length} từ vựng trọng tâm — Bấm vào một chủ đề để bắt đầu`;
+        `${topics.length} thư mục chủ đề • ${allVocab.length} từ vựng — Bấm mở thư mục để xem từ và luyện tập`;
 
-      // Tính số bài đã luyện cho từng topic từ studyLogs
       const completedCountByTopic = {};
       studyLogs.forEach(log => {
         if (log.topic) {
@@ -1370,83 +1472,83 @@
         }
       });
 
-      const icons = ["💼", "📜", "🏢", "📈", "🤝", "✈️", "💳", "⚙️", "📊", "🎯"];
-
       let html = topics.map((topicName, idx) => {
         const words = allVocab.filter(v => v.topic === topicName);
         const doneSessions = completedCountByTopic[topicName] || 0;
-        const icon = icons[idx % icons.length];
-        const statusBadge = doneSessions > 0
-          ? `<span class="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">✓ Đã luyện ${doneSessions} lượt</span>`
-          : `<span class="rounded-full border border-gold-400/30 bg-gold-400/10 px-2.5 py-0.5 text-[11px] font-bold text-gold-200">TOEIC Core</span>`;
+        const levelLabel = words[0]?.level || "500+";
+        const folderNum = String(idx + 1).padStart(2, "0");
 
-        const previewWords = words.slice(0, 3).map(w => w.word).join(", ");
+        const statusBadge = doneSessions > 0
+          ? `<span class="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">✓ ${doneSessions} lượt</span>`
+          : `<span class="rounded-full border border-gold-400/30 bg-gold-400/10 px-2.5 py-0.5 text-[10px] font-bold text-gold-200">${escapeHtml(levelLabel)}</span>`;
 
         return `
-          <button
-            data-topic="${escapeHtml(topicName)}"
-            onclick="openTopic(this.dataset.topic)"
-            class="topic-card group flex flex-col justify-between rounded-2xl p-5 sm:p-6 text-left">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-gold-400/30 bg-navy-950/80 text-xl shadow-inner">
-                  ${icon}
+          <div class="folder-wrapper group">
+            <div class="folder-tab">FOLDER ${folderNum}</div>
+            <button
+              data-topic="${escapeHtml(topicName)}"
+              onclick="openTopic(this.dataset.topic)"
+              class="topic-card relative z-10 flex w-full flex-col justify-between rounded-2xl rounded-tl-md p-5 text-left">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-gold-400/30 bg-navy-950/85 text-gold-200 shadow-inner">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4.586a1 1 0 01.707.293l1.414 1.414a1 1 0 00.707.293H19a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                    </svg>
+                  </div>
+                  ${statusBadge}
                 </div>
-                ${statusBadge}
+
+                <h3 class="mt-3.5 font-display text-base sm:text-lg font-extrabold text-cream-50 group-hover:text-gold-200 transition leading-snug">
+                  ${escapeHtml(topicName)}
+                </h3>
               </div>
 
-              <h3 class="mt-4 font-display text-lg font-extrabold text-cream-50 group-hover:text-gold-200 transition">
-                ${escapeHtml(topicName)}
-              </h3>
-              <p class="mt-1.5 text-xs text-slate-400 line-clamp-1">
-                ${escapeHtml(previewWords)}${words.length > 3 ? "..." : ""}
-              </p>
-            </div>
-
-            <div class="mt-5 flex items-center justify-between border-t border-gold-400/15 pt-4">
-              <span class="text-xs font-bold text-cream-100">
-                📚 ${words.length} từ vựng
-              </span>
-              <span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">
-                Ôn luyện ngay →
-              </span>
-            </div>
-          </button>
+              <div class="mt-5 flex items-center justify-between border-t border-gold-400/15 pt-3.5">
+                <span class="text-xs font-bold text-slate-300">
+                  📚 <strong class="text-cream-50">${words.length}</strong> từ vựng
+                </span>
+                <span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">
+                  Mở thư mục →
+                </span>
+              </div>
+            </button>
+          </div>
         `;
       }).join("");
 
-      // Thẻ đặc biệt: Ôn tập tổng hợp (Tất cả chủ đề)
+      // Thư mục đặc biệt cuối cùng: Ôn tập tổng hợp (Tất cả chủ đề)
       html += `
-        <button
-          onclick="openTopic('ALL')"
-          class="topic-card group flex flex-col justify-between rounded-2xl border-gold-400/45 bg-gradient-to-br from-[#1F3A66] via-[#142847] to-[#0D1C34] p-5 sm:p-6 text-left">
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex h-11 w-11 items-center justify-center rounded-xl gold-gradient-bg text-xl text-[#0A1526] shadow-md">
-                🏆
+        <div class="folder-wrapper is-all group">
+          <div class="folder-tab">ALL TOPICS</div>
+          <button
+            onclick="openTopic('ALL')"
+            class="topic-card relative z-10 flex w-full flex-col justify-between rounded-2xl rounded-tl-md border-gold-400/45 bg-gradient-to-br from-[#1F3A66] via-[#142847] to-[#0D1C34] p-5 text-left">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl gold-gradient-bg text-xl text-[#0A1526] shadow-md">
+                  🏆
+                </div>
+                <span class="rounded-full gold-gradient-bg px-2.5 py-0.5 text-[10px] font-extrabold text-[#0A1526]">
+                  Tổng hợp
+                </span>
               </div>
-              <span class="rounded-full gold-gradient-bg px-2.5 py-0.5 text-[11px] font-extrabold text-[#0A1526]">
-                Tổng hợp
-              </span>
+
+              <h3 class="mt-3.5 font-display text-base sm:text-lg font-black text-cream-50 group-hover:text-gold-200 transition leading-snug">
+                Ôn tập tổng hợp (Tất cả chủ đề)
+              </h3>
             </div>
 
-            <h3 class="mt-4 font-display text-lg font-black text-cream-50 group-hover:text-gold-200 transition">
-              Ôn tập tổng hợp (Tất cả chủ đề)
-            </h3>
-            <p class="mt-1.5 text-xs text-slate-300">
-              Trộn ngẫu nhiên toàn bộ kho từ để kiểm tra phản xạ tổng lực như đề thi thật.
-            </p>
-          </div>
-
-          <div class="mt-5 flex items-center justify-between border-t border-gold-400/25 pt-4">
-            <span class="text-xs font-bold text-gold-200">
-              ✨ ${allVocab.length} từ toàn kho
-            </span>
-            <span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">
-              Thử thách ngay →
-            </span>
-          </div>
-        </button>
+            <div class="mt-5 flex items-center justify-between border-t border-gold-400/25 pt-3.5">
+              <span class="text-xs font-bold text-gold-200">
+                ✨ ${allVocab.length} từ toàn kho
+              </span>
+              <span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">
+                Mở tổng hợp →
+              </span>
+            </div>
+          </button>
+        </div>
       `;
 
       grid.innerHTML = html;
@@ -1459,6 +1561,7 @@
         : allVocab.filter(v => v.topic === topic);
 
       if (activeTopicWords.length === 0) activeTopicWords = [...allVocab];
+      allVocabExpanded = false;
 
       document.getElementById("home-view").classList.add("hidden");
       document.getElementById("study-view").classList.remove("hidden");
@@ -1467,7 +1570,11 @@
       document.getElementById("study-topic-title").textContent = displayTitle;
       document.getElementById("study-topic-count-pill").textContent = `${activeTopicWords.length} từ vựng`;
 
-      switchStudyTab("typing");
+      const searchInput = document.getElementById("vocab-search");
+      if (searchInput) searchInput.value = "";
+
+      // MẶC ĐỊNH MỞ TAB DANH SÁCH TỪ VỰNG TRƯỚC KHI CHỌN LUYỆN TẬP
+      switchStudyTab("table");
       if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1481,25 +1588,148 @@
 
     function switchStudyTab(tab) {
       currentStudyTab = tab;
-      ["typing", "flashcards", "quiz", "table"].forEach(t => {
+      ["table", "typing", "flashcards", "quiz"].forEach(t => {
         document.getElementById(`stab-${t}`).classList.toggle("hidden", t !== tab);
       });
 
       document.querySelectorAll(".study-tab").forEach(btn => {
         const active = btn.dataset.stab === tab;
         btn.className = active
-          ? "study-tab rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-all gold-gradient-bg text-[#0A1526] shadow-md"
-          : "study-tab rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-gold-200";
+          ? "study-tab flex items-center gap-3 rounded-2xl border border-gold-200 p-3.5 text-left transition-all active:scale-[0.98] gold-gradient-bg text-[#0A1526] shadow-lg shadow-gold-600/20"
+          : "study-tab flex items-center gap-3 rounded-2xl border border-gold-400/25 bg-navy-950/75 p-3.5 text-left text-cream-100 transition-all hover:border-gold-400/60 hover:bg-navy-900 active:scale-[0.98]";
       });
 
+      if (tab === "table") renderVocabTable();
       if (tab === "typing") startTypingSession();
       if (tab === "flashcards") initFlashcards();
       if (tab === "quiz") startQuiz();
-      if (tab === "table") renderVocabTable();
+    }
+
+    // Ghép câu ví dụ (nếu có ở cột riêng) và ghi chú bẫy TOEIC một cách thông minh không bị trùng
+    function buildCombinedNotes(item) {
+      const parts = [];
+      const ex = (item.example || "").trim();
+      const nt = (item.notes || "").trim();
+      if (ex && !nt.toLowerCase().includes(ex.toLowerCase().slice(0, 24))) {
+        parts.push(`<b>Ex:</b> ${escapeHtml(ex)}`);
+      }
+      if (nt) {
+        parts.push(formatRichText(nt));
+      }
+      return parts.join("<br>");
     }
 
     /* =========================================================================
-       7. TAB 1: GÕ TỪ (FINN TOEIC STYLE)
+       7. TAB 1: DANH SÁCH TỪ VỰNG (ACCORDION CHI TIẾT & BẪY TOEIC)
+       ========================================================================= */
+    function renderVocabTable() {
+      const q = (document.getElementById("vocab-search")?.value || "").trim().toLowerCase();
+      const filtered = activeTopicWords.filter(v =>
+        (v.word || "").toLowerCase().includes(q) ||
+        (v.meaning || "").toLowerCase().includes(q) ||
+        (v.synonyms || "").toLowerCase().includes(q) ||
+        (v.notes || "").toLowerCase().includes(q) ||
+        (v.example || "").toLowerCase().includes(q)
+      );
+
+      document.getElementById("vocab-table-count").textContent = `Hiển thị ${filtered.length} / ${activeTopicWords.length} từ`;
+      const container = document.getElementById("vocab-accordion-list");
+      const toggleAllBtn = document.getElementById("toggle-all-details-btn");
+      if (toggleAllBtn) {
+        toggleAllBtn.textContent = allVocabExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả";
+      }
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="rounded-2xl border border-gold-400/20 bg-navy-950/70 p-10 text-center text-sm text-slate-400">Không tìm thấy từ vựng phù hợp trong chủ đề này.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((v, idx) => {
+        const combinedNotes = buildCombinedNotes(v);
+        const hasDetails = Boolean((v.synonyms && v.synonyms.trim()) || combinedNotes);
+        const detailId = `vdetail-${idx}`;
+        const chevId = `vchev-${idx}`;
+        const expandedClass = allVocabExpanded && hasDetails ? "" : "hidden";
+        const chevRotate = allVocabExpanded && hasDetails ? "rotate-180" : "";
+
+        return `
+          <div class="overflow-hidden rounded-2xl border border-gold-400/20 bg-navy-950/75 transition hover:border-gold-400/45">
+            <!-- Summary Row -->
+            <div
+              onclick="${hasDetails ? `toggleVocabDetail('${detailId}', '${chevId}')` : ""}"
+              class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${hasDetails ? "cursor-pointer" : ""}">
+              <div class="flex items-start gap-3 sm:items-center">
+                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gold-400/25 bg-navy-900 font-display text-xs font-extrabold text-gold-200 sm:mt-0">
+                  ${idx + 1}
+                </span>
+
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-display text-base sm:text-lg font-extrabold text-cream-50">${escapeHtml(v.word)}</span>
+                    <span class="rounded-md border border-gold-400/30 bg-gold-400/12 px-2 py-0.5 text-[11px] font-bold lowercase text-gold-200">${escapeHtml(v.part_of_speech || "word")}</span>
+                    ${v.phonetic ? `<span class="text-xs text-gold-200/75">${escapeHtml(v.phonetic)}</span>` : ""}
+                    <button
+                      type="button"
+                      data-speak="${escapeHtml(v.word)}"
+                      onclick="event.stopPropagation(); speakText(this.dataset.speak, 'en-US')"
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-gold-400/35 bg-navy-900 text-xs text-gold-200 transition hover:bg-gold-400/20 active:scale-95"
+                      title="Nghe phát âm (US)">
+                      🔊
+                    </button>
+                  </div>
+                  <p class="mt-1 text-sm font-medium text-slate-200">${escapeHtml(v.meaning)}</p>
+                </div>
+              </div>
+
+              ${hasDetails ? `
+                <div class="flex items-center justify-end gap-1.5 pl-10 sm:pl-0 shrink-0 text-xs font-bold text-gold-200/90">
+                  <span>Chi tiết &amp; Bẫy TOEIC</span>
+                  <svg id="${chevId}" class="h-4 w-4 transition-transform duration-200 ${chevRotate}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- Expandable Details (Warm Parchment Knowledge Card) -->
+            ${hasDetails ? `
+              <div id="${detailId}" class="vocab-detail-pane ${expandedClass} border-t border-gold-400/15 bg-navy-900/60 px-4 pb-4 pt-3">
+                <div class="parchment-card rounded-xl p-4 space-y-3 text-left">
+                  ${v.synonyms && v.synonyms.trim() ? `
+                    <div>
+                      <h4 class="font-display text-[11px] font-black uppercase tracking-wider text-[#11223D] mb-1">🔄 TỪ ĐỒNG NGHĨA / HỌ TỪ</h4>
+                      <div class="text-xs sm:text-sm leading-relaxed text-[#182F54]">${formatRichText(v.synonyms)}</div>
+                    </div>
+                  ` : ""}
+                  ${combinedNotes ? `
+                    <div class="${v.synonyms && v.synonyms.trim() ? "border-t border-[#0A1526]/12 pt-3" : ""}">
+                      <h4 class="font-display text-[11px] font-black uppercase tracking-wider text-[#8B6718] mb-1">📝 VÍ DỤ, GHI CHÚ &amp; BẪY TOEIC</h4>
+                      <div class="text-xs sm:text-sm leading-relaxed text-[#0A1526]">${combinedNotes}</div>
+                    </div>
+                  ` : ""}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleVocabDetail(detailId, chevId) {
+      const pane = document.getElementById(detailId);
+      const chev = document.getElementById(chevId);
+      if (!pane) return;
+      const isHidden = pane.classList.toggle("hidden");
+      if (chev) chev.classList.toggle("rotate-180", !isHidden);
+    }
+
+    function toggleAllVocabDetails() {
+      allVocabExpanded = !allVocabExpanded;
+      renderVocabTable();
+    }
+
+    /* =========================================================================
+       8. TAB 2: GÕ TỪ (FINN TOEIC STYLE)
        ========================================================================= */
     function startTypingSession() {
       typingDeck = shuffleArr(activeTopicWords);
@@ -1592,9 +1822,10 @@
         synSec.classList.add("hidden");
       }
 
-      if (item.notes && item.notes.trim()) {
+      const combinedNotes = buildCombinedNotes(item);
+      if (combinedNotes) {
         notesSec.classList.remove("hidden");
-        document.getElementById("res-notes-body").innerHTML = formatRichText(item.notes);
+        document.getElementById("res-notes-body").innerHTML = combinedNotes;
       } else {
         notesSec.classList.add("hidden");
       }
@@ -1631,7 +1862,7 @@
     }
 
     /* =========================================================================
-       8. TAB 2: FLASHCARDS 3D
+       9. TAB 3: FLASHCARDS 3D
        ========================================================================= */
     function initFlashcards() {
       fcDeck = [...activeTopicWords];
@@ -1664,9 +1895,10 @@
       }
 
       const notesBox = document.getElementById("fc-notes-box");
-      if (card.notes && card.notes.trim()) {
+      const combinedNotes = buildCombinedNotes(card);
+      if (combinedNotes) {
         notesBox.classList.remove("hidden");
-        document.getElementById("fc-notes").innerHTML = formatRichText(card.notes);
+        document.getElementById("fc-notes").innerHTML = combinedNotes;
       } else {
         notesBox.classList.add("hidden");
       }
@@ -1724,7 +1956,7 @@
     }
 
     /* =========================================================================
-       9. TAB 3: TRẮC NGHIỆM (AUTO-BORROW DISTRACTORS IF < 4 WORDS)
+       10. TAB 4: TRẮC NGHIỆM (AUTO-BORROW DISTRACTORS IF < 4 WORDS)
        ========================================================================= */
     function setQuizMode(mode) {
       quizMode = mode;
@@ -1734,7 +1966,7 @@
           ? "qmode-btn rounded-lg px-3 py-1.5 text-xs font-extrabold gold-gradient-bg text-[#0A1526]"
           : "qmode-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-cream-50";
       });
-      startQuiz();
+      if (activeTopic !== null) startQuiz();
     }
 
     function startQuiz() {
@@ -1750,7 +1982,6 @@
     }
 
     function getQuizOptionsFor(target) {
-      // Lấy thêm từ ở các chủ đề khác (hoặc mẫu) nếu chủ đề hiện tại ít hơn 4 từ
       const fullPool = [...allVocab];
       const seen = new Set(fullPool.map(v => v.word.toLowerCase()));
       SAMPLE_VOCAB.forEach(s => {
@@ -1869,9 +2100,10 @@
         msg.innerHTML = `<span class="font-extrabold text-rose-300">Chưa chính xác!</span> Đáp án đúng: <span class="font-bold text-cream-50">${escapeHtml(q.word)}</span> — ${escapeHtml(q.meaning)}`;
       }
 
-      if (q.notes && q.notes.trim()) {
+      const combinedNotes = buildCombinedNotes(q);
+      if (combinedNotes) {
         notesBox.classList.remove("hidden");
-        notesBox.innerHTML = `<strong class="text-gold-200">📝 Ghi chú TOEIC:</strong><br>${formatRichText(q.notes)}`;
+        notesBox.innerHTML = `<strong class="text-gold-200">📝 Ghi chú TOEIC:</strong><br>${combinedNotes}`;
       } else {
         notesBox.classList.add("hidden");
       }
@@ -1904,50 +2136,6 @@
       document.getElementById("quiz-summary-note").textContent = currentUser
         ? "Điểm số & XP đã được lưu tự động vào tài khoản của bạn!"
         : "Đăng nhập để lưu lịch sử làm bài và chuỗi ngày học trên mọi thiết bị.";
-    }
-
-    /* =========================================================================
-       10. TAB 4: BẢNG TỪ VỰNG
-       ========================================================================= */
-    function renderVocabTable() {
-      const q = (document.getElementById("vocab-search")?.value || "").trim().toLowerCase();
-      const filtered = activeTopicWords.filter(v =>
-        (v.word || "").toLowerCase().includes(q) ||
-        (v.meaning || "").toLowerCase().includes(q) ||
-        (v.synonyms || "").toLowerCase().includes(q) ||
-        (v.notes || "").toLowerCase().includes(q)
-      );
-
-      document.getElementById("vocab-table-count").textContent = `Hiển thị ${filtered.length} từ`;
-      const tbody = document.getElementById("vocab-table-body");
-
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-10 text-center text-sm text-slate-400">Không tìm thấy từ vựng phù hợp.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(v => `
-        <tr class="transition hover:bg-navy-800/45">
-          <td class="px-4 py-4 align-top">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-display text-base font-extrabold text-cream-50">${escapeHtml(v.word)}</span>
-              <span class="rounded border border-gold-400/25 bg-navy-900 px-1.5 py-0.5 text-[11px] font-bold text-gold-200">${escapeHtml(v.part_of_speech || "")}</span>
-            </div>
-            ${v.phonetic ? `<div class="mt-0.5 text-xs text-gold-200/80">${escapeHtml(v.phonetic)}</div>` : ""}
-            <div class="mt-2 flex items-center gap-1.5">
-              <button data-speak="${escapeHtml(v.word)}" onclick="speakText(this.dataset.speak, 'en-US')" class="rounded-lg border border-gold-400/35 bg-navy-900 px-2 py-1 text-[11px] font-bold text-gold-200 hover:bg-gold-400/20">US 🔊</button>
-              <button data-speak="${escapeHtml(v.word)}" onclick="speakText(this.dataset.speak, 'en-GB')" class="rounded-lg border border-cream-100/25 bg-navy-900 px-2 py-1 text-[11px] font-bold text-cream-100 hover:bg-cream-100/15">UK 🔊</button>
-            </div>
-          </td>
-          <td class="px-4 py-4 align-top">
-            <div class="font-semibold text-cream-50">${escapeHtml(v.meaning)}</div>
-            ${v.synonyms ? `<div class="mt-2 text-xs text-slate-300 leading-relaxed"><span class="text-gold-200 font-bold">Họ từ:</span><br>${formatRichText(v.synonyms)}</div>` : ""}
-          </td>
-          <td class="px-4 py-4 align-top text-xs leading-relaxed text-slate-300">
-            ${v.notes ? formatRichText(v.notes) : '<span class="text-slate-500">—</span>'}
-          </td>
-        </tr>
-      `).join("");
     }
 
     /* =========================================================================
@@ -2208,6 +2396,8 @@
 
       document.getElementById("hero-xp").textContent = `${xp} XP`;
       document.getElementById("hero-streak").textContent = streak;
+      const sessionsEl = document.getElementById("hero-sessions-count");
+      if (sessionsEl) sessionsEl.textContent = `${studyLogs.length} bài`;
 
       let rank = "⛺ Base Camp";
       if (xp >= 1000) rank = "👑 Conquer 990";
@@ -2287,7 +2477,8 @@
       const modal = document.getElementById("admin-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      document.getElementById("sheet-url-input").value = localStorage.getItem(CUSTOM_SHEET_KEY) || DEFAULT_GOOGLE_SHEET_CSV_URL;
+      document.getElementById("sheet-url-input").value = getActiveSheetUrl();
+      updateAdminDetectedSummary();
       switchAdminTab(tab);
     }
 
@@ -2319,7 +2510,7 @@
     async function saveAndFetchSheetUrl() {
       const url = document.getElementById("sheet-url-input").value.trim();
       if (!url) {
-        showToast("Vui lòng dán đường link CSV từ Google Sheets.", "error");
+        showToast("Vui lòng dán đường link Google Sheets (CSV hoặc TSV).", "error");
         return;
       }
       localStorage.setItem(CUSTOM_SHEET_KEY, url);
@@ -2336,6 +2527,7 @@
 
     async function resetCustomSheetUrl() {
       localStorage.removeItem(CUSTOM_SHEET_KEY);
+      localStorage.removeItem(LEGACY_SHEET_KEY);
       localStorage.removeItem(CACHE_KEY_DATA);
       localStorage.removeItem(CACHE_KEY_TIME);
       document.getElementById("sheet-url-input").value = DEFAULT_GOOGLE_SHEET_CSV_URL;
@@ -2362,7 +2554,6 @@
         topicName = fileName.replace(/\.html?$/i, "").trim();
       }
 
-      // Tìm mảng originalWordsList = [ ... ];
       const match = htmlText.match(/const\s+originalWordsList\s*=\s*(\[[\s\S]*?\]);/);
       if (!match) return { topicName, words: [] };
 
@@ -2427,7 +2618,6 @@
       convertedRows.forEach(r => {
         lines.push(headers.map(h => csvEscape(r[h])).join(","));
       });
-      // UTF-8 BOM để mở Excel / Google Sheets không lỗi tiếng Việt
       const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2478,7 +2668,6 @@
     window.addEventListener("DOMContentLoaded", async () => {
       if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
 
-      // Hỗ trợ kéo thả file HTML vào vùng dropzone
       const dropzone = document.getElementById("html-dropzone");
       if (dropzone) {
         ["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, e => {
