@@ -1634,8 +1634,32 @@
 
         const rawTopic = (iTopic >= 0 ? cols[iTopic] : cols[0] || "TOEIC Vocabulary").trim();
         const cleanTopic = rawTopic.replace(/\s+/g, " ") || "TOEIC Vocabulary";
-        const example = (iEx >= 0 ? cols[iEx] : "").trim();
-        const notes = (iNotes >= 0 ? cols[iNotes] : "").trim();
+
+        // Tự động bỏ qua dòng tiêu đề bị lặp lại khi nối (Append) nhiều file CSV vào Google Sheets
+        if (cleanTopic.toLowerCase() === "topic" && (word.toLowerCase() === "word" || meaning.toLowerCase() === "meaning")) {
+          continue;
+        }
+
+        let example = (iEx >= 0 ? cols[iEx] : "").trim();
+        let level = (iLvl >= 0 ? cols[iLvl] : "").trim();
+        let synonyms = (iSyn >= 0 ? cols[iSyn] : "").trim();
+        let notes = (iNotes >= 0 ? cols[iNotes] : "").trim();
+
+        // Tự động xử lý khi nối file CSV 7 cột (topic..meaning, synonyms, notes) vào Sheet 9 cột (topic..meaning, example, level, synonyms, notes)
+        const isValidLevel = level && level.length <= 15 && !/ex:|toeic|•/i.test(level);
+        if (!isValidLevel && level) {
+          if (!notes) {
+            notes = level;
+          } else {
+            notes = `${level}<br>${notes}`;
+          }
+          if (!synonyms && example) {
+            synonyms = example;
+            example = "";
+          }
+          level = "600+";
+        }
+        if (!level) level = "500+";
 
         result.push({
           id: `sheet-${r}`,
@@ -1645,8 +1669,8 @@
           part_of_speech: (iPos >= 0 ? cols[iPos] : "").trim() || "word",
           meaning,
           example,
-          level: (iLvl >= 0 ? cols[iLvl] : "").trim() || "500+",
-          synonyms: (iSyn >= 0 ? cols[iSyn] : "").trim(),
+          level,
+          synonyms,
           notes
         });
       }
@@ -3132,6 +3156,8 @@
         phonetic: (item.phonetic || "").trim(),
         part_of_speech: (item.type || item.part_of_speech || "").trim(),
         meaning: (item.vietnamese || item.meaning || "").trim(),
+        example: (item.example || "").trim(),
+        level: (item.level || "600+").trim(),
         synonyms: (item.synonyms || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?b>/gi, "").trim(),
         notes: (item.notes || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?b>/gi, "").trim()
       })).filter(w => w.word && w.meaning);
@@ -3176,7 +3202,7 @@
 
     function downloadConvertedCSV() {
       if (!convertedRows.length) return;
-      const headers = ["topic", "word", "phonetic", "part_of_speech", "meaning", "synonyms", "notes"];
+      const headers = ["topic", "word", "phonetic", "part_of_speech", "meaning", "example", "level", "synonyms", "notes"];
       const lines = [headers.join(",")];
       convertedRows.forEach(r => {
         lines.push(headers.map(h => csvEscape(r[h])).join(","));
