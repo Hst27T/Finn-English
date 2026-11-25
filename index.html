@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinnEnglish.com — Luyện Từ Vựng TOEIC Thông Minh</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              bg: '#0f111a',
+              card: '#171a26',
+              elevated: '#1e2233',
+              border: '#262b40',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      background-color: #0f111a;
+      color: #f1f5f9;
+    }
+
+    body {
+      background-color: #0f111a;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Banner Gradient Indigo -> Violet */
+    .hero-banner {
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle Dark Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f111a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262b40;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4261;
+    }
+
+    /* Toast Animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f111a] text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- ==================== 1. HEADER / NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 border-b border-[#262b40]/90 bg-[#0f111a]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- Brand Logo -->
+      <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="flex items-center gap-3 group shrink-0">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#4f46e5] to-[#6366f1] shadow-lg shadow-indigo-600/30 transition-transform duration-200 group-hover:scale-105">
+          <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-display text-lg font-extrabold tracking-tight text-white">FinnEnglish<span class="text-indigo-400">.com</span></span>
+          <span class="hidden sm:block text-[11px] font-medium text-slate-400 -mt-0.5">Học Từ Vựng & Luyện Thi TOEIC</span>
+        </div>
+      </a>
+
+      <!-- Right Controls: Supabase Status + Auth Area -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Supabase Connection Pill -->
+        <div id="supabase-status-pill" class="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#262b40] bg-[#171a26] px-3 py-1.5 text-xs font-medium text-slate-300">
+          <span id="supabase-status-dot" class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="supabase-status-text">Đang kết nối...</span>
+        </div>
+
+        <!-- Guest State: Login / Register Button -->
+        <div id="auth-guest-area" class="flex items-center gap-2">
+          <button onclick="openAuthModal('login')" class="rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:brightness-110 active:scale-95">
+            Đăng nhập / Đăng ký
+          </button>
+        </div>
+
+        <!-- Logged-in State: Name, XP & Logout -->
+        <div id="auth-user-area" class="hidden items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs sm:text-sm font-bold text-amber-400">
+            <svg class="h-4 w-4 fill-amber-400" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+            <span id="header-user-xp">0 XP</span>
+          </div>
+
+          <div class="hidden md:flex items-center gap-2 rounded-xl border border-[#262b40] bg-[#171a26] px-3 py-1.5">
+            <div id="header-user-avatar" class="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">H</div>
+            <span id="header-user-name" class="max-w-[140px] truncate text-xs font-semibold text-slate-100">Học viên</span>
+          </div>
+
+          <button onclick="handleLogout()" class="rounded-xl border border-[#262b40] bg-[#171a26] px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300 active:scale-95">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="top" class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- ==================== 2. TOP DASHBOARD (ĐẬU TOEIC INSPIRED) ==================== -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Left 8 cols: Welcome Gradient Banner -->
+      <div class="hero-banner relative overflow-hidden rounded-2xl p-6 sm:p-8 shadow-2xl shadow-indigo-950/40 lg:col-span-8 flex flex-col justify-between">
+        <!-- Decorative glow -->
+        <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-indigo-950/30 blur-2xl"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-3 max-w-xl">
+            <div class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-indigo-50 backdrop-blur-sm">
+              <span id="banner-greeting-badge">Chào mừng đến với FinnEnglish.com 👋</span>
+            </div>
+
+            <h1 id="banner-heading" class="font-display text-2xl sm:text-3xl font-extrabold leading-tight text-white">
+              Chinh phục Từ vựng TOEIC mỗi ngày
+            </h1>
+
+            <p id="banner-subtitle" class="text-sm sm:text-base text-indigo-100/90 leading-relaxed">
+              Đăng nhập để tự động lưu điểm XP, chuỗi ngày học và theo dõi toàn bộ lịch sử làm bài trên mọi thiết bị.
+            </p>
+
+            <!-- Primary CTA Buttons -->
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button onclick="switchTab('flashcards', true)" class="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#4f46e5] shadow-lg shadow-indigo-950/25 transition hover:bg-indigo-50 active:scale-95">
+                <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                Học Flashcard
+              </button>
+              <button onclick="switchTab('quiz', true)" class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/15 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95">
+                <span>✨ Làm Trắc nghiệm</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mascot Card (Desktop/Tablet) -->
+          <div class="hidden sm:flex flex-col items-end shrink-0">
+            <div class="mb-2 max-w-[200px] rounded-2xl rounded-br-sm bg-[#0f111a]/85 px-4 py-3 text-xs leading-relaxed text-slate-200 shadow-xl backdrop-blur-md border border-white/10">
+              <p class="font-medium">"Ôn từ vựng đều đặn 10 phút mỗi ngày, điểm TOEIC tăng chắc chắn!"</p>
+              <p class="mt-1 text-[11px] font-semibold text-indigo-400">Finn TOEIC Mentor →</p>
+            </div>
+            <div class="flex h-24 w-24 items-center justify-center rounded-2xl bg-white/15 p-2 backdrop-blur-sm border border-white/20 shadow-lg">
+              <svg viewBox="0 0 100 100" class="h-20 w-20 drop-shadow-md">
+                <polygon points="50,8 85,22 50,36 15,22" fill="#171a26" stroke="#a5b4fc" stroke-width="2"/>
+                <rect x="33" y="25" width="34" height="10" rx="4" fill="#171a26"/>
+                <line x1="82" y1="23" x2="82" y2="39" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="82" cy="40" r="3" fill="#fbbf24"/>
+                <circle cx="50" cy="60" r="28" fill="#e0e7ff"/>
+                <circle cx="50" cy="63" r="22" fill="#eef2ff"/>
+                <circle cx="39" cy="56" r="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5"/>
+                <circle cx="61" cy="56" r="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5"/>
+                <line x1="47" y1="56" x2="53" y2="56" stroke="#4f46e5" stroke-width="2.5"/>
+                <circle cx="40" cy="56" r="3.5" fill="#171a26"/>
+                <circle cx="62" cy="56" r="3.5" fill="#171a26"/>
+                <circle cx="41" cy="54.5" r="1.2" fill="#ffffff"/>
+                <circle cx="63" cy="54.5" r="1.2" fill="#ffffff"/>
+                <path d="M44 68 Q50 74 56 68" fill="none" stroke="#171a26" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="31" cy="64" r="3.5" fill="#f472b6" opacity="0.55"/>
+                <circle cx="69" cy="64" r="3.5" fill="#f472b6" opacity="0.55"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 4 cols: CHUỖI NGÀY HỌC -->
+      <div class="rounded-2xl border border-[#262b40] bg-[#171a26] p-6 lg:col-span-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">CHUỖI NGÀY HỌC</h2>
+            <span id="streak-status-tag" class="rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 border border-indigo-500/25">
+              Hôm nay
+            </span>
+          </div>
+
+          <div class="mt-4 flex items-center gap-4">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/30 text-orange-400">
+              <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12.5 2C12.5 2 18 6.5 18 12.5C18 16.5 15 19.5 12 20.5C12.5 18.5 12 17 10.5 16C10.5 16 11.5 18 9.5 19.5C7.5 18.5 6 16 6 13C6 9.5 8.5 6.5 9.5 5.5C9.5 7 10.5 8.5 11.5 9C11 6.5 12.5 2 12.5 2Z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="dashboard-streak-days" class="font-display text-3xl font-extrabold text-white">0</span>
+                <span class="text-sm font-medium text-slate-400">ngày liên tiếp</span>
+              </div>
+              <p id="dashboard-last-study" class="text-xs text-slate-400 mt-0.5">Hãy học 1 thẻ hoặc làm 1 bài test hôm nay</p>
+            </div>
+          </div>
+
+          <!-- Weekly Row T2 -> CN -->
+          <div id="week-circles-grid" class="mt-5 grid grid-cols-7 gap-1.5 text-center">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-[#262b40]">
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Hoàn thành ít nhất 1 từ vựng hoặc 1 bài trắc nghiệm mỗi ngày để duy trì chuỗi ngày học của bạn.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. PROGRESS SUMMARY BAR ==================== -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <!-- Total XP -->
+      <div class="flex items-center gap-4 rounded-2xl border border-[#262b40] bg-[#171a26] p-5">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/25">
+          <svg class="h-6 w-6 fill-amber-400" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-400">Tổng điểm tích lũy</p>
+          <p id="summary-total-xp" class="font-display text-2xl font-extrabold text-white">0 XP</p>
+        </div>
+      </div>
+
+      <!-- Available Words -->
+      <div class="flex items-center gap-4 rounded-2xl border border-[#262b40] bg-[#171a26] p-5">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-400">Số từ hiện có</p>
+          <p id="summary-vocab-count" class="font-display text-2xl font-extrabold text-white">0 từ</p>
+        </div>
+      </div>
+
+      <!-- Completed Practices -->
+      <div class="flex items-center gap-4 rounded-2xl border border-[#262b40] bg-[#171a26] p-5">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-400">Số bài đã luyện</p>
+          <p id="summary-logs-count" class="font-display text-2xl font-extrabold text-white">0 bài</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. TOPIC FILTER & 4 STUDY TABS WORKSPACE ==================== -->
+    <section id="workspace-section" class="rounded-2xl border border-[#262b40] bg-[#171a26] p-5 sm:p-6 shadow-xl">
+
+      <!-- Automatic Topic Filter Bar -->
+      <div class="flex flex-col gap-4 border-b border-[#262b40] pb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Bộ lọc chủ đề từ Supabase</span>
+          <button onclick="fetchVocabulary()" class="inline-flex items-center gap-1.5 rounded-lg border border-[#262b40] bg-[#0f111a] px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-indigo-500/50 hover:text-white active:scale-95">
+            <span>🔄 Tải lại từ vựng</span>
+          </button>
+        </div>
+
+        <div id="topic-filter-container" class="flex flex-wrap gap-2">
+          <span class="text-xs text-slate-400">Đang tải danh sách chủ đề...</span>
+        </div>
+      </div>
+
+      <!-- 4 Main Study Tabs -->
+      <div class="mt-5 flex flex-wrap gap-2 rounded-xl bg-[#0f111a] p-1.5 border border-[#262b40]">
+        <button onclick="switchTab('flashcards')" data-tab="flashcards" class="study-tab-btn flex-1 min-w-[120px] rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all">
+          🃏 Flashcards
+        </button>
+        <button onclick="switchTab('quiz')" data-tab="quiz" class="study-tab-btn flex-1 min-w-[120px] rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all">
+          ✍️ Trắc nghiệm
+        </button>
+        <button onclick="switchTab('list')" data-tab="list" class="study-tab-btn flex-1 min-w-[120px] rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all">
+          📋 Danh sách từ
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="study-tab-btn flex-1 min-w-[120px] rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all">
+          📊 Lịch sử học
+        </button>
+      </div>
+
+      <!-- EMPTY VOCABULARY NOTICE (Shown if Supabase table has 0 rows) -->
+      <div id="empty-vocab-state" class="hidden my-8 rounded-2xl border border-dashed border-[#343b59] bg-[#0f111a]/70 p-8 text-center space-y-3">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-2xl">📚</div>
+        <h3 class="font-display text-lg font-bold text-white">Kho từ vựng hiện đang trống</h3>
+        <p class="mx-auto max-w-md text-sm text-slate-400 leading-relaxed">
+          Hãy mở dự án Supabase của bạn, vào mục <strong>Table Editor → vocabulary</strong> và thêm từ vựng mới (hoặc chạy câu lệnh SQL mẫu), sau đó bấm nút <strong>Tải lại từ vựng</strong> ở trên nhé!
+        </p>
+      </div>
+
+      <!-- ==================== TAB 1: FLASHCARDS ==================== -->
+      <div id="tab-flashcards" class="pt-6">
+        <div id="flashcard-workspace">
+          <!-- Counter & Progress -->
+          <div class="mx-auto mb-4 flex max-w-2xl items-center justify-between gap-3">
+            <span id="fc-counter" class="rounded-lg border border-[#262b40] bg-[#0f111a] px-3 py-1.5 text-xs font-bold text-slate-200">0 / 0</span>
+            <span id="fc-mastered-badge" class="hidden rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">✓ Đã đánh dấu thuộc</span>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div class="perspective-1200 mx-auto h-[350px] sm:h-[370px] w-full max-w-2xl cursor-pointer select-none" onclick="flipFlashcard()">
+            <div id="flashcard-inner" class="flashcard-inner">
+
+              <!-- FRONT FACE -->
+              <div class="flashcard-face flex flex-col justify-between rounded-2xl border border-[#2e3550] bg-gradient-to-b from-[#1d2236] to-[#141724] p-6 sm:p-8 shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="fc-topic" class="rounded-full border border-indigo-500/30 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-300">Topic</span>
+                  <div class="flex items-center gap-2">
+                    <span id="fc-pos" class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-200">n.</span>
+                    <span id="fc-level" class="rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300">500+</span>
+                  </div>
+                </div>
+
+                <div class="my-auto text-center space-y-3">
+                  <h3 id="fc-word" class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">...</h3>
+                  <p id="fc-phonetic" class="text-base sm:text-lg font-medium text-indigo-300/90">/...</p>
+
+                  <!-- US & UK Pronunciation Buttons -->
+                  <div class="flex flex-wrap items-center justify-center gap-3 pt-3">
+                    <button onclick="event.stopPropagation(); speakWord(getCurrentCard().word, 'en-US')" class="inline-flex items-center gap-2 rounded-xl border border-indigo-500/35 bg-indigo-500/15 px-4 py-2 text-xs sm:text-sm font-semibold text-indigo-200 transition hover:bg-indigo-500/30 active:scale-95">
+                      <span>🔊 Giọng Mỹ (US)</span>
+                    </button>
+                    <button onclick="event.stopPropagation(); speakWord(getCurrentCard().word, 'en-GB')" class="inline-flex items-center gap-2 rounded-xl border border-violet-500/35 bg-violet-500/15 px-4 py-2 text-xs sm:text-sm font-semibold text-violet-200 transition hover:bg-violet-500/30 active:scale-95">
+                      <span>🔊 Giọng Anh (UK)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <p class="text-center text-xs text-slate-400">
+                  Nhấn vào thẻ hoặc phím <kbd class="rounded border border-[#262b40] bg-[#0f111a] px-1.5 py-0.5 text-[11px] text-slate-300">Space</kbd> để lật xem nghĩa
+                </p>
+              </div>
+
+              <!-- BACK FACE -->
+              <div class="flashcard-face flashcard-back flex flex-col justify-between rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-[#172330] to-[#131722] p-6 sm:p-8 shadow-2xl">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Nghĩa & Ví dụ TOEIC</span>
+                  <span id="fc-back-word" class="text-sm font-bold text-slate-300">...</span>
+                </div>
+
+                <div class="my-auto space-y-5 text-center">
+                  <h3 id="fc-meaning" class="font-display text-2xl sm:text-3xl font-extrabold text-white">...</h3>
+
+                  <div class="rounded-xl border border-[#262b40] bg-[#0f111a]/85 p-4 text-left">
+                    <div class="flex items-start justify-between gap-3">
+                      <p id="fc-example" class="text-sm sm:text-base font-medium text-indigo-100 leading-relaxed">...</p>
+                      <button onclick="event.stopPropagation(); speakWord(getCurrentCard().example, 'en-US')" class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300 transition hover:bg-indigo-500/35 active:scale-95" title="Nghe câu ví dụ">
+                        🔊
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="text-center text-xs text-slate-400">Nhấn lại để quay về mặt trước</p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Flashcard Controls -->
+          <div class="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button onclick="prevCard()" class="rounded-xl border border-[#262b40] bg-[#0f111a] px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-indigo-500/50 hover:text-white active:scale-95">
+                ← Trước
+              </button>
+              <button onclick="nextCard()" class="rounded-xl border border-[#262b40] bg-[#0f111a] px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-indigo-500/50 hover:text-white active:scale-95">
+                Sau →
+              </button>
+              <button onclick="shuffleFlashcards()" class="rounded-xl border border-[#262b40] bg-[#0f111a] px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-indigo-500/50 hover:text-white active:scale-95">
+                🔀 Trộn thẻ
+              </button>
+            </div>
+
+            <button id="btn-mark-known" onclick="markCardAsKnown()" class="flex-1 sm:flex-none rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-400 active:scale-95">
+              ✓ Đã thuộc (+10 XP)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: TRẮC NGHIỆM (QUIZ) ==================== -->
+      <div id="tab-quiz" class="hidden pt-6">
+        <div id="quiz-workspace" class="mx-auto max-w-3xl">
+          <!-- Mode Selector & Live Status -->
+          <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex flex-wrap gap-1.5 rounded-xl border border-[#262b40] bg-[#0f111a] p-1">
+              <button onclick="setQuizMode('en-vi')" data-qmode="en-vi" class="quiz-mode-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Anh → Việt</button>
+              <button onclick="setQuizMode('vi-en')" data-qmode="vi-en" class="quiz-mode-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Việt → Anh</button>
+              <button onclick="setQuizMode('listen')" data-qmode="listen" class="quiz-mode-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">🎧 Nghe → Chọn từ</button>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="rounded-lg border border-[#262b40] bg-[#0f111a] px-3 py-1.5 text-slate-300">
+                Câu: <span id="quiz-counter" class="text-white">0/0</span>
+              </span>
+              <span class="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-emerald-300">
+                Đúng: <span id="quiz-live-score">0</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Active Question Card -->
+          <div id="quiz-active-card" class="rounded-2xl border border-[#262b40] bg-[#0f111a] p-6 sm:p-8">
+            <div class="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-[#1e2233]">
+              <div id="quiz-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#4f46e5] to-[#6366f1] transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="mb-7 text-center space-y-3">
+              <p id="quiz-hint" class="text-xs font-bold uppercase tracking-wider text-indigo-400">Chọn đáp án đúng</p>
+              <div id="quiz-prompt-box" class="min-h-[68px] flex flex-col items-center justify-center"></div>
+            </div>
+
+            <div id="quiz-options-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+
+            <!-- Instant Feedback -->
+            <div id="quiz-feedback" class="hidden mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border p-4">
+              <div id="quiz-feedback-msg" class="text-sm font-medium"></div>
+              <button onclick="nextQuizQuestion()" class="w-full sm:w-auto rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-500 active:scale-95">
+                Tiếp theo →
+              </button>
+            </div>
+          </div>
+
+          <!-- Quiz End Result Card -->
+          <div id="quiz-result-card" class="hidden rounded-2xl border border-[#262b40] bg-[#0f111a] p-8 text-center space-y-6">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4f46e5] to-[#6366f1] text-3xl shadow-lg shadow-indigo-600/30">
+              🏆
+            </div>
+            <div>
+              <h3 class="font-display text-2xl font-extrabold text-white">Hoàn thành bài Trắc nghiệm!</h3>
+              <p id="quiz-save-notice" class="mt-1 text-sm text-slate-400"></p>
+            </div>
+
+            <div class="mx-auto grid max-w-md grid-cols-3 gap-3">
+              <div class="rounded-xl border border-[#262b40] bg-[#171a26] p-3">
+                <p id="res-accuracy" class="font-display text-xl font-extrabold text-emerald-400">0%</p>
+                <p class="text-[11px] text-slate-400">Độ chính xác</p>
+              </div>
+              <div class="rounded-xl border border-[#262b40] bg-[#171a26] p-3">
+                <p id="res-score" class="font-display text-xl font-extrabold text-indigo-400">0/0</p>
+                <p class="text-[11px] text-slate-400">Số câu đúng</p>
+              </div>
+              <div class="rounded-xl border border-[#262b40] bg-[#171a26] p-3">
+                <p id="res-xp" class="font-display text-xl font-extrabold text-amber-400">+0 XP</p>
+                <p class="text-[11px] text-slate-400">Điểm thưởng</p>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button onclick="startQuiz()" class="rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:brightness-110 active:scale-95">
+                ✨ Làm bài trắc nghiệm mới
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: DANH SÁCH TỪ ==================== -->
+      <div id="tab-list" class="hidden pt-6">
+        <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input id="search-vocab-input" type="text" oninput="renderVocabList()" placeholder="Tìm từ tiếng Anh, nghĩa tiếng Việt hoặc chủ đề..." class="w-full rounded-xl border border-[#262b40] bg-[#0f111a] py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <span id="list-result-count" class="text-xs font-semibold text-slate-400">0 từ vựng</span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-[#262b40] bg-[#0f111a]">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-[#262b40] bg-[#171a26] text-xs uppercase text-slate-400">
+              <tr>
+                <th class="px-4 py-3.5 font-semibold">Từ vựng & Phiên âm</th>
+                <th class="px-4 py-3.5 font-semibold">Loại / Level</th>
+                <th class="px-4 py-3.5 font-semibold">Nghĩa & Ví dụ</th>
+                <th class="px-4 py-3.5 font-semibold text-center">Phát âm US / UK</th>
+              </tr>
+            </thead>
+            <tbody id="vocab-table-body" class="divide-y divide-[#262b40]/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: LỊCH SỬ HỌC ==================== -->
+      <div id="tab-history" class="hidden pt-6">
+        <!-- Guest prompt -->
+        <div id="history-guest-notice" class="rounded-2xl border border-[#262b40] bg-[#0f111a] p-8 text-center space-y-4">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-2xl">🔐</div>
+          <h3 class="font-display text-lg font-bold text-white">Đăng nhập để xem lịch sử học tập</h3>
+          <p class="mx-auto max-w-md text-sm text-slate-400">
+            Mọi bài trắc nghiệm, điểm số và tiến độ theo từng chủ đề của bạn sẽ được lưu trữ an toàn trên hệ thống Supabase.
+          </p>
+          <button onclick="openAuthModal('login')" class="rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:brightness-110">
+            Đăng nhập ngay
+          </button>
+        </div>
+
+        <!-- Logged-in History Table -->
+        <div id="history-content" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-base font-bold text-white">Lịch sử luyện tập gần nhất</h3>
+            <button onclick="fetchStudyLogs()" class="rounded-lg border border-[#262b40] bg-[#0f111a] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">
+              🔄 Làm mới
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-[#262b40] bg-[#0f111a]">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-[#262b40] bg-[#171a26] text-xs uppercase text-slate-400">
+                <tr>
+                  <th class="px-4 py-3.5 font-semibold">Thời gian</th>
+                  <th class="px-4 py-3.5 font-semibold">Hoạt động</th>
+                  <th class="px-4 py-3.5 font-semibold">Chủ đề</th>
+                  <th class="px-4 py-3.5 font-semibold text-right">Kết quả</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y divide-[#262b40]/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-500">
+      <p>© 2026 <strong class="text-slate-300">FinnEnglish.com</strong> — Nền tảng học từ vựng & luyện thi TOEIC trực tuyến.</p>
+    </footer>
+  </main>
+
+  <!-- ==================== 5. AUTH MODAL (ĐĂNG NHẬP / ĐĂNG KÝ) ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[#262b40] bg-[#171a26] p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#262b40] pb-4">
+        <div>
+          <h3 id="auth-modal-title" class="font-display text-lg font-bold text-white">Đăng nhập học viên</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Đồng bộ điểm XP, chuỗi ngày học và lịch sử luyện tập</p>
+        </div>
+        <button onclick="closeAuthModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-[#262b40] hover:text-white">✕</button>
+      </div>
+
+      <!-- Mode Tabs inside Modal -->
+      <div class="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-[#0f111a] p-1 border border-[#262b40]">
+        <button id="auth-tab-login" onclick="switchAuthModalMode('login')" class="rounded-lg py-2 text-xs font-bold transition">Đăng nhập</button>
+        <button id="auth-tab-register" onclick="switchAuthModalMode('register')" class="rounded-lg py-2 text-xs font-bold transition">Đăng ký mới</button>
+      </div>
+
+      <!-- Form -->
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="mt-5 space-y-4">
+        <div id="field-fullname" class="hidden space-y-1.5">
+          <label for="input-fullname" class="block text-xs font-semibold text-slate-300">Họ và tên học viên</label>
+          <input id="input-fullname" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" class="w-full rounded-xl border border-[#262b40] bg-[#0f111a] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="input-email" class="block text-xs font-semibold text-slate-300">Email</label>
+          <input id="input-email" type="email" required placeholder="hocvien@gmail.com" class="w-full rounded-xl border border-[#262b40] bg-[#0f111a] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="input-password" class="block text-xs font-semibold text-slate-300">Mật khẩu (tối thiểu 6 ký tự)</label>
+          <input id="input-password" type="password" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-[#262b40] bg-[#0f111a] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <!-- Feedback Alert -->
+        <div id="auth-feedback" class="hidden rounded-xl border p-3 text-xs font-medium leading-relaxed"></div>
+
+        <button id="auth-submit-btn" type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:brightness-110 active:scale-[0.99]">
+          Đăng nhập
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /* =========================================================================
+       1. SUPABASE CONFIGURATION (PRE-CONFIGURED FOR FINNENGLISH.COM)
+       ========================================================================= */
+    const SUPABASE_URL = 'https://xxclyrgleznppaoodrqz.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_H9bubGB0OsRVV7gnKVSLKQ_U4C9dG2V';
+
+    let supabaseClient = null;
+    try {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } catch (err) {
+      console.error('Lỗi khởi tạo Supabase client:', err);
+    }
+
+    /* =========================================================================
+       2. GLOBAL APPLICATION STATE
+       ========================================================================= */
+    let allVocab = [];
+    let filteredVocab = [];
+    let selectedTopic = 'Tất cả';
+    let currentTab = 'flashcards';
+
+    // User & Profile State
+    let currentUser = null;
+    let currentProfile = null;
+    let studyLogs = [];
+    let guestXP = 0;
+
+    // Flashcard State
+    let fcIndex = 0;
+    let isFlipped = false;
+    let sessionKnownIds = new Set();
+
+    // Quiz State
+    let quizMode = 'en-vi'; // 'en-vi' | 'vi-en' | 'listen'
+    let quizQuestions = [];
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    // Auth Modal State
+    let authModalMode = 'login';
+
+    /* =========================================================================
+       3. UTILITY HELPERS
+       ========================================================================= */
+    function getLocalDateISO(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styleMap = {
+        success: 'border-emerald-500/40 bg-[#122620] text-emerald-200',
+        error: 'border-rose-500/40 bg-[#2a141d] text-rose-200',
+        info: 'border-indigo-500/40 bg-[#181c36] text-indigo-100',
+      };
+      el.className = `toast-anim pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl ${styleMap[type] || styleMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function setConnectionStatus(status, label) {
+      const dot = document.getElementById('supabase-status-dot');
+      const text = document.getElementById('supabase-status-text');
+      if (!dot || !text) return;
+
+      dot.classList.remove('bg-emerald-400', 'bg-amber-400', 'bg-rose-500', 'animate-pulse');
+      if (status === 'connected') {
+        dot.classList.add('bg-emerald-400');
+      } else if (status === 'error') {
+        dot.classList.add('bg-rose-500');
+      } else {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+      }
+      text.textContent = label;
+    }
+
+    function speakWord(text, lang = 'en-US') {
+      if (!text) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('Trình duyệt của bạn không hỗ trợ đọc phát âm tự động.', 'error');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang;
+        utterance.rate = 0.95;
+
+        const voices = window.speechSynthesis.getVoices();
+        const exact = voices.find(v => v.lang.replace('_', '-') === lang);
+        const fallback = voices.find(v => v.lang.startsWith(lang.slice(0, 2)));
+        if (exact) utterance.voice = exact;
+        else if (fallback) utterance.voice = fallback;
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        showToast('Không thể phát âm thanh lúc này.', 'error');
+      }
+    }
+
+    function translateAuthError(msg) {
+      if (!msg) return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+      const lower = msg.toLowerCase();
+      if (lower.includes('invalid login credentials')) return 'Email hoặc mật khẩu không chính xác.';
+      if (lower.includes('user already registered')) return 'Email này đã được đăng ký. Vui lòng chuyển sang tab Đăng nhập.';
+      if (lower.includes('email not confirmed')) return 'Tài khoản chưa xác nhận email. Vui lòng kiểm tra hộp thư Gmail của bạn.';
+      if (lower.includes('password should be at least')) return 'Mật khẩu phải có ít nhất 6 ký tự.';
+      if (lower.includes('rate limit')) return 'Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.';
+      return msg;
+    }
+
+    /* =========================================================================
+       4. SUPABASE DATA FETCHING: VOCABULARY, PROFILES, STUDY LOGS
+       ========================================================================= */
+    async function fetchVocabulary() {
+      if (!supabaseClient) {
+        setConnectionStatus('error', 'Lỗi kết nối Supabase');
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('vocabulary')
+          .select('id, topic, word, phonetic, part_of_speech, meaning, example, level, created_at')
+          .order('id', { ascending: true });
+
+        if (error) throw error;
+
+        allVocab = Array.isArray(data) ? data : [];
+        setConnectionStatus('connected', 'Đã kết nối Supabase');
+        document.getElementById('summary-vocab-count').textContent = `${allVocab.length} từ`;
+
+        renderTopicFilters();
+        applyTopicFilter(selectedTopic);
+      } catch (err) {
+        console.error('Lỗi tải từ vựng:', err);
+        setConnectionStatus('error', 'Lỗi tải dữ liệu');
+        showToast('Không thể tải từ vựng từ Supabase: ' + err.message, 'error');
+      }
+    }
+
+    async function loadOrCreateProfile(user) {
+      if (!supabaseClient || !user) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data) {
+          currentProfile = data;
+        } else {
+          // Tự động tạo profile nếu chưa tồn tại
+          const fallbackName =
+            user.user_metadata?.full_name ||
+            (user.email ? user.email.split('@')[0] : 'Học viên');
+
+          const newProfile = {
+            id: user.id,
+            full_name: fallbackName,
+            email: user.email || '',
+            total_xp: 0,
+            streak_days: 0,
+            last_study_date: null,
+            updated_at: new Date().toISOString()
+          };
+
+          const { data: inserted, error: insertErr } = await supabaseClient
+            .from('profiles')
+            .upsert(newProfile)
+            .select()
+            .single();
+
+          if (insertErr) throw insertErr;
+          currentProfile = inserted || newProfile;
+        }
+
+        renderAuthAndDashboard();
+      } catch (err) {
+        console.error('Lỗi tải hồ sơ học viên:', err);
+      }
+    }
+
+    async function fetchStudyLogs() {
+      if (!supabaseClient || !currentUser) {
+        studyLogs = [];
+        renderStudyHistory();
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('study_logs')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        if (error) throw error;
+        studyLogs = Array.isArray(data) ? data : [];
+        document.getElementById('summary-logs-count').textContent = `${studyLogs.length} bài`;
+        renderStudyHistory();
+      } catch (err) {
+        console.error('Lỗi tải lịch sử học:', err);
+      }
+    }
+
+    /**
+     * Cộng XP và tự động cập nhật streak_days + last_study_date vào bảng profiles
+     */
+    async function awardXPAndStreak(addedXP) {
+      if (!currentUser || !currentProfile || !supabaseClient) {
+        guestXP += addedXP;
+        document.getElementById('summary-total-xp').textContent = `${guestXP} XP`;
+        return;
+      }
+
+      const today = getLocalDateISO();
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = getLocalDateISO(yesterdayDate);
+
+      let newStreak = currentProfile.streak_days || 0;
+      const lastDate = currentProfile.last_study_date;
+
+      if (lastDate === today) {
+        newStreak = Math.max(1, newStreak);
+      } else if (lastDate === yesterday) {
+        newStreak = newStreak + 1;
+      } else {
+        newStreak = 1;
+      }
+
+      const newTotalXP = (currentProfile.total_xp || 0) + addedXP;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .update({
+            total_xp: newTotalXP,
+            streak_days: newStreak,
+            last_study_date: today,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', currentUser.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        if (data) currentProfile = data;
+        else {
+          currentProfile.total_xp = newTotalXP;
+          currentProfile.streak_days = newStreak;
+          currentProfile.last_study_date = today;
+        }
+        renderAuthAndDashboard();
+      } catch (err) {
+        console.error('Lỗi cập nhật điểm XP:', err);
+        showToast('Không thể lưu điểm XP lên hệ thống.', 'error');
+      }
+    }
+
+    async function saveQuizStudyLog(topic, score, totalQuestions) {
+      if (!currentUser || !supabaseClient) return false;
+      try {
+        const { error } = await supabaseClient
+          .from('study_logs')
+          .insert({
+            user_id: currentUser.id,
+            activity_type: 'quiz',
+            topic: topic,
+            score: score,
+            total_questions: totalQuestions
+          });
+
+        if (error) throw error;
+        await fetchStudyLogs();
+        return true;
+      } catch (err) {
+        console.error('Lỗi lưu study_logs:', err);
+        return false;
+      }
+    }
+
+    /* =========================================================================
+       5. AUTHENTICATION FLOW (SIGN IN, SIGN UP, LOGOUT)
+       ========================================================================= */
+    function openAuthModal(mode = 'login') {
+      switchAuthModalMode(mode);
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('auth-feedback').classList.add('hidden');
+    }
+
+    function switchAuthModalMode(mode) {
+      authModalMode = mode;
+      const isRegister = mode === 'register';
+
+      document.getElementById('auth-modal-title').textContent = isRegister ? 'Đăng ký tài khoản học viên' : 'Đăng nhập học viên';
+      document.getElementById('field-fullname').classList.toggle('hidden', !isRegister);
+      document.getElementById('input-fullname').required = isRegister;
+      document.getElementById('auth-submit-btn').textContent = isRegister ? 'Tạo tài khoản mới' : 'Đăng nhập';
+      document.getElementById('auth-feedback').classList.add('hidden');
+
+      const loginTab = document.getElementById('auth-tab-login');
+      const regTab = document.getElementById('auth-tab-register');
+      if (isRegister) {
+        regTab.className = 'rounded-lg bg-indigo-600 py-2 text-xs font-bold text-white transition';
+        loginTab.className = 'rounded-lg py-2 text-xs font-bold text-slate-400 hover:text-white transition';
+      } else {
+        loginTab.className = 'rounded-lg bg-indigo-600 py-2 text-xs font-bold text-white transition';
+        regTab.className = 'rounded-lg py-2 text-xs font-bold text-slate-400 hover:text-white transition';
+      }
+    }
+
+    function showAuthFeedback(message, isError = true) {
+      const box = document.getElementById('auth-feedback');
+      box.classList.remove('hidden', 'border-rose-500/40', 'bg-rose-500/15', 'text-rose-200', 'border-emerald-500/40', 'bg-emerald-500/15', 'text-emerald-200');
+      if (isError) {
+        box.classList.add('border-rose-500/40', 'bg-rose-500/15', 'text-rose-200');
+      } else {
+        box.classList.add('border-emerald-500/40', 'bg-emerald-500/15', 'text-emerald-200');
+      }
+      box.textContent = message;
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showAuthFeedback('Chưa kết nối được với Supabase.', true);
+        return;
+      }
+
+      const fullName = document.getElementById('input-fullname').value.trim();
+      const email = document.getElementById('input-email').value.trim();
+      const password = document.getElementById('input-password').value;
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      if (password.length < 6) {
+        showAuthFeedback('Mật khẩu cần tối thiểu 6 ký tự.', true);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang xử lý...';
+
+      try {
+        if (authModalMode === 'register') {
+          if (!fullName) {
+            showAuthFeedback('Vui lòng nhập Họ và tên học viên.', true);
+            return;
+          }
+
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: fullName }
+            }
+          });
+
+          if (error) throw error;
+
+          // Nếu không yêu cầu xác nhận email (có session ngay), tạo profile luôn
+          if (data.user && data.session) {
+            await supabaseClient.from('profiles').upsert({
+              id: data.user.id,
+              full_name: fullName,
+              email: email,
+              total_xp: 0,
+              streak_days: 0,
+              last_study_date: null,
+              updated_at: new Date().toISOString()
+            });
+
+            currentUser = data.user;
+            await loadOrCreateProfile(currentUser);
+            await fetchStudyLogs();
+            closeAuthModal();
+            showToast(`Chào mừng ${fullName} gia nhập FinnEnglish.com!`, 'success');
+          } else {
+            showAuthFeedback('Đăng ký thành công! Vui lòng kiểm tra hộp thư email để bấm link xác nhận, sau đó quay lại đăng nhập.', false);
+          }
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+          });
+
+          if (error) throw error;
+
+          currentUser = data.user;
+          await loadOrCreateProfile(currentUser);
+          await fetchStudyLogs();
+          closeAuthModal();
+          showToast('Đăng nhập thành công!', 'success');
+        }
+      } catch (err) {
+        showAuthFeedback(translateAuthError(err.message), true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = authModalMode === 'register' ? 'Tạo tài khoản mới' : 'Đăng nhập';
+      }
+    }
+
+    async function handleLogout() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      studyLogs = [];
+      renderAuthAndDashboard();
+      renderStudyHistory();
+      showToast('Đã đăng xuất tài khoản.', 'info');
+    }
+
+    /* =========================================================================
+       6. DASHBOARD & STREAK UI RENDERING
+       ========================================================================= */
+    function renderAuthAndDashboard() {
+      const guestArea = document.getElementById('auth-guest-area');
+      const userArea = document.getElementById('auth-user-area');
+
+      if (currentUser && currentProfile) {
+        const displayName = currentProfile.full_name || currentUser.email || 'Học viên';
+        const xp = currentProfile.total_xp || 0;
+        const streak = currentProfile.streak_days || 0;
+
+        guestArea.classList.add('hidden');
+        userArea.classList.remove('hidden');
+        userArea.classList.add('flex');
+
+        document.getElementById('header-user-name').textContent = displayName;
+        document.getElementById('header-user-avatar').textContent = displayName.charAt(0).toUpperCase();
+        document.getElementById('header-user-xp').textContent = `${xp} XP`;
+
+        document.getElementById('banner-greeting-badge').textContent = `Xin chào, ${displayName} 👋`;
+        document.getElementById('banner-heading').textContent = 'Sẵn sàng bứt phá từ vựng TOEIC hôm nay?';
+        document.getElementById('banner-subtitle').textContent =
+          'Tiến độ học tập, điểm XP và kết quả trắc nghiệm của bạn đang được tự động đồng bộ lên FinnEnglish.com.';
+
+        document.getElementById('summary-total-xp').textContent = `${xp} XP`;
+        document.getElementById('summary-logs-count').textContent = `${studyLogs.length} bài`;
+        document.getElementById('dashboard-streak-days').textContent = streak;
+        document.getElementById('dashboard-last-study').textContent = currentProfile.last_study_date
+          ? `Lần học gần nhất: ${currentProfile.last_study_date}`
+          : 'Hãy bắt đầu phiên học đầu tiên hôm nay!';
+      } else {
+        guestArea.classList.remove('hidden');
+        userArea.classList.add('hidden');
+        userArea.classList.remove('flex');
+
+        document.getElementById('banner-greeting-badge').textContent = 'Chào mừng đến với FinnEnglish.com 👋';
+        document.getElementById('banner-heading').textContent = 'Chinh phục Từ vựng TOEIC mỗi ngày';
+        document.getElementById('banner-subtitle').textContent =
+          'Đăng nhập để tự động lưu điểm XP, chuỗi ngày học và theo dõi toàn bộ lịch sử làm bài trên mọi thiết bị.';
+
+        document.getElementById('summary-total-xp').textContent = `${guestXP} XP`;
+        document.getElementById('summary-logs-count').textContent = '0 bài';
+        document.getElementById('dashboard-streak-days').textContent = '0';
+        document.getElementById('dashboard-last-study').textContent = 'Đăng nhập để kích hoạt chuỗi ngày học';
+      }
+
+      renderWeekCircles();
+      renderStudyHistory();
+    }
+
+    function renderWeekCircles() {
+      const order = [
+        { label: 'T2', dayIdx: 1 },
+        { label: 'T3', dayIdx: 2 },
+        { label: 'T4', dayIdx: 3 },
+        { label: 'T5', dayIdx: 4 },
+        { label: 'T6', dayIdx: 5 },
+        { label: 'T7', dayIdx: 6 },
+        { label: 'CN', dayIdx: 0 }
+      ];
+
+      const today = new Date();
+      const todayDayIdx = today.getDay();
+      const todayISO = getLocalDateISO(today);
+      const streak = currentProfile?.streak_days || 0;
+      const studiedToday = currentProfile?.last_study_date === todayISO;
+
+      // Determine which days of the current week are highlighted based on streak
+      const activeDayIndices = new Set();
+      if (studiedToday && streak > 0) {
+        for (let i = 0; i < Math.min(streak, 7); i++) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          activeDayIndices.add(d.getDay());
+        }
+      }
+
+      const grid = document.getElementById('week-circles-grid');
+      grid.innerHTML = order.map(item => {
+        const isToday = item.dayIdx === todayDayIdx;
+        const isActive = activeDayIndices.has(item.dayIdx);
+
+        let circleStyle = 'border-[#262b40] bg-[#0f111a] text-slate-500';
+        if (isActive) {
+          circleStyle = 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300';
+        } else if (isToday) {
+          circleStyle = 'border-indigo-400 bg-indigo-500/20 text-indigo-200 ring-2 ring-indigo-500/25';
+        }
+
+        return `
+          <div class="flex flex-col items-center gap-1.5">
+            <span class="text-[11px] font-semibold ${isToday ? 'text-indigo-400' : 'text-slate-400'}">${item.label}</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${circleStyle}">
+              ${isActive ? '✓' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       7. TOPIC FILTER & TAB SWITCHING
+       ========================================================================= */
+    function renderTopicFilters() {
+      const container = document.getElementById('topic-filter-container');
+      const topics = [...new Set(allVocab.map(v => v.topic).filter(Boolean))];
+
+      const makeBtn = (topicName, count) => {
+        const active = selectedTopic === topicName;
+        const safeArg = topicName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <button onclick="applyTopicFilter('${safeArg}')" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            active
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
+              : 'border border-[#262b40] bg-[#0f111a] text-slate-300 hover:border-indigo-500/50 hover:text-white'
+          }">
+            ${escapeHtml(topicName)} (${count})
+          </button>
+        `;
+      };
+
+      let html = makeBtn('Tất cả', allVocab.length);
+      topics.forEach(t => {
+        const cnt = allVocab.filter(v => v.topic === t).length;
+        html += makeBtn(t, cnt);
+      });
+
+      container.innerHTML = html;
+    }
+
+    function applyTopicFilter(topic) {
+      selectedTopic = topic;
+      filteredVocab = topic === 'Tất cả'
+        ? [...allVocab]
+        : allVocab.filter(v => v.topic === topic);
+
+      fcIndex = 0;
+      isFlipped = false;
+
+      renderTopicFilters();
+
+      const hasVocab = filteredVocab.length > 0;
+      document.getElementById('empty-vocab-state').classList.toggle('hidden', hasVocab);
+      document.getElementById('flashcard-workspace').classList.toggle('hidden', !hasVocab);
+      document.getElementById('quiz-workspace').classList.toggle('hidden', !hasVocab);
+
+      if (hasVocab) {
+        renderFlashcard();
+        if (currentTab === 'quiz') startQuiz();
+      }
+      renderVocabList();
+    }
+
+    function switchTab(tabName, shouldScroll = false) {
+      currentTab = tabName;
+      ['flashcards', 'quiz', 'list', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.study-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        if (active) {
+          btn.classList.add('bg-[#1e2233]', 'text-white', 'shadow-sm', 'border', 'border-indigo-500/30');
+          btn.classList.remove('text-slate-400', 'hover:text-slate-200');
+        } else {
+          btn.classList.remove('bg-[#1e2233]', 'text-white', 'shadow-sm', 'border', 'border-indigo-500/30');
+          btn.classList.add('text-slate-400', 'hover:text-slate-200');
+        }
+      });
+
+      if (tabName === 'flashcards' && filteredVocab.length > 0) renderFlashcard();
+      if (tabName === 'quiz' && filteredVocab.length > 0) startQuiz();
+      if (tabName === 'list') renderVocabList();
+      if (tabName === 'history') fetchStudyLogs();
+
+      if (shouldScroll) {
+        document.getElementById('workspace-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* =========================================================================
+       8. TAB 1: FLASHCARDS LOGIC
+       ========================================================================= */
+    function getCurrentCard() {
+      if (filteredVocab.length === 0) return { word: '', example: '' };
+      if (fcIndex >= filteredVocab.length) fcIndex = 0;
+      return filteredVocab[fcIndex];
+    }
+
+    function renderFlashcard() {
+      if (filteredVocab.length === 0) return;
+      const card = getCurrentCard();
+      isFlipped = false;
+      document.getElementById('flashcard-inner').classList.remove('is-flipped');
+
+      document.getElementById('fc-counter').textContent = `${fcIndex + 1} / ${filteredVocab.length}`;
+      document.getElementById('fc-topic').textContent = card.topic || 'TOEIC';
+      document.getElementById('fc-pos').textContent = card.part_of_speech || 'word';
+      document.getElementById('fc-level').textContent = card.level || '500+';
+      document.getElementById('fc-word').textContent = card.word || '';
+      document.getElementById('fc-phonetic').textContent = card.phonetic || '';
+
+      document.getElementById('fc-back-word').textContent = `${card.word} (${card.part_of_speech || ''})`;
+      document.getElementById('fc-meaning').textContent = card.meaning || '';
+      document.getElementById('fc-example').textContent = card.example || 'Chưa có câu ví dụ cho từ này.';
+
+      const knownBadge = document.getElementById('fc-mastered-badge');
+      knownBadge.classList.toggle('hidden', !sessionKnownIds.has(card.id));
+    }
+
+    function flipFlashcard() {
+      if (filteredVocab.length === 0) return;
+      isFlipped = !isFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('is-flipped', isFlipped);
+    }
+
+    function nextCard() {
+      if (filteredVocab.length === 0) return;
+      fcIndex = (fcIndex + 1) % filteredVocab.length;
+      renderFlashcard();
+    }
+
+    function prevCard() {
+      if (filteredVocab.length === 0) return;
+      fcIndex = (fcIndex - 1 + filteredVocab.length) % filteredVocab.length;
+      renderFlashcard();
+    }
+
+    function shuffleFlashcards() {
+      if (filteredVocab.length < 2) return;
+      for (let i = filteredVocab.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [filteredVocab[i], filteredVocab[j]] = [filteredVocab[j], filteredVocab[i]];
+      }
+      fcIndex = 0;
+      renderFlashcard();
+      showToast('Đã trộn ngẫu nhiên thứ tự thẻ!', 'info');
+    }
+
+    async function markCardAsKnown() {
+      if (filteredVocab.length === 0) return;
+      const card = getCurrentCard();
+      sessionKnownIds.add(card.id);
+
+      await awardXPAndStreak(10);
+      showToast(
+        currentUser
+          ? `Đã thuộc "${card.word}"! +10 XP đã lưu vào hồ sơ.`
+          : `Đã thuộc "${card.word}"! +10 XP (Đăng nhập để lưu vĩnh viễn).`,
+        'success'
+      );
+      nextCard();
+    }
+
+    /* =========================================================================
+       9. TAB 2: MULTIPLE CHOICE QUIZ (ADAPTIVE OPTIONS FOR SMALL DECKS)
+       ========================================================================= */
+    function setQuizMode(mode) {
+      quizMode = mode;
+      document.querySelectorAll('.quiz-mode-btn').forEach(btn => {
+        const active = btn.dataset.qmode === mode;
+        if (active) {
+          btn.classList.add('bg-indigo-600', 'text-white');
+          btn.classList.remove('text-slate-400', 'hover:text-white');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white');
+          btn.classList.add('text-slate-400', 'hover:text-white');
+        }
+      });
+      if (filteredVocab.length > 0) startQuiz();
+    }
+
+    function startQuiz() {
+      if (filteredVocab.length === 0) return;
+
+      const shuffled = [...filteredVocab].sort(() => Math.random() - 0.5);
+      quizQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+      quizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+
+      document.getElementById('quiz-result-card').classList.add('hidden');
+      document.getElementById('quiz-active-card').classList.remove('hidden');
+
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const q = quizQuestions[quizIndex];
+      if (!q) return;
+
+      quizAnswered = false;
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-counter').textContent = `${quizIndex + 1}/${quizQuestions.length}`;
+      document.getElementById('quiz-live-score').textContent = quizScore;
+      document.getElementById('quiz-progress-bar').style.width = `${((quizIndex + 1) / quizQuestions.length) * 100}%`;
+
+      const hintEl = document.getElementById('quiz-hint');
+      const promptEl = document.getElementById('quiz-prompt-box');
+      const safeWordArg = (q.word || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+      if (quizMode === 'en-vi') {
+        hintEl.textContent = 'Chọn nghĩa tiếng Việt chính xác';
+        promptEl.innerHTML = `
+          <div class="flex items-center gap-3">
+            <h3 class="font-display text-3xl sm:text-4xl font-extrabold text-white">${escapeHtml(q.word)}</h3>
+            <button onclick="speakWord('${safeWordArg}', 'en-US')" class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/35 transition" title="Nghe phát âm">🔊</button>
+          </div>
+          <p class="mt-1 text-sm text-indigo-300/80">${escapeHtml(q.phonetic || '')} • ${escapeHtml(q.part_of_speech || '')}</p>
+        `;
+      } else if (quizMode === 'vi-en') {
+        hintEl.textContent = 'Chọn từ tiếng Anh tương ứng với nghĩa sau';
+        promptEl.innerHTML = `
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-white max-w-xl leading-snug">"${escapeHtml(q.meaning)}"</h3>
+          <p class="mt-1 text-xs text-slate-400">Chủ đề: ${escapeHtml(q.topic || 'TOEIC')} • ${escapeHtml(q.part_of_speech || '')}</p>
+        `;
+      } else {
+        hintEl.textContent = 'Nghe phát âm và chọn từ tiếng Anh đúng';
+        promptEl.innerHTML = `
+          <button onclick="speakWord('${safeWordArg}', 'en-US')" class="inline-flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-indigo-600/30 transition hover:brightness-110 active:scale-95">
+            <span class="text-xl">🎧</span>
+            <span>Nhấn để nghe lại từ vựng</span>
+          </button>
+        `;
+        setTimeout(() => speakWord(q.word, 'en-US'), 220);
+      }
+
+      // Smart adaptive distractor pool (works cleanly even with 2-3 words total)
+      const distractorPool = allVocab.filter(item => item.id !== q.id);
+      distractorPool.sort(() => Math.random() - 0.5);
+      const maxDistractors = Math.min(3, distractorPool.length);
+      const options = [q, ...distractorPool.slice(0, maxDistractors)].sort(() => Math.random() - 0.5);
+      const letters = ['A', 'B', 'C', 'D'];
+
+      const grid = document.getElementById('quiz-options-grid');
+      grid.innerHTML = options.map((opt, idx) => {
+        const label = quizMode === 'en-vi'
+          ? escapeHtml(opt.meaning)
+          : `${escapeHtml(opt.word)} ${opt.part_of_speech ? `(${escapeHtml(opt.part_of_speech)})` : ''}`;
+
+        return `
+          <button
+            data-opt-id="${opt.id}"
+            onclick="selectQuizOption(${opt.id}, this)"
+            class="quiz-opt-btn flex items-center gap-3 rounded-xl border border-[#262b40] bg-[#171a26] p-4 text-left text-sm sm:text-base font-medium text-slate-100 transition hover:border-indigo-500/60 hover:bg-[#1e2233] active:scale-[0.99]">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#262b40] bg-[#0f111a] text-xs font-bold text-slate-300">${letters[idx]}</span>
+            <span class="leading-snug">${label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectQuizOption(chosenId, clickedBtn) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const q = quizQuestions[quizIndex];
+      const isCorrect = String(chosenId) === String(q.id);
+
+      document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+        btn.disabled = true;
+        btn.classList.remove('hover:border-indigo-500/60', 'hover:bg-[#1e2233]');
+        if (String(btn.dataset.optId) === String(q.id)) {
+          btn.classList.add('border-emerald-500', 'bg-emerald-500/20', 'text-emerald-200');
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.add('border-rose-500', 'bg-rose-500/20', 'text-rose-200');
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      speakWord(q.word, 'en-US');
+
+      const fb = document.getElementById('quiz-feedback');
+      const fbMsg = document.getElementById('quiz-feedback-msg');
+      fb.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-500/10', 'border-rose-500/40', 'bg-rose-500/10');
+
+      if (isCorrect) {
+        quizScore += 1;
+        document.getElementById('quiz-live-score').textContent = quizScore;
+        fb.classList.add('border-emerald-500/40', 'bg-emerald-500/10');
+        fbMsg.innerHTML = `<span class="font-bold text-emerald-300">Chính xác!</span> — <span class="text-slate-200">${escapeHtml(q.word)}: ${escapeHtml(q.meaning)}</span>`;
+      } else {
+        fb.classList.add('border-rose-500/40', 'bg-rose-500/10');
+        fbMsg.innerHTML = `<span class="font-bold text-rose-300">Chưa chính xác!</span> Đáp án đúng: <span class="font-semibold text-white">${escapeHtml(q.word)}</span> — ${escapeHtml(q.meaning)}`;
+      }
+    }
+
+    async function nextQuizQuestion() {
+      if (quizIndex + 1 < quizQuestions.length) {
+        quizIndex += 1;
+        renderQuizQuestion();
+      } else {
+        await finishQuiz();
+      }
+    }
+
+    async function finishQuiz() {
+      const total = quizQuestions.length || 1;
+      const accuracy = Math.round((quizScore / total) * 100);
+      const earnedXP = quizScore * 15;
+
+      document.getElementById('quiz-active-card').classList.add('hidden');
+      document.getElementById('quiz-result-card').classList.remove('hidden');
+
+      document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('res-score').textContent = `${quizScore}/${total}`;
+      document.getElementById('res-xp').textContent = `+${earnedXP} XP`;
+
+      const noticeEl = document.getElementById('quiz-save-notice');
+      if (currentUser) {
+        noticeEl.textContent = 'Đang lưu kết quả lên hệ thống Supabase...';
+        await awardXPAndStreak(earnedXP);
+        const saved = await saveQuizStudyLog(selectedTopic, quizScore, total);
+        noticeEl.textContent = saved
+          ? 'Đã lưu kết quả vào Lịch sử học và cập nhật điểm XP & chuỗi ngày học!'
+          : 'Hoàn thành bài kiểm tra! (Có lỗi nhỏ khi ghi lịch sử).';
+      } else {
+        await awardXPAndStreak(earnedXP);
+        noticeEl.textContent = 'Bạn đang ở chế độ khách. Hãy đăng nhập để lưu điểm XP và lịch sử làm bài nhé!';
+      }
+    }
+
+    /* =========================================================================
+       10. TAB 3: VOCABULARY TABLE
+       ========================================================================= */
+    function renderVocabList() {
+      const query = (document.getElementById('search-vocab-input')?.value || '').trim().toLowerCase();
+      const rows = filteredVocab.filter(v => {
+        if (!query) return true;
+        return (
+          (v.word || '').toLowerCase().includes(query) ||
+          (v.meaning || '').toLowerCase().includes(query) ||
+          (v.topic || '').toLowerCase().includes(query)
+        );
+      });
+
+      document.getElementById('list-result-count').textContent = `${rows.length} từ vựng`;
+      const tbody = document.getElementById('vocab-table-body');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="px-4 py-10 text-center text-sm text-slate-400">
+              Không có từ vựng nào phù hợp.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(item => {
+        const safeWord = (item.word || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <tr class="transition hover:bg-[#171a26]/80">
+            <td class="px-4 py-3.5 align-top">
+              <div class="font-bold text-white">${escapeHtml(item.word)}</div>
+              <div class="text-xs text-indigo-300/85 mt-0.5">${escapeHtml(item.phonetic || '')}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.topic || '')}</div>
+            </td>
+            <td class="px-4 py-3.5 align-top">
+              <div class="flex flex-wrap gap-1.5">
+                <span class="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-200">${escapeHtml(item.part_of_speech || '-')}</span>
+                <span class="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-300">${escapeHtml(item.level || '500+')}</span>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 align-top">
+              <div class="font-medium text-slate-100">${escapeHtml(item.meaning)}</div>
+              ${item.example ? `<div class="mt-1 text-xs italic text-slate-400">${escapeHtml(item.example)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3.5 align-top text-center">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="speakWord('${safeWord}', 'en-US')" class="rounded-lg border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/30 active:scale-95" title="Giọng Mỹ">
+                  🔊 US
+                </button>
+                <button onclick="speakWord('${safeWord}', 'en-GB')" class="rounded-lg border border-violet-500/30 bg-violet-500/15 px-2.5 py-1.5 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/30 active:scale-95" title="Giọng Anh">
+                  🔊 UK
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       11. TAB 4: STUDY HISTORY TABLE
+       ========================================================================= */
+    function renderStudyHistory() {
+      const guestNotice = document.getElementById('history-guest-notice');
+      const contentBox = document.getElementById('history-content');
+
+      if (!currentUser) {
+        guestNotice.classList.remove('hidden');
+        contentBox.classList.add('hidden');
+        return;
+      }
+
+      guestNotice.classList.add('hidden');
+      contentBox.classList.remove('hidden');
+
+      const tbody = document.getElementById('history-table-body');
+      if (studyLogs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="px-4 py-10 text-center text-sm text-slate-400">
+              Bạn chưa có lịch sử làm bài nào. Hãy chuyển sang tab <strong>Trắc nghiệm</strong> để làm bài đầu tiên nhé!
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = studyLogs.map(log => {
+        const dt = new Date(log.created_at);
+        const formattedTime = dt.toLocaleString('vi-VN', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+        const total = log.total_questions || 1;
+        const pct = Math.round(((log.score || 0) / total) * 100);
+        const badgeColor = pct >= 80
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : pct >= 50
+            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+
+        const activityLabel = log.activity_type === 'quiz' ? 'Trắc nghiệm từ vựng' : escapeHtml(log.activity_type);
+
+        return `
+          <tr class="transition hover:bg-[#171a26]/80">
+            <td class="px-4 py-3.5 text-xs text-slate-400 whitespace-nowrap">${formattedTime}</td>
+            <td class="px-4 py-3.5 font-medium text-slate-200">${activityLabel}</td>
+            <td class="px-4 py-3.5">
+              <span class="rounded-lg border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-300">
+                ${escapeHtml(log.topic || 'Tất cả')}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 text-right whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${badgeColor}">
+                ${log.score}/${log.total_questions} (${pct}%)
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       12. KEYBOARD SHORTCUTS & INITIALIZATION
+       ========================================================================= */
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!document.getElementById('auth-modal').classList.contains('hidden')) return;
+
+      if (currentTab === 'flashcards') {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          flipFlashcard();
+        } else if (e.code === 'ArrowRight') {
+          nextCard();
+        } else if (e.code === 'ArrowLeft') {
+          prevCard();
+        }
+      }
+    });
+
+    async function initApp() {
+      switchTab('flashcards');
+      setQuizMode('en-vi');
+      renderWeekCircles();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+
+      // Check existing login session
+      if (supabaseClient) {
+        try {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          if (session?.user) {
+            currentUser = session.user;
+            await loadOrCreateProfile(currentUser);
+            await fetchStudyLogs();
+          } else {
+            renderAuthAndDashboard();
+          }
+        } catch (err) {
+          console.error('Lỗi kiểm tra phiên đăng nhập:', err);
+        }
+      }
+
+      // Fetch vocabulary from Supabase
+      await fetchVocabulary();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
