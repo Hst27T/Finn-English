@@ -1,5 +1,5 @@
 /* =========================================================================
-   UTILITIES & ACCESS CONTROL (HÀM PHỤ TRỢ DÙNG CHUNG)
+   UTILITIES, BI-WEEKLY SEASON ENGINE & ACCESS CONTROL
    ========================================================================= */
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
@@ -61,6 +61,10 @@ function formatShortDateTime(isoStr) {
   return `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")} • ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
 }
 
+function formatDayMonth(dateObj) {
+  return `${String(dateObj.getDate()).padStart(2, "0")}/${String(dateObj.getMonth() + 1).padStart(2, "0")}`;
+}
+
 function csvEscape(val) {
   const s = String(val ?? "");
   if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
@@ -90,7 +94,6 @@ function getOrderedTopics() {
   return topics;
 }
 
-// Cho phép học thử miễn phí Topic 1 & Topic 2 khi chưa được duyệt
 function isFreeTrialTopic(topicName) {
   if (!topicName || topicName === "ALL") return false;
   const topics = getOrderedTopics();
@@ -106,6 +109,64 @@ function getXpPerCorrect(activityType) {
   return 5;
 }
 
+/* ==================== BI-WEEKLY SEASON ENGINE (2 TUẦN RESET 1 LẦN) ==================== */
+function getSeasonInfo(offset = 0) {
+  const [ay, am, ad] = (SEASON_ANCHOR_DATE || "2026-11-23").split("-").map(Number);
+  const anchorStart = new Date(ay, am - 1, ad, 0, 0, 0, 0);
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const diffDays = Math.floor((todayStart.getTime() - anchorStart.getTime()) / msPerDay);
+  const currentIdx = Math.floor(diffDays / SEASON_LENGTH_DAYS);
+  const targetIdx = currentIdx + offset;
+
+  const startDate = new Date(anchorStart.getTime() + targetIdx * SEASON_LENGTH_DAYS * msPerDay);
+  const endDate = new Date(startDate.getTime() + SEASON_LENGTH_DAYS * msPerDay - 1);
+  const daysLeft = Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / msPerDay));
+  const seasonNumber = Math.max(1, targetIdx + 1);
+
+  return {
+    seasonNumber,
+    startDate,
+    endDate,
+    daysLeft,
+    rangeText: `${formatDayMonth(startDate)} – ${formatDayMonth(endDate)}`,
+    label: `Đợt ${seasonNumber} (${formatDayMonth(startDate)} – ${formatDayMonth(endDate)})`
+  };
+}
+
+function getSeasonEarnedXP(logsArray, offset = 0) {
+  const info = getSeasonInfo(offset);
+  const startMs = info.startDate.getTime();
+  const endMs = info.endDate.getTime();
+  let sum = 0;
+
+  (logsArray || []).forEach(log => {
+    if (!log.created_at) return;
+    const t = new Date(log.created_at).getTime();
+    if (isNaN(t)) return;
+    if (t >= startMs && t <= endMs) {
+      sum += Number(log.score || 0) * getXpPerCorrect(log.activity_type);
+    }
+  });
+  return sum;
+}
+
+function getRankFromSeasonXP(xp) {
+  const val = Number(xp || 0);
+  let current = SEASON_RANKS[0];
+  let next = SEASON_RANKS[1] || null;
+
+  for (let i = 0; i < SEASON_RANKS.length; i++) {
+    if (val >= SEASON_RANKS[i].min) {
+      current = SEASON_RANKS[i];
+      next = SEASON_RANKS[i + 1] || null;
+    }
+  }
+  return { current, next };
+}
+
 function getTodayEarnedXP() {
   if (!currentUser) return localTodayXP;
   const todayISO = getLocalDateISO();
@@ -115,8 +176,7 @@ function getTodayEarnedXP() {
     const dt = new Date(log.created_at);
     if (isNaN(dt.getTime())) return;
     if (getLocalDateISO(dt) === todayISO) {
-      const perScore = getXpPerCorrect(log.activity_type);
-      sum += Number(log.score || 0) * perScore;
+      sum += Number(log.score || 0) * getXpPerCorrect(log.activity_type);
     }
   });
   return Math.max(sum, localTodayXP);
@@ -260,7 +320,6 @@ function rowsToVocabObjects(rows) {
     const rawTopic = (iTopic >= 0 ? cols[iTopic] : cols[0] || "TOEIC Vocabulary").trim();
     const cleanTopic = rawTopic.replace(/\s+/g, " ") || "TOEIC Vocabulary";
 
-    // Tự động bỏ qua dòng tiêu đề bị lặp lại khi nối (Append) nhiều file CSV vào Google Sheets
     if (cleanTopic.toLowerCase() === "topic" && (word.toLowerCase() === "word" || meaning.toLowerCase() === "meaning")) {
       continue;
     }
@@ -270,7 +329,6 @@ function rowsToVocabObjects(rows) {
     let synonyms = (iSyn >= 0 ? cols[iSyn] : "").trim();
     let notes = (iNotes >= 0 ? cols[iNotes] : "").trim();
 
-    // Tự động xử lý khi nối file CSV 7 cột vào Sheet 9 cột
     const isValidLevel = level && level.length <= 15 && !/ex:|toeic|•/i.test(level);
     if (!isValidLevel && level) {
       if (!notes) {

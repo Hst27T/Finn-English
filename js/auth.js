@@ -200,7 +200,7 @@ async function fetchStudyLogs(showFeedback = false) {
       .select("id, activity_type, topic, score, total_questions, created_at")
       .eq("user_id", currentUser.id)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(500);
 
     if (error) throw error;
     studyLogs = data || [];
@@ -271,6 +271,11 @@ function renderAuthAndHero() {
   const streak = studentProfile.streak_days || 0;
   const todayXP = getTodayEarnedXP();
 
+  // Tính XP Đua Rank 2 tuần & Danh hiệu hiện tại
+  const seasonInfo = getSeasonInfo(0);
+  const seasonXP = currentUser ? Math.max(getSeasonEarnedXP(studyLogs, 0), localTodayXP) : localTodayXP;
+  const { current: rankNow, next: rankNext } = getRankFromSeasonXP(seasonXP);
+
   if (currentUser) {
     openBtn.classList.add("hidden");
     navPill.classList.remove("hidden");
@@ -306,8 +311,26 @@ function renderAuthAndHero() {
   document.getElementById("hero-xp").textContent = `${xp} XP`;
   document.getElementById("hero-today-xp").textContent = `${todayXP} XP`;
   document.getElementById("hero-streak").textContent = streak;
-  document.getElementById("hero-sessions-count").textContent = `${studyLogs.length} bài`;
 
+  // Cập nhật ô Đua Rank 2 tuần trên Hero (tái sử dụng ô thứ 4 hoặc ô riêng nếu có)
+  const heroSeasonEl = document.getElementById("hero-season-xp");
+  const heroSeasonMetaEl = document.getElementById("hero-season-meta");
+  if (heroSeasonEl) {
+    heroSeasonEl.textContent = `${seasonXP} XP`;
+  }
+  if (heroSeasonMetaEl) {
+    heroSeasonMetaEl.textContent = `${rankNow.icon} ${rankNow.name} • Còn ${seasonInfo.daysLeft} ngày`;
+  }
+  const heroSessEl = document.getElementById("hero-sessions-count");
+  if (heroSessEl) {
+    heroSessEl.textContent = `${seasonXP} XP`;
+  }
+  const heroSeasonLabel = document.getElementById("hero-season-label");
+  if (heroSeasonLabel) {
+    heroSeasonLabel.textContent = `🏆 Đợt ${seasonInfo.seasonNumber} (${seasonInfo.rangeText})`;
+  }
+
+  // Daily XP Goal Progress Bar
   const pct = Math.min(100, Math.round((todayXP / DAILY_XP_GOAL) * 100));
   const remaining = Math.max(0, DAILY_XP_GOAL - todayXP);
   document.getElementById("daily-xp-badge").textContent = todayXP >= DAILY_XP_GOAL
@@ -315,7 +338,12 @@ function renderAuthAndHero() {
     : `🎯 ${todayXP} / ${DAILY_XP_GOAL} XP hôm nay`;
   document.getElementById("daily-xp-bar").style.width = `${Math.max(3, pct)}%`;
   document.getElementById("daily-xp-pct").textContent = `${pct}%`;
-  document.getElementById("daily-xp-status").textContent = remaining === 0
-    ? "Tuyệt vời! Bạn đã hoàn thành mục tiêu luyện tập hôm nay 🔥"
-    : `Làm thêm ${remaining} XP để hoàn thành mục tiêu hôm nay`;
+
+  const nextHint = rankNext
+    ? ` • ${rankNow.icon} ${rankNow.name} (cần thêm ${rankNext.min - seasonXP} XP lên ${rankNext.icon} ${rankNext.name})`
+    : ` • ${rankNow.icon} Đã đạt đỉnh ${rankNow.name}!`;
+
+  document.getElementById("daily-xp-status").textContent = (remaining === 0
+    ? "Hoàn thành mục tiêu hôm nay 🔥"
+    : `Còn ${remaining} XP để đạt mục tiêu ngày`) + nextHint;
 }

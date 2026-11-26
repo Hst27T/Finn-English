@@ -1,5 +1,5 @@
 /* =========================================================================
-   TEACHER RESOURCE ADMIN & CLASS DASHBOARD
+   TEACHER RESOURCE ADMIN & BI-WEEKLY RANKING DASHBOARD
    ========================================================================= */
 function openAdminModal(tab = "sheets") {
   if (!isTeacherUser()) {
@@ -194,7 +194,7 @@ function switchTeacherTab(tab) {
 async function fetchTeacherData(showFeedback = false) {
   if (!supabaseClient || !isTeacherUser()) return;
   const tbody = document.getElementById("td-students-tbody");
-  tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Đang tải dữ liệu lớp học từ Supabase...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Đang tải dữ liệu lớp học từ Supabase...</td></tr>`;
 
   try {
     const profRes = await supabaseClient
@@ -207,7 +207,7 @@ async function fetchTeacherData(showFeedback = false) {
       .from("study_logs")
       .select("id, user_id, activity_type, topic, score, total_questions, created_at")
       .order("created_at", { ascending: false })
-      .limit(500);
+      .limit(2000);
     if (logsRes.error) throw logsRes.error;
 
     teacherProfiles = (profRes.data || []).map(p => ({
@@ -222,13 +222,15 @@ async function fetchTeacherData(showFeedback = false) {
     if (showFeedback) showToast("Đã làm mới dữ liệu toàn lớp!", "success");
   } catch (err) {
     console.error("Teacher fetch error:", err);
-    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-rose-300">Không thể tải dữ liệu. Hãy đảm bảo bạn đã chạy SQL cấp quyền Giảng viên trên Supabase.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-rose-300">Không thể tải dữ liệu. Hãy kiểm tra quyền SQL Giảng viên trên Supabase.</td></tr>`;
   }
 }
 
 function populateTeacherFilterDropdowns() {
   const classSelect = document.getElementById("teacher-filter-class");
   const topicSelect = document.getElementById("teacher-filter-topic");
+  const seasonSelect = document.getElementById("teacher-filter-season");
+
   const prevClass = classSelect.value;
   const prevTopic = topicSelect.value;
 
@@ -241,12 +243,25 @@ function populateTeacherFilterDropdowns() {
   topicSelect.innerHTML = `<option value="ALL">📚 Tất cả chủ đề (${topics.length})</option>` +
     topics.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
   if (topics.includes(prevTopic)) topicSelect.value = prevTopic;
+
+  if (seasonSelect) {
+    const curS = getSeasonInfo(0);
+    const prevS = getSeasonInfo(-1);
+    const prevVal = seasonSelect.value || "CURRENT";
+    seasonSelect.innerHTML = `
+      <option value="CURRENT">🏆 ${escapeHtml(curS.label)} • Còn ${curS.daysLeft} ngày</option>
+      <option value="PREVIOUS">🎁 Đợt trước: ${escapeHtml(prevS.rangeText)} (Chốt thưởng)</option>
+      <option value="ALL_TIME">👑 Toàn thời gian (Tổng XP tích lũy)</option>
+    `;
+    seasonSelect.value = prevVal;
+  }
 }
 
 function getFilteredTeacherData() {
   const selectedClass = document.getElementById("teacher-filter-class").value;
   const selectedStatus = document.getElementById("teacher-filter-status").value;
   const selectedTopic = document.getElementById("teacher-filter-topic").value;
+  const selectedSeason = document.getElementById("teacher-filter-season")?.value || "CURRENT";
   const searchQ = (document.getElementById("teacher-search-input").value || "").trim().toLowerCase();
 
   const profileMap = {};
@@ -269,14 +284,30 @@ function getFilteredTeacherData() {
 
   const allowedUserIds = new Set(filteredProfiles.map(p => p.id));
 
+  // Xác định khung thời gian 2 tuần nếu đang lọc theo đợt
+  let minMs = 0, maxMs = Infinity;
+  if (selectedSeason === "CURRENT") {
+    const s = getSeasonInfo(0);
+    minMs = s.startDate.getTime();
+    maxMs = s.endDate.getTime();
+  } else if (selectedSeason === "PREVIOUS") {
+    const s = getSeasonInfo(-1);
+    minMs = s.startDate.getTime();
+    maxMs = s.endDate.getTime();
+  }
+
   const filteredLogs = teacherLogs.filter(l => {
     if (!allowedUserIds.has(l.user_id)) return false;
     if (selectedTopic !== "ALL" && l.topic !== selectedTopic) return false;
     if (teacherSelectedStudentId && l.user_id !== teacherSelectedStudentId) return false;
+    if (selectedSeason !== "ALL_TIME" && l.created_at) {
+      const t = new Date(l.created_at).getTime();
+      if (t < minMs || t > maxMs) return false;
+    }
     return true;
   });
 
-  return { filteredProfiles, filteredLogs, profileMap };
+  return { filteredProfiles, filteredLogs, profileMap, selectedSeason };
 }
 
 function filterLogsByStudent(userId, studentName) {
@@ -313,13 +344,12 @@ async function toggleStudentApproval(userId, currentStatus) {
     showToast(nextStatus ? "✅ Đã duyệt mở khóa toàn bộ tài nguyên cho học viên!" : "🔒 Đã khóa lại quyền truy cập của học viên.", nextStatus ? "success" : "info");
   } catch (err) {
     console.error("Toggle approval error:", err);
-    showToast("Chưa cập nhật được quyền. Hãy chắc chắn bạn đã chạy lệnh SQL thêm cột is_approved và policy UPDATE trên Supabase.", "error");
+    showToast("Chưa cập nhật được quyền. Hãy kiểm tra lại cột is_approved trên Supabase.", "error");
   }
 }
 
 function renderTeacherDashboard() {
-  const { filteredProfiles, filteredLogs, profileMap } = getFilteredTeacherData();
-  const selectedTopic = document.getElementById("teacher-filter-topic").value;
+  const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
 
   let pendingCount = 0;
   let approvedCount = 0;
@@ -342,27 +372,40 @@ function renderTeacherDashboard() {
   document.getElementById("td-kpi-sessions").textContent = filteredLogs.length;
   document.getElementById("td-kpi-accuracy").textContent = `${avgAcc}%`;
 
+  // Tính XP Đợt 2 tuần và thống kê cho từng học viên từ filteredLogs
   const statsByUser = {};
-  teacherLogs.forEach(l => {
-    if (selectedTopic !== "ALL" && l.topic !== selectedTopic) return;
-    if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, lastAt: null };
+  filteredLogs.forEach(l => {
+    if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
     statsByUser[l.user_id].count++;
     statsByUser[l.user_id].score += Number(l.score || 0);
     statsByUser[l.user_id].total += Number(l.total_questions || 0);
+    statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
     if (!statsByUser[l.user_id].lastAt) statsByUser[l.user_id].lastAt = l.created_at;
   });
 
+  // Sắp xếp bảng xếp hạng: theo XP Đợt 2 tuần (nếu chọn Đợt này / Đợt trước), hoặc theo Tổng XP
+  const sortedProfiles = [...filteredProfiles].sort((a, b) => {
+    if (selectedSeason === "ALL_TIME") {
+      return (b.total_xp || 0) - (a.total_xp || 0);
+    }
+    const aSeason = statsByUser[a.id]?.seasonXP || 0;
+    const bSeason = statsByUser[b.id]?.seasonXP || 0;
+    if (bSeason !== aSeason) return bSeason - aSeason;
+    return (b.total_xp || 0) - (a.total_xp || 0);
+  });
+
   const sTbody = document.getElementById("td-students-tbody");
-  if (!filteredProfiles.length) {
-    sTbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Không có học viên nào khớp với bộ lọc hiện tại.</td></tr>`;
+  if (!sortedProfiles.length) {
+    sTbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Không có học viên nào khớp với bộ lọc hiện tại.</td></tr>`;
   } else {
-    sTbody.innerHTML = filteredProfiles.map((p, idx) => {
-      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, lastAt: null };
+    sTbody.innerHTML = sortedProfiles.map((p, idx) => {
+      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
       const userAcc = st.total > 0 ? Math.round((st.score / st.total) * 100) : null;
       const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
       const lastStr = st.lastAt ? formatShortDateTime(st.lastAt) : (p.last_study_date || "Chưa học");
       const safeName = p.full_name || (p.email ? p.email.split("@")[0] : "Học viên");
       const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
+      const { current: rankTier } = getRankFromSeasonXP(st.seasonXP);
 
       const accessBtn = isRowTeacher
         ? `<span class="inline-block rounded-lg border border-gold-400/40 bg-gold-400/15 px-2.5 py-1 text-[10px] font-extrabold text-gold-200">👑 Giảng viên</span>`
@@ -381,6 +424,10 @@ function renderTeacherDashboard() {
             <span class="inline-block rounded-lg border border-gold-400/35 bg-gold-400/15 px-2.5 py-0.5 text-[11px] font-extrabold text-gold-200">${escapeHtml(p.class_code)}</span>
           </td>
           <td class="px-4 py-3 text-center">${accessBtn}</td>
+          <td class="px-4 py-3 text-right">
+            <div class="font-display font-black text-emerald-300">${st.seasonXP} XP</div>
+            <div class="text-[10px] font-semibold ${rankTier.color}">${rankTier.icon} ${rankTier.name}</div>
+          </td>
           <td class="px-4 py-3 text-right font-display font-black text-gold-200">${p.total_xp || 0} XP</td>
           <td class="px-4 py-3 text-center font-bold text-amber-300">🔥 ${p.streak_days || 0}</td>
           <td class="px-4 py-3 text-center font-bold text-cream-50">${st.count}</td>
@@ -408,7 +455,7 @@ function renderTeacherDashboard() {
   };
 
   if (!filteredLogs.length) {
-    lTbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có lượt làm bài nào khớp với bộ lọc hiện tại.</td></tr>`;
+    lTbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có lượt làm bài nào trong khoảng thời gian này.</td></tr>`;
   } else {
     lTbody.innerHTML = filteredLogs.map(l => {
       const prof = profileMap[l.user_id] || {};
@@ -433,7 +480,7 @@ function renderTeacherDashboard() {
 }
 
 function exportTeacherCSV() {
-  const { filteredProfiles, filteredLogs, profileMap } = getFilteredTeacherData();
+  const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
   const selectedClass = document.getElementById("teacher-filter-class").value;
   const lines = [];
 
@@ -455,23 +502,33 @@ function exportTeacherCSV() {
       ].join(","));
     });
   } else {
-    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "Tong_XP", "Chuoi_ngay_hoc", "So_luot_lam_bai", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat"].join(","));
+    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "XP_Dot_2_Tuan", "Rank_Dot", "Tong_XP_Tich_Luy", "Chuoi_ngay_hoc", "So_luot_lam_bai", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat"].join(","));
     const statsByUser = {};
     filteredLogs.forEach(l => {
-      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0 };
+      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, seasonXP: 0 };
       statsByUser[l.user_id].count++;
       statsByUser[l.user_id].score += Number(l.score || 0);
       statsByUser[l.user_id].total += Number(l.total_questions || 0);
+      statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
     });
-    filteredProfiles.forEach((p, idx) => {
-      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0 };
+
+    const sorted = [...filteredProfiles].sort((a, b) => {
+      if (selectedSeason === "ALL_TIME") return (b.total_xp || 0) - (a.total_xp || 0);
+      return (statsByUser[b.id]?.seasonXP || 0) - (statsByUser[a.id]?.seasonXP || 0);
+    });
+
+    sorted.forEach((p, idx) => {
+      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, seasonXP: 0 };
       const avg = st.total > 0 ? Math.round((st.score / st.total) * 100) : 0;
+      const { current: tier } = getRankFromSeasonXP(st.seasonXP);
       lines.push([
         idx + 1,
         csvEscape(p.full_name || ""),
         csvEscape(p.class_code || ""),
         csvEscape(p.is_approved ? "Da_duyet" : "Cho_duyet"),
         csvEscape(p.email || ""),
+        st.seasonXP,
+        csvEscape(tier.name),
         p.total_xp || 0,
         p.streak_days || 0,
         st.count,
@@ -486,7 +543,7 @@ function exportTeacherCSV() {
   const a = document.createElement("a");
   a.href = url;
   const suffix = selectedClass === "ALL" ? "TatCaLop" : `Lop_${selectedClass}`;
-  a.download = `BaoCao_FinnTOEIC_${suffix}_${getLocalDateISO()}.csv`;
+  a.download = `BaoCao_FinnTOEIC_${selectedSeason}_${suffix}_${getLocalDateISO()}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

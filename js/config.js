@@ -6,28 +6,42 @@ const DEFAULT_GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2
 const SUPABASE_URL = "https://xxclyrgleznppaoodrqz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_H9bubGB0OsRVV7gnKVSLKQ_U4C9dG2V";
 const TEACHER_EMAILS = ["thinhho004@gmail.com"];
-const DAILY_XP_GOAL = 300; // Mục tiêu luyện tập mỗi ngày (chống lạm phát)
+const DAILY_XP_GOAL = 300; // Mục tiêu luyện tập mỗi ngày
+
+// CẤU HÌNH MÙA ĐUA RANK 2 TUẦN (14 NGÀY TỰ ĐỘNG RESET)
+const SEASON_ANCHOR_DATE = "2026-11-23"; // Ngày Thứ Hai bắt đầu Đợt 1 (YYYY-MM-DD)
+const SEASON_LENGTH_DAYS = 14;           // Chu kỳ 14 ngày (2 tuần)
+
+// Mốc danh hiệu leo Rank trong 2 tuần (dễ chỉnh sửa tùy độ khó lớp)
+const SEASON_RANKS = [
+  { min: 0,    name: "Tân Binh",     icon: "🌱", color: "text-slate-300" },
+  { min: 400,  name: "Hạng Đồng",    icon: "🥉", color: "text-amber-600" },
+  { min: 1000, name: "Hạng Bạc",     icon: "🥈", color: "text-slate-200" },
+  { min: 1800, name: "Hạng Vàng",    icon: "🥇", color: "text-gold-200" },
+  { min: 2800, name: "Kim Cương",    icon: "💎", color: "text-sky-300" },
+  { min: 4000, name: "Thách Đấu 990",icon: "👑", color: "text-amber-300" }
+];
 
 // Bảng quy đổi XP phân cấp: Từ vựng < Bài tập thực hành | Câu dễ < Câu phức tạp
 const XP_RULES = {
   // 1. Nhóm Học Từ Vựng
-  flashcard: 2,        // Lật thẻ đã thuộc (Dễ nhất)
-  "quiz_en-vi": 3,     // Trắc nghiệm Anh → Việt (Dễ)
-  "quiz_vi-en": 5,     // Trắc nghiệm Việt → Anh (Trung bình)
-  quiz_listen: 6,      // Trắc nghiệm Nghe → Chọn từ (Khó)
-  typing: 8,           // Luyện gõ từ phản xạ (Phức tạp nhất mảng từ vựng)
+  flashcard: 2,
+  "quiz_en-vi": 3,
+  "quiz_vi-en": 5,
+  quiz_listen: 6,
+  typing: 8,
 
-  // 2. Nhóm Bài Tập Thực Hành 20 Bài (Cao hơn học từ vựng)
-  practice_easy: 10,   // Câu cơ bản / nhận biết
-  practice_medium: 15, // Câu ngữ pháp TOEIC Part 5
-  practice_hard: 20    // Câu phức tạp / bẫy TOEIC Part 6-7
+  // 2. Nhóm Bài Tập Thực Hành 20 Bài
+  practice_easy: 10,
+  practice_medium: 15,
+  practice_hard: 20
 };
 
 const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v4";
 const CACHE_KEY_TIME = "finn_toeic_vocab_cache_time_v4";
 const CUSTOM_SHEET_KEY = "finn_toeic_sheet_url";
 const LEGACY_SHEET_KEY = "finn_toeic_custom_sheet_url_v1";
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 phút để cập nhật nhanh thay đổi từ Google Sheets
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 let supabaseClient = null;
 try {
