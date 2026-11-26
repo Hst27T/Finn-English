@@ -1,0 +1,552 @@
+/* =========================================================================
+   TEACHER RESOURCE ADMIN & BI-WEEKLY RANKING DASHBOARD
+   ========================================================================= */
+function openAdminModal(tab = "sheets") {
+  if (!isTeacherUser()) {
+    showToast("Tính năng này chỉ dành cho tài khoản Giảng viên.", "error");
+    return;
+  }
+  const modal = document.getElementById("admin-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.getElementById("sheet-url-input").value = getActiveSheetUrl();
+  updateAdminDetectedSummary();
+  switchAdminTab(tab);
+}
+
+function closeAdminModal() {
+  const modal = document.getElementById("admin-modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function switchAdminTab(tab) {
+  const tSheets = document.getElementById("admin-tab-sheets");
+  const tConvert = document.getElementById("admin-tab-convert");
+  const pSheets = document.getElementById("admin-pane-sheets");
+  const pConvert = document.getElementById("admin-pane-convert");
+
+  if (tab === "convert") {
+    tConvert.className = "rounded-lg py-2.5 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
+    tSheets.className = "rounded-lg py-2.5 text-xs font-extrabold text-slate-400 hover:text-cream-50";
+    pConvert.classList.remove("hidden");
+    pSheets.classList.add("hidden");
+  } else {
+    tSheets.className = "rounded-lg py-2.5 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
+    tConvert.className = "rounded-lg py-2.5 text-xs font-extrabold text-slate-400 hover:text-cream-50";
+    pSheets.classList.remove("hidden");
+    pConvert.classList.add("hidden");
+  }
+}
+
+async function saveAndFetchSheetUrl() {
+  const url = document.getElementById("sheet-url-input").value.trim();
+  if (!url) {
+    showToast("Vui lòng dán đường link Google Sheets (CSV hoặc TSV).", "error");
+    return;
+  }
+  localStorage.setItem(CUSTOM_SHEET_KEY, url);
+  localStorage.removeItem(CACHE_KEY_DATA);
+  localStorage.removeItem(CACHE_KEY_TIME);
+  await loadVocabulary(true);
+}
+
+async function clearVocabCacheAndReload() {
+  localStorage.removeItem(CACHE_KEY_DATA);
+  localStorage.removeItem(CACHE_KEY_TIME);
+  await loadVocabulary(true);
+}
+
+async function resetCustomSheetUrl() {
+  localStorage.removeItem(CUSTOM_SHEET_KEY);
+  localStorage.removeItem(LEGACY_SHEET_KEY);
+  localStorage.removeItem(CACHE_KEY_DATA);
+  localStorage.removeItem(CACHE_KEY_TIME);
+  document.getElementById("sheet-url-input").value = DEFAULT_GOOGLE_SHEET_CSV_URL;
+  await loadVocabulary(false);
+  showToast("Đã xóa link test và quay về cấu hình mặc định.", "info");
+}
+
+function extractTopicFromHtmlText(htmlText, fileName) {
+  let topicName = "";
+  const titleMatch = htmlText.match(/<title>([^<]+)<\/title>/i);
+  if (titleMatch) {
+    topicName = titleMatch[1].replace(/Finn\s*Toeic\s*[-–:]\s*/i, "").trim();
+  }
+  if (!topicName) {
+    topicName = fileName.replace(/\.html?$/i, "").trim();
+  }
+
+  const listMatch = htmlText.match(/const\s+originalWordsList\s*=\s*(\[[\s\S]*?\]);/);
+  if (!listMatch) return { topicName, words: [] };
+
+  let rawArr = [];
+  try {
+    rawArr = new Function("return " + listMatch[1])();
+  } catch (e) {
+    console.error("Parse originalWordsList failed for", fileName, e);
+    return { topicName, words: [] };
+  }
+
+  const words = (Array.isArray(rawArr) ? rawArr : []).map(item => ({
+    topic: topicName,
+    word: (item.word || "").trim(),
+    phonetic: (item.phonetic || "").trim(),
+    part_of_speech: (item.type || item.part_of_speech || "").trim(),
+    meaning: (item.vietnamese || item.meaning || "").trim(),
+    example: (item.example || "").trim(),
+    level: (item.level || "600+").trim(),
+    synonyms: (item.synonyms || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?b>/gi, "").trim(),
+    notes: (item.notes || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?b>/gi, "").trim()
+  })).filter(w => w.word && w.meaning);
+
+  return { topicName, words };
+}
+
+async function handleHtmlFilesSelected(fileList) {
+  if (!fileList || !fileList.length) return;
+  convertedRows = [];
+  const breakdown = [];
+
+  for (const file of Array.from(fileList)) {
+    const text = await file.text();
+    const { topicName, words } = extractTopicFromHtmlText(text, file.name);
+    if (words.length > 0) {
+      convertedRows.push(...words);
+      breakdown.push({ topicName, count: words.length });
+    }
+  }
+
+  const box = document.getElementById("convert-preview-box");
+  if (!convertedRows.length) {
+    box.classList.add("hidden");
+    showToast("Không tìm thấy dữ liệu originalWordsList trong các file đã chọn.", "error");
+    return;
+  }
+
+  box.classList.remove("hidden");
+  document.getElementById("convert-summary-text").textContent =
+    `✓ Đã trích xuất thành công ${convertedRows.length} từ vựng từ ${breakdown.length} file Topic!`;
+  document.getElementById("convert-topics-breakdown").innerHTML = breakdown.map(b =>
+    `<span class="rounded-lg border border-gold-400/30 bg-navy-900 px-2.5 py-1 text-gold-200 font-semibold">${escapeHtml(b.topicName)} (${b.count} từ)</span>`
+  ).join("");
+}
+
+function downloadConvertedCSV() {
+  if (!convertedRows.length) return;
+  const headers = ["topic", "word", "phonetic", "part_of_speech", "meaning", "example", "level", "synonyms", "notes"];
+  const lines = [headers.join(",")];
+  convertedRows.forEach(r => {
+    lines.push(headers.map(h => csvEscape(r[h])).join(","));
+  });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "FinnTOEIC_Vocab.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast("Đã tải file FinnTOEIC_Vocab.csv! Bạn có thể nhập thẳng vào Google Sheets.", "success");
+}
+
+/* ==================== TEACHER DASHBOARD ==================== */
+async function openTeacherModal() {
+  if (!isTeacherUser()) {
+    showToast("Tính năng này chỉ dành cho tài khoản Giảng viên.", "error");
+    return;
+  }
+  const modal = document.getElementById("teacher-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  teacherSelectedStudentId = null;
+  switchTeacherTab("students");
+  await fetchTeacherData(false);
+}
+
+function closeTeacherModal() {
+  const modal = document.getElementById("teacher-modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function switchTeacherTab(tab) {
+  teacherActiveTab = tab;
+  const tStudents = document.getElementById("td-tab-students");
+  const tLogs = document.getElementById("td-tab-logs");
+  const pStudents = document.getElementById("td-pane-students");
+  const pLogs = document.getElementById("td-pane-logs");
+
+  if (tab === "logs") {
+    tLogs.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
+    tStudents.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold text-slate-400 hover:text-cream-50";
+    pLogs.classList.remove("hidden");
+    pStudents.classList.add("hidden");
+  } else {
+    tStudents.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
+    tLogs.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold text-slate-400 hover:text-cream-50";
+    pStudents.classList.remove("hidden");
+    pLogs.classList.add("hidden");
+  }
+}
+
+async function fetchTeacherData(showFeedback = false) {
+  if (!supabaseClient || !isTeacherUser()) return;
+  const tbody = document.getElementById("td-students-tbody");
+  tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Đang tải dữ liệu lớp học từ Supabase...</td></tr>`;
+
+  try {
+    const profRes = await supabaseClient
+      .from("profiles")
+      .select("*")
+      .order("total_xp", { ascending: false });
+    if (profRes.error) throw profRes.error;
+
+    const logsRes = await supabaseClient
+      .from("study_logs")
+      .select("id, user_id, activity_type, topic, score, total_questions, created_at")
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    if (logsRes.error) throw logsRes.error;
+
+    teacherProfiles = (profRes.data || []).map(p => ({
+      ...p,
+      class_code: (p.class_code || "CHƯA PHÂN LỚP").trim().toUpperCase(),
+      is_approved: Boolean(p.is_approved)
+    }));
+    teacherLogs = logsRes.data || [];
+
+    populateTeacherFilterDropdowns();
+    renderTeacherDashboard();
+    if (showFeedback) showToast("Đã làm mới dữ liệu toàn lớp!", "success");
+  } catch (err) {
+    console.error("Teacher fetch error:", err);
+    tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-rose-300">Không thể tải dữ liệu. Hãy kiểm tra quyền SQL Giảng viên trên Supabase.</td></tr>`;
+  }
+}
+
+function populateTeacherFilterDropdowns() {
+  const classSelect = document.getElementById("teacher-filter-class");
+  const topicSelect = document.getElementById("teacher-filter-topic");
+  const seasonSelect = document.getElementById("teacher-filter-season");
+
+  const prevClass = classSelect.value;
+  const prevTopic = topicSelect.value;
+
+  const classes = [...new Set(teacherProfiles.map(p => p.class_code).filter(Boolean))].sort();
+  classSelect.innerHTML = `<option value="ALL">🏫 Tất cả các lớp (${classes.length})</option>` +
+    classes.map(c => `<option value="${escapeHtml(c)}">Lớp ${escapeHtml(c)}</option>`).join("");
+  if (classes.includes(prevClass)) classSelect.value = prevClass;
+
+  const topics = [...new Set(teacherLogs.map(l => l.topic).filter(Boolean))].sort();
+  topicSelect.innerHTML = `<option value="ALL">📚 Tất cả chủ đề (${topics.length})</option>` +
+    topics.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  if (topics.includes(prevTopic)) topicSelect.value = prevTopic;
+
+  if (seasonSelect) {
+    const curS = getSeasonInfo(0);
+    const prevS = getSeasonInfo(-1);
+    const prevVal = seasonSelect.value || "CURRENT";
+    seasonSelect.innerHTML = `
+      <option value="CURRENT">🏆 ${escapeHtml(curS.label)} • Còn ${curS.daysLeft} ngày</option>
+      <option value="PREVIOUS">🎁 Đợt trước: ${escapeHtml(prevS.rangeText)} (Chốt thưởng)</option>
+      <option value="ALL_TIME">👑 Toàn thời gian (Tổng XP tích lũy)</option>
+    `;
+    seasonSelect.value = prevVal;
+  }
+}
+
+function getFilteredTeacherData() {
+  const selectedClass = document.getElementById("teacher-filter-class").value;
+  const selectedStatus = document.getElementById("teacher-filter-status").value;
+  const selectedTopic = document.getElementById("teacher-filter-topic").value;
+  const selectedSeason = document.getElementById("teacher-filter-season")?.value || "CURRENT";
+  const searchQ = (document.getElementById("teacher-search-input").value || "").trim().toLowerCase();
+
+  const profileMap = {};
+  teacherProfiles.forEach(p => { profileMap[p.id] = p; });
+
+  const filteredProfiles = teacherProfiles.filter(p => {
+    if (selectedClass !== "ALL" && p.class_code !== selectedClass) return false;
+    const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
+    const isApp = p.is_approved || isRowTeacher;
+    if (selectedStatus === "APPROVED" && !isApp) return false;
+    if (selectedStatus === "PENDING" && isApp) return false;
+    if (searchQ) {
+      const matchName = (p.full_name || "").toLowerCase().includes(searchQ);
+      const matchEmail = (p.email || "").toLowerCase().includes(searchQ);
+      const matchClass = (p.class_code || "").toLowerCase().includes(searchQ);
+      if (!matchName && !matchEmail && !matchClass) return false;
+    }
+    return true;
+  });
+
+  const allowedUserIds = new Set(filteredProfiles.map(p => p.id));
+
+  // Xác định khung thời gian 2 tuần nếu đang lọc theo đợt
+  let minMs = 0, maxMs = Infinity;
+  if (selectedSeason === "CURRENT") {
+    const s = getSeasonInfo(0);
+    minMs = s.startDate.getTime();
+    maxMs = s.endDate.getTime();
+  } else if (selectedSeason === "PREVIOUS") {
+    const s = getSeasonInfo(-1);
+    minMs = s.startDate.getTime();
+    maxMs = s.endDate.getTime();
+  }
+
+  const filteredLogs = teacherLogs.filter(l => {
+    if (!allowedUserIds.has(l.user_id)) return false;
+    if (selectedTopic !== "ALL" && l.topic !== selectedTopic) return false;
+    if (teacherSelectedStudentId && l.user_id !== teacherSelectedStudentId) return false;
+    if (selectedSeason !== "ALL_TIME" && l.created_at) {
+      const t = new Date(l.created_at).getTime();
+      if (t < minMs || t > maxMs) return false;
+    }
+    return true;
+  });
+
+  return { filteredProfiles, filteredLogs, profileMap, selectedSeason };
+}
+
+function filterLogsByStudent(userId, studentName) {
+  teacherSelectedStudentId = userId;
+  const banner = document.getElementById("td-student-filter-banner");
+  document.getElementById("td-student-filter-label").textContent = `Đang xem nhật ký chi tiết của học viên: ${studentName}`;
+  banner.classList.remove("hidden");
+  banner.classList.add("flex");
+  switchTeacherTab("logs");
+  renderTeacherDashboard();
+}
+
+function clearTeacherStudentFilter() {
+  teacherSelectedStudentId = null;
+  const banner = document.getElementById("td-student-filter-banner");
+  banner.classList.add("hidden");
+  banner.classList.remove("flex");
+  renderTeacherDashboard();
+}
+
+async function toggleStudentApproval(userId, currentStatus) {
+  if (!supabaseClient || !isTeacherUser()) return;
+  const nextStatus = !currentStatus;
+  try {
+    const { error } = await supabaseClient
+      .from("profiles")
+      .update({ is_approved: nextStatus, updated_at: new Date().toISOString() })
+      .eq("id", userId);
+    if (error) throw error;
+
+    const target = teacherProfiles.find(p => p.id === userId);
+    if (target) target.is_approved = nextStatus;
+    renderTeacherDashboard();
+    showToast(nextStatus ? "✅ Đã duyệt mở khóa toàn bộ tài nguyên cho học viên!" : "🔒 Đã khóa lại quyền truy cập của học viên.", nextStatus ? "success" : "info");
+  } catch (err) {
+    console.error("Toggle approval error:", err);
+    showToast("Chưa cập nhật được quyền. Hãy kiểm tra lại cột is_approved trên Supabase.", "error");
+  }
+}
+
+function renderTeacherDashboard() {
+  const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
+
+  let pendingCount = 0;
+  let approvedCount = 0;
+  filteredProfiles.forEach(p => {
+    const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
+    if (p.is_approved || isRowTeacher) approvedCount++;
+    else pendingCount++;
+  });
+
+  let totalCorrect = 0;
+  let totalQs = 0;
+  filteredLogs.forEach(l => {
+    totalCorrect += Number(l.score || 0);
+    totalQs += Number(l.total_questions || 0);
+  });
+  const avgAcc = totalQs > 0 ? Math.round((totalCorrect / totalQs) * 100) : 0;
+
+  document.getElementById("td-kpi-students").textContent = filteredProfiles.length;
+  document.getElementById("td-kpi-approval").textContent = `${pendingCount} / ${approvedCount}`;
+  document.getElementById("td-kpi-sessions").textContent = filteredLogs.length;
+  document.getElementById("td-kpi-accuracy").textContent = `${avgAcc}%`;
+
+  // Tính XP Đợt 2 tuần và thống kê cho từng học viên từ filteredLogs
+  const statsByUser = {};
+  filteredLogs.forEach(l => {
+    if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
+    statsByUser[l.user_id].count++;
+    statsByUser[l.user_id].score += Number(l.score || 0);
+    statsByUser[l.user_id].total += Number(l.total_questions || 0);
+    statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
+    if (!statsByUser[l.user_id].lastAt) statsByUser[l.user_id].lastAt = l.created_at;
+  });
+
+  // Sắp xếp bảng xếp hạng: theo XP Đợt 2 tuần (nếu chọn Đợt này / Đợt trước), hoặc theo Tổng XP
+  const sortedProfiles = [...filteredProfiles].sort((a, b) => {
+    if (selectedSeason === "ALL_TIME") {
+      return (b.total_xp || 0) - (a.total_xp || 0);
+    }
+    const aSeason = statsByUser[a.id]?.seasonXP || 0;
+    const bSeason = statsByUser[b.id]?.seasonXP || 0;
+    if (bSeason !== aSeason) return bSeason - aSeason;
+    return (b.total_xp || 0) - (a.total_xp || 0);
+  });
+
+  const sTbody = document.getElementById("td-students-tbody");
+  if (!sortedProfiles.length) {
+    sTbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Không có học viên nào khớp với bộ lọc hiện tại.</td></tr>`;
+  } else {
+    sTbody.innerHTML = sortedProfiles.map((p, idx) => {
+      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
+      const userAcc = st.total > 0 ? Math.round((st.score / st.total) * 100) : null;
+      const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+      const lastStr = st.lastAt ? formatShortDateTime(st.lastAt) : (p.last_study_date || "Chưa học");
+      const safeName = p.full_name || (p.email ? p.email.split("@")[0] : "Học viên");
+      const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
+      const { current: rankTier } = getRankFromSeasonXP(st.seasonXP);
+
+      const accessBtn = isRowTeacher
+        ? `<span class="inline-block rounded-lg border border-gold-400/40 bg-gold-400/15 px-2.5 py-1 text-[10px] font-extrabold text-gold-200">👑 Giảng viên</span>`
+        : p.is_approved
+          ? `<button onclick="event.stopPropagation(); toggleStudentApproval('${escapeHtml(p.id)}', true)" class="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 transition hover:bg-rose-500/20 hover:border-rose-400/40 hover:text-rose-200" title="Bấm để khóa lại quyền truy cập">✅ Đã duyệt</button>`
+          : `<button onclick="event.stopPropagation(); toggleStudentApproval('${escapeHtml(p.id)}', false)" class="gold-gradient-bg rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-[#0A1526] shadow-sm transition hover:brightness-105 active:scale-95" title="Bấm để mở khóa toàn bộ tài nguyên">⏳ Duyệt ngay</button>`;
+
+      return `
+        <tr onclick="filterLogsByStudent('${escapeHtml(p.id)}', '${escapeHtml(safeName)}')" class="cursor-pointer transition hover:bg-navy-800/70">
+          <td class="px-4 py-3 text-center font-display font-extrabold text-gold-200">${rankIcon}</td>
+          <td class="px-4 py-3">
+            <div class="font-bold text-cream-50">${escapeHtml(safeName)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(p.email || "")}</div>
+          </td>
+          <td class="px-4 py-3">
+            <span class="inline-block rounded-lg border border-gold-400/35 bg-gold-400/15 px-2.5 py-0.5 text-[11px] font-extrabold text-gold-200">${escapeHtml(p.class_code)}</span>
+          </td>
+          <td class="px-4 py-3 text-center">${accessBtn}</td>
+          <td class="px-4 py-3 text-right">
+            <div class="font-display font-black text-emerald-300">${st.seasonXP} XP</div>
+            <div class="text-[10px] font-semibold ${rankTier.color}">${rankTier.icon} ${rankTier.name}</div>
+          </td>
+          <td class="px-4 py-3 text-right font-display font-black text-gold-200">${p.total_xp || 0} XP</td>
+          <td class="px-4 py-3 text-center font-bold text-amber-300">🔥 ${p.streak_days || 0}</td>
+          <td class="px-4 py-3 text-center font-bold text-cream-50">${st.count}</td>
+          <td class="px-4 py-3 text-center">
+            ${userAcc !== null
+              ? `<span class="rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${userAcc >= 75 ? "bg-emerald-500/20 text-emerald-300" : userAcc >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${userAcc}%</span>`
+              : `<span class="text-xs text-slate-500">—</span>`}
+          </td>
+          <td class="px-4 py-3 text-right text-xs text-slate-400">${escapeHtml(lastStr)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  const lTbody = document.getElementById("td-logs-tbody");
+  const modeLabels = {
+    typing: "⌨️ Gõ từ",
+    flashcard: "🃏 Flashcards",
+    "quiz_en-vi": "⚡ Quiz Anh-Việt",
+    "quiz_vi-en": "⚡ Quiz Việt-Anh",
+    quiz_listen: "🎧 Quiz Nghe",
+    practice_easy: "📘 Bài tập Cơ bản",
+    practice_medium: "📘 Bài tập Trung bình",
+    practice_hard: "📘 Bài tập Nâng cao"
+  };
+
+  if (!filteredLogs.length) {
+    lTbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có lượt làm bài nào trong khoảng thời gian này.</td></tr>`;
+  } else {
+    lTbody.innerHTML = filteredLogs.map(l => {
+      const prof = profileMap[l.user_id] || {};
+      const pct = l.total_questions > 0 ? Math.round((l.score / l.total_questions) * 100) : 100;
+      return `
+        <tr class="transition hover:bg-navy-800/50">
+          <td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${escapeHtml(formatShortDateTime(l.created_at))}</td>
+          <td class="px-4 py-3 font-bold text-cream-50">${escapeHtml(prof.full_name || prof.email || "Học viên")}</td>
+          <td class="px-4 py-3">
+            <span class="rounded-md border border-gold-400/30 bg-gold-400/12 px-2 py-0.5 text-[10px] font-extrabold text-gold-200">${escapeHtml(prof.class_code || "CHƯA PHÂN LỚP")}</span>
+          </td>
+          <td class="px-4 py-3 text-xs font-semibold text-gold-200">${escapeHtml(l.topic || "Tất cả")}</td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(modeLabels[l.activity_type] || l.activity_type)}</td>
+          <td class="px-4 py-3 text-center font-bold text-cream-50">${l.score}/${l.total_questions}</td>
+          <td class="px-4 py-3 text-center">
+            <span class="rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${pct >= 75 ? "bg-emerald-500/20 text-emerald-300" : pct >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${pct}%</span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+
+function exportTeacherCSV() {
+  const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
+  const selectedClass = document.getElementById("teacher-filter-class").value;
+  const lines = [];
+
+  if (teacherActiveTab === "logs") {
+    lines.push(["Thoi_gian", "Ho_va_ten", "Email", "Ma_lop", "Chu_de", "Che_do", "So_cau_dung", "Tong_so_cau", "Do_chinh_xac_%"].join(","));
+    filteredLogs.forEach(l => {
+      const p = profileMap[l.user_id] || {};
+      const pct = l.total_questions > 0 ? Math.round((l.score / l.total_questions) * 100) : 100;
+      lines.push([
+        csvEscape(formatShortDateTime(l.created_at)),
+        csvEscape(p.full_name || ""),
+        csvEscape(p.email || ""),
+        csvEscape(p.class_code || ""),
+        csvEscape(l.topic || ""),
+        csvEscape(l.activity_type || ""),
+        l.score,
+        l.total_questions,
+        pct
+      ].join(","));
+    });
+  } else {
+    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "XP_Dot_2_Tuan", "Rank_Dot", "Tong_XP_Tich_Luy", "Chuoi_ngay_hoc", "So_luot_lam_bai", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat"].join(","));
+    const statsByUser = {};
+    filteredLogs.forEach(l => {
+      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, seasonXP: 0 };
+      statsByUser[l.user_id].count++;
+      statsByUser[l.user_id].score += Number(l.score || 0);
+      statsByUser[l.user_id].total += Number(l.total_questions || 0);
+      statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
+    });
+
+    const sorted = [...filteredProfiles].sort((a, b) => {
+      if (selectedSeason === "ALL_TIME") return (b.total_xp || 0) - (a.total_xp || 0);
+      return (statsByUser[b.id]?.seasonXP || 0) - (statsByUser[a.id]?.seasonXP || 0);
+    });
+
+    sorted.forEach((p, idx) => {
+      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, seasonXP: 0 };
+      const avg = st.total > 0 ? Math.round((st.score / st.total) * 100) : 0;
+      const { current: tier } = getRankFromSeasonXP(st.seasonXP);
+      lines.push([
+        idx + 1,
+        csvEscape(p.full_name || ""),
+        csvEscape(p.class_code || ""),
+        csvEscape(p.is_approved ? "Da_duyet" : "Cho_duyet"),
+        csvEscape(p.email || ""),
+        st.seasonXP,
+        csvEscape(tier.name),
+        p.total_xp || 0,
+        p.streak_days || 0,
+        st.count,
+        avg,
+        csvEscape(p.last_study_date || "")
+      ].join(","));
+    });
+  }
+
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const suffix = selectedClass === "ALL" ? "TatCaLop" : `Lop_${selectedClass}`;
+  a.download = `BaoCao_FinnTOEIC_${selectedSeason}_${suffix}_${getLocalDateISO()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast("Đã tải file báo cáo Excel (CSV)!", "success");
+}
