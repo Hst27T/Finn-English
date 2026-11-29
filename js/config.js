@@ -1,6 +1,7 @@
 /* =========================================================================
-   1. CẤU HÌNH KẾT NỐI (GOOGLE SHEETS TSV & SUPABASE)
+   1. CẤU HÌNH KẾT NỐI (APPS SCRIPT API ĐA TAB + GOOGLE SHEETS + SUPABASE)
    ========================================================================= */
+const APPS_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbzpRcPfZMwf0ql0-V5CsBTdx_qW8V54dRojVlzxByhpX9IdXG2eJztgTb6Jv-wh4zvr/exec";
 const DEFAULT_GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSaapf4fBG2BfLlMDwPhTA8RwaZ1h83_TkF9kydvhUzt07PPPUHpyoURQMqKZsPc7z7RTk3ddyxwoWB/pub?gid=0&single=true&output=tsv";
 
 const SUPABASE_URL = "https://xxclyrgleznppaoodrqz.supabase.co";
@@ -9,36 +10,33 @@ const TEACHER_EMAILS = ["thinhho004@gmail.com"];
 const DAILY_XP_GOAL = 300; // Mục tiêu luyện tập mỗi ngày
 
 // CẤU HÌNH MÙA ĐUA RANK 2 TUẦN (14 NGÀY TỰ ĐỘNG RESET)
-const SEASON_ANCHOR_DATE = "2026-11-23"; // Ngày Thứ Hai bắt đầu Đợt 1 (YYYY-MM-DD)
-const SEASON_LENGTH_DAYS = 14;           // Chu kỳ 14 ngày (2 tuần)
+const SEASON_ANCHOR_DATE = "2026-11-23";
+const SEASON_LENGTH_DAYS = 14;
 
-// Mốc danh hiệu leo Rank trong 2 tuần (dễ chỉnh sửa tùy độ khó lớp)
 const SEASON_RANKS = [
-  { min: 0,    name: "Tân Binh",     icon: "🌱", color: "text-slate-300" },
-  { min: 400,  name: "Hạng Đồng",    icon: "🥉", color: "text-amber-600" },
-  { min: 1000, name: "Hạng Bạc",     icon: "🥈", color: "text-slate-200" },
-  { min: 1800, name: "Hạng Vàng",    icon: "🥇", color: "text-gold-200" },
-  { min: 2800, name: "Kim Cương",    icon: "💎", color: "text-sky-300" },
-  { min: 4000, name: "Thách Đấu 990",icon: "👑", color: "text-amber-300" }
+  { min: 0,    name: "Tân Binh",      icon: "🌱", color: "text-slate-300" },
+  { min: 400,  name: "Hạng Đồng",     icon: "🥉", color: "text-amber-600" },
+  { min: 1000, name: "Hạng Bạc",      icon: "🥈", color: "text-slate-200" },
+  { min: 1800, name: "Hạng Vàng",     icon: "🥇", color: "text-gold-200" },
+  { min: 2800, name: "Kim Cương",     icon: "💎", color: "text-sky-300" },
+  { min: 4000, name: "Thách Đấu 990", icon: "👑", color: "text-amber-300" }
 ];
 
 // Bảng quy đổi XP phân cấp: Từ vựng < Bài tập thực hành | Câu dễ < Câu phức tạp
 const XP_RULES = {
-  // 1. Nhóm Học Từ Vựng
   flashcard: 2,
   "quiz_en-vi": 3,
   "quiz_vi-en": 5,
   quiz_listen: 6,
   typing: 8,
-
-  // 2. Nhóm Bài Tập Thực Hành 20 Bài
   practice_easy: 10,
   practice_medium: 15,
   practice_hard: 20
 };
 
-const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v4";
-const CACHE_KEY_TIME = "finn_toeic_vocab_cache_time_v4";
+const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v5";
+const CACHE_KEY_FOLDERS = "finn_toeic_folders_cache_v5";
+const CACHE_KEY_TIME = "finn_toeic_vocab_cache_time_v5";
 const CUSTOM_SHEET_KEY = "finn_toeic_sheet_url";
 const LEGACY_SHEET_KEY = "finn_toeic_custom_sheet_url_v1";
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -80,45 +78,24 @@ const BOOK_CURRICULUM = [
 
 const SAMPLE_VOCAB = [
   {
-    id: "s1", topic: "Topic 1: Recruitment", word: "applicant", phonetic: "/ˈæp.lɪ.kənt/", part_of_speech: "n",
-    meaning: "ứng viên, người nộp đơn xin việc", level: "500+",
+    id: "s1", folder: "27 Chủ đề nền tảng", topic: "Topic 1: Recruitment", word: "applicant", phonetic: "/ˈæp.lɪ.kənt/", part_of_speech: "n",
+    meaning: "ứng viên, người nộp đơn xin việc", level: "500+", part: "",
     example: "Successful applicants will be notified by email.",
-    synonyms: "apply (v): ứng tuyển, nộp đơn<br>application (n): đơn xin việc<br>candidate (n): ứng cử viên",
-    notes: "• <b>TOEIC Part 5 Bẫy Word Form:</b> Rất dễ nhầm giữa <b>applicant</b> (chỉ người) và <b>application</b> (chỉ đơn từ/vật)."
+    synonyms: "apply (v): ứng tuyển, nộp đơn\napplication (n): đơn xin việc\ncandidate (n): ứng cử viên",
+    notes: "• TOEIC Part 5 Bẫy Word Form: Rất dễ nhầm giữa applicant (chỉ người) và application (chỉ đơn từ/vật)."
   },
   {
-    id: "s2", topic: "Topic 1: Recruitment", word: "qualified", phonetic: "/ˈkwɒl.ɪ.faɪd/", part_of_speech: "adj",
-    meaning: "đủ điều kiện, đủ tiêu chuẩn", level: "500+",
+    id: "s2", folder: "27 Chủ đề nền tảng", topic: "Topic 1: Recruitment", word: "qualified", phonetic: "/ˈkwɒl.ɪ.faɪd/", part_of_speech: "adj",
+    meaning: "đủ điều kiện, đủ tiêu chuẩn", level: "500+", part: "",
     example: "We are seeking a highly qualified marketing director.",
-    synonyms: "qualify (v): đủ điều kiện<br>qualification (n): bằng cấp, năng lực<br>competent (adj): có năng lực",
-    notes: "• <b>TOEIC Bẫy Giới Từ:</b> Luôn đi với <b>FOR</b> (be qualified for = đủ tiêu chuẩn cho vị trí gì)."
+    synonyms: "qualify (v): đủ điều kiện\nqualification (n): bằng cấp, năng lực\ncompetent (adj): có năng lực",
+    notes: "• TOEIC Bẫy Giới Từ: Luôn đi với FOR (be qualified for = đủ tiêu chuẩn cho vị trí gì)."
   },
   {
-    id: "s3", topic: "Topic 1: Recruitment", word: "eligible", phonetic: "/ˈel.ɪ.dʒə.bəl/", part_of_speech: "adj",
-    meaning: "đủ tư cách, đủ điều kiện hưởng quyền lợi", level: "600+",
-    example: "Only full-time employees are eligible for paid leave.",
-    synonyms: "eligibility (n): sự đủ tư cách<br>qualified (adj): đủ tiêu chuẩn",
-    notes: "• <b>TOEIC Cấu trúc:</b> <b>be eligible FOR sth</b> hoặc <b>be eligible TO DO sth</b>."
-  },
-  {
-    id: "s4", topic: "Topic 2: Regulations", word: "comply", phonetic: "/kəmˈplaɪ/", part_of_speech: "v",
-    meaning: "tuân thủ, tuân theo (quy định)", level: "550+",
+    id: "s3", folder: "27 Chủ đề nền tảng", topic: "Topic 2: Regulations", word: "comply", phonetic: "/kəmˈplaɪ/", part_of_speech: "v",
+    meaning: "tuân thủ, tuân theo (quy định)", level: "550+", part: "",
     example: "All building materials must comply with safety regulations.",
-    synonyms: "observe (v), obey (v): tuân theo<br>adhere to (v): tuân thủ<br>compliance (n): sự tuân thủ",
-    notes: "• <b>TOEIC Bẫy Giới Từ Cực Nặng:</b> <b>comply</b> là nội động từ, BẮT BUỘC đi với giới từ <b>WITH</b>."
-  },
-  {
-    id: "s5", topic: "Topic 2: Regulations", word: "attire", phonetic: "/əˈtaɪər/", part_of_speech: "n",
-    meaning: "quần áo, trang phục, cách ăn mặc", level: "600+",
-    example: "Jeans are not appropriate attire for a formal gala.",
-    synonyms: "clothing (n): quần áo<br>apparel (n): trang phục",
-    notes: "• <b>TOEIC Part 7:</b> Danh từ KHÔNG đếm được. Cụm hay gặp: <b>business attire</b> (trang phục công sở), <b>formal attire</b>."
-  },
-  {
-    id: "s6", topic: "Topic 2: Regulations", word: "refrain", phonetic: "/rɪˈfreɪn/", part_of_speech: "v",
-    meaning: "kiềm chế, hạn chế, tránh làm gì", level: "650+",
-    example: "Please refrain from smoking in the laboratory.",
-    synonyms: "abstain (v): kiêng cữ<br>avoid (v): tránh",
-    notes: "• <b>TOEIC Bẫy Giới Từ:</b> Bắt buộc đi với <b>FROM + V-ing</b>. Thường xuất hiện trong biển báo nội quy lịch sự."
+    synonyms: "observe (v), obey (v): tuân theo\nadhere to (v): tuân thủ\ncompliance (n): sự tuân thủ",
+    notes: "• TOEIC Bẫy Giới Từ Cực Nặng: comply là nội động từ, BẮT BUỘC đi với giới từ WITH."
   }
 ];

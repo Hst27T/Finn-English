@@ -1,13 +1,80 @@
 /* =========================================================================
-   HOME TOPIC GRID & TOPIC WORKSPACE
+   HOME FOLDER TABS, TOPIC GRID & TOPIC WORKSPACE WITH PART FILTER
    ========================================================================= */
+function renderFolderTabsBar() {
+  const grid = document.getElementById("topic-cards-grid");
+  if (!grid || !grid.parentElement) return;
+
+  let bar = document.getElementById("folder-tabs-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "folder-tabs-bar";
+    bar.className = "flex flex-wrap items-center gap-2";
+    grid.parentElement.insertBefore(bar, grid);
+  }
+
+  if (!allFolders || allFolders.length <= 1) {
+    bar.classList.add("hidden");
+    return;
+  }
+
+  bar.classList.remove("hidden");
+  bar.innerHTML = allFolders.map(f => {
+    const isActive = f.name === activeFolder;
+    const isEts = /ets|test/i.test(f.name);
+    const icon = isEts ? "📝" : "📚";
+    const emptyHint = f.count === 0 ? " (Sắp ra mắt)" : ` (${f.count} từ)`;
+    return `
+      <button
+        data-folder="${escapeHtml(f.name)}"
+        onclick="selectVocabFolder(this.dataset.folder)"
+        class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition active:scale-95 ${
+          isActive
+            ? "gold-gradient-bg text-[#0A1526] shadow-lg shadow-gold-600/20"
+            : "border border-gold-400/25 bg-navy-900/85 text-slate-300 hover:border-gold-400/60 hover:text-gold-200"
+        }">
+        <span>${icon}</span>
+        <span>${escapeHtml(f.name)}</span>
+        <span class="text-[10px] opacity-80">${escapeHtml(emptyHint)}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function selectVocabFolder(folderName) {
+  activeFolder = folderName;
+  renderTopicCardsGrid();
+}
+
 function renderTopicCardsGrid() {
   const grid = document.getElementById("topic-cards-grid");
-  const topics = getOrderedTopics();
+  if (!grid) return;
+
+  renderFolderTabsBar();
+
+  const folderWords = activeFolder
+    ? allVocab.filter(v => (v.folder || "") === activeFolder)
+    : allVocab;
+  const topics = getOrderedTopics(activeFolder || null);
   const fullAccess = hasFullAccess();
 
-  document.getElementById("topic-count-subtitle").textContent =
-    `${topics.length} chủ đề • ${allVocab.length} từ vựng — Bấm mở chủ đề để xem từ và luyện tập`;
+  const subEl = document.getElementById("topic-count-subtitle");
+  if (subEl) {
+    subEl.textContent = activeFolder
+      ? `${activeFolder}: ${topics.length} mục • ${folderWords.length} từ vựng — Bấm mở để xem từ và luyện tập`
+      : `${topics.length} chủ đề • ${folderWords.length} từ vựng — Bấm mở để xem từ và luyện tập`;
+  }
+
+  if (topics.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full rounded-2xl border border-gold-400/25 bg-navy-950/75 p-10 text-center space-y-2">
+        <div class="text-3xl">🚧</div>
+        <p class="font-display text-base font-extrabold text-gold-200">Bộ "${escapeHtml(activeFolder)}" đang được cập nhật từ vựng!</p>
+        <p class="text-xs text-slate-400">Giảng viên sẽ sớm nạp các đề Test mới nhất vào mục này.</p>
+      </div>
+    `;
+    return;
+  }
 
   const completedCountByTopic = {};
   studyLogs.forEach(log => {
@@ -17,7 +84,8 @@ function renderTopicCardsGrid() {
   });
 
   let html = topics.map((topicName) => {
-    const words = allVocab.filter(v => v.topic === topicName);
+    const words = folderWords.filter(v => v.topic === topicName);
+    const parts = getOrderedParts(words);
     const doneSessions = completedCountByTopic[topicName] || 0;
     const levelLabel = words[0]?.level || "500+";
     const isTrial = isFreeTrialTopic(topicName);
@@ -34,8 +102,12 @@ function renderTopicCardsGrid() {
       statusBadge = `<span class="rounded-full border border-gold-400/30 bg-gold-400/10 px-2.5 py-0.5 text-[10px] font-bold text-gold-200">${escapeHtml(levelLabel)}</span>`;
     }
 
+    const partsBadgesHtml = parts.length > 0
+      ? `<div class="mt-2.5 flex flex-wrap gap-1.5">${parts.map(p => `<span class="rounded-md border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-200">${escapeHtml(p)}</span>`).join("")}</div>`
+      : "";
+
     const actionText = unlocked
-      ? `<span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">Mở chủ đề →</span>`
+      ? `<span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">Mở luyện tập →</span>`
       : `<span class="inline-flex items-center gap-1 font-display text-xs font-bold text-amber-300/90">🔒 Đã khóa</span>`;
 
     return `
@@ -56,6 +128,7 @@ function renderTopicCardsGrid() {
           <h3 class="mt-3.5 font-display text-base sm:text-lg font-extrabold text-cream-50 group-hover:text-gold-200 transition leading-snug">
             ${escapeHtml(topicName)}
           </h3>
+          ${partsBadgesHtml}
         </div>
 
         <div class="mt-5 flex items-center justify-between border-t border-gold-400/15 pt-3.5">
@@ -68,7 +141,7 @@ function renderTopicCardsGrid() {
     `;
   }).join("");
 
-  // Thẻ đặc biệt cuối cùng: Ôn tập tổng hợp (Tất cả chủ đề)
+  // Thẻ đặc biệt cuối cùng: Ôn tập tổng hợp trong bộ đang chọn
   html += `
     <button
       onclick="openTopic('ALL')"
@@ -84,13 +157,13 @@ function renderTopicCardsGrid() {
         </div>
 
         <h3 class="mt-3.5 font-display text-base sm:text-lg font-black text-cream-50 group-hover:text-gold-200 transition leading-snug">
-          Ôn tập tổng hợp (Tất cả chủ đề)
+          Ôn tập tổng hợp (${escapeHtml(activeFolder || "Tất cả")})
         </h3>
       </div>
 
       <div class="mt-5 flex items-center justify-between border-t border-gold-400/25 pt-3.5">
         <span class="text-xs font-bold text-gold-200">
-          ✨ ${allVocab.length} từ toàn kho
+          ✨ ${folderWords.length} từ trong bộ này
         </span>
         <span class="inline-flex items-center gap-1 font-display text-xs font-extrabold text-gold-200 group-hover:translate-x-1 transition-transform">
           ${fullAccess ? "Mở tổng hợp →" : "🔒 Đã khóa"}
@@ -102,11 +175,74 @@ function renderTopicCardsGrid() {
   grid.innerHTML = html;
 }
 
+function renderStudyPartFilterBar() {
+  const studyView = document.getElementById("study-view");
+  const modeCard = studyView?.querySelector("section.royal-card");
+  if (!modeCard) return;
+
+  let bar = document.getElementById("study-part-filter-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "study-part-filter-bar";
+    bar.className = "mb-5 flex flex-wrap items-center gap-2 border-b border-gold-400/15 pb-4";
+    modeCard.insertBefore(bar, modeCard.firstChild);
+  }
+
+  const parts = getOrderedParts(activeTopicBaseWords);
+  if (parts.length === 0) {
+    bar.classList.add("hidden");
+    return;
+  }
+
+  bar.classList.remove("hidden");
+  const buttons = [
+    { key: "ALL", label: `📚 Tất cả (${activeTopicBaseWords.length} từ)` },
+    ...parts.map(p => {
+      const cnt = activeTopicBaseWords.filter(v => (v.part || "").trim() === p).length;
+      return { key: p, label: `🎯 ${p} (${cnt} từ)` };
+    })
+  ];
+
+  bar.innerHTML = `<span class="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-gold-200/85">Lọc theo Part:</span>` +
+    buttons.map(b => {
+      const active = activePartFilter === b.key;
+      return `
+        <button
+          data-part="${escapeHtml(b.key)}"
+          onclick="setStudyPartFilter(this.dataset.part)"
+          class="rounded-xl px-3.5 py-2 text-xs font-extrabold transition active:scale-95 ${
+            active
+              ? "gold-gradient-bg text-[#0A1526] shadow-md"
+              : "border border-gold-400/25 bg-navy-950/80 text-slate-300 hover:border-gold-400/60 hover:text-gold-200"
+          }">
+          ${escapeHtml(b.label)}
+        </button>
+      `;
+    }).join("");
+}
+
+function setStudyPartFilter(partKey) {
+  activePartFilter = partKey;
+  activeTopicWords = partKey === "ALL"
+    ? [...activeTopicBaseWords]
+    : activeTopicBaseWords.filter(v => (v.part || "").trim() === partKey);
+
+  if (activeTopicWords.length === 0) activeTopicWords = [...activeTopicBaseWords];
+
+  const pillText = partKey === "ALL"
+    ? `${activeTopicWords.length} từ vựng`
+    : `${partKey} • ${activeTopicWords.length} từ`;
+  document.getElementById("study-topic-count-pill").textContent = pillText;
+
+  renderStudyPartFilterBar();
+  switchStudyTab(currentStudyTab);
+}
+
 function openTopic(topic, scrollTop = true) {
   if (!hasFullAccess() && !isFreeTrialTopic(topic)) {
     if (!currentUser) {
       openAuthModal("signup");
-      showToast("Hãy đăng ký tài khoản & nhập đúng mã lớp để Giảng viên duyệt mở khóa từ Topic 3 trở đi. Bạn có thể học thử Topic 1 & 2 ngay!", "gold");
+      showToast("Hãy đăng ký tài khoản & nhập đúng mã lớp để Giảng viên duyệt mở khóa toàn bộ kho từ. Bạn có thể học thử Topic 1 & 2 ngay!", "gold");
     } else {
       showToast("Tài khoản của bạn đang chờ Giảng viên duyệt đúng lớp. Hiện bạn có thể học thử Topic 1 & Topic 2!", "gold");
     }
@@ -114,11 +250,25 @@ function openTopic(topic, scrollTop = true) {
   }
 
   activeTopic = topic;
-  activeTopicWords = topic === "ALL"
-    ? [...allVocab]
-    : allVocab.filter(v => v.topic === topic);
+  activePartFilter = "ALL";
 
-  if (activeTopicWords.length === 0) activeTopicWords = [...allVocab];
+  if (topic === "ALL") {
+    activeTopicBaseWords = activeFolder
+      ? allVocab.filter(v => (v.folder || "") === activeFolder)
+      : [...allVocab];
+  } else {
+    let matched = activeFolder
+      ? allVocab.filter(v => (v.folder || "") === activeFolder && v.topic === topic)
+      : allVocab.filter(v => v.topic === topic);
+    if (matched.length === 0) {
+      matched = allVocab.filter(v => v.topic === topic);
+      if (matched.length > 0 && matched[0].folder) activeFolder = matched[0].folder;
+    }
+    activeTopicBaseWords = matched;
+  }
+
+  if (activeTopicBaseWords.length === 0) activeTopicBaseWords = [...allVocab];
+  activeTopicWords = [...activeTopicBaseWords];
   allVocabExpanded = false;
 
   document.getElementById("home-view").classList.add("hidden");
@@ -126,13 +276,14 @@ function openTopic(topic, scrollTop = true) {
   document.getElementById("account-view").classList.add("hidden");
   document.getElementById("study-view").classList.remove("hidden");
 
-  const displayTitle = topic === "ALL" ? "Ôn tập tổng hợp (Tất cả chủ đề)" : topic;
+  const displayTitle = topic === "ALL" ? `Ôn tập tổng hợp (${activeFolder || "Tất cả"})` : topic;
   document.getElementById("study-topic-title").textContent = displayTitle;
   document.getElementById("study-topic-count-pill").textContent = `${activeTopicWords.length} từ vựng`;
 
   const searchInput = document.getElementById("vocab-search");
   if (searchInput) searchInput.value = "";
 
+  renderStudyPartFilterBar();
   switchStudyTab("table");
   if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -161,7 +312,7 @@ function switchStudyTab(tab) {
 }
 
 /* =========================================================================
-   TAB 1: DANH SÁCH TỪ VỰNG (ACCORDION CHI TIẾT & BẪY TOEIC)
+   TAB 1: DANH SÁCH TỪ VỰNG (ACCORDION CHI TIẾT, PART BADGE & BẪY TOEIC)
    ========================================================================= */
 function renderVocabTable() {
   const q = (document.getElementById("vocab-search")?.value || "").trim().toLowerCase();
@@ -170,7 +321,8 @@ function renderVocabTable() {
     (v.meaning || "").toLowerCase().includes(q) ||
     (v.synonyms || "").toLowerCase().includes(q) ||
     (v.notes || "").toLowerCase().includes(q) ||
-    (v.example || "").toLowerCase().includes(q)
+    (v.example || "").toLowerCase().includes(q) ||
+    (v.part || "").toLowerCase().includes(q)
   );
 
   document.getElementById("vocab-table-count").textContent = `Hiển thị ${filtered.length} / ${activeTopicWords.length} từ`;
@@ -181,7 +333,7 @@ function renderVocabTable() {
   }
 
   if (!filtered.length) {
-    container.innerHTML = `<div class="rounded-2xl border border-gold-400/20 bg-navy-950/70 p-10 text-center text-sm text-slate-400">Không tìm thấy từ vựng phù hợp trong chủ đề này.</div>`;
+    container.innerHTML = `<div class="rounded-2xl border border-gold-400/20 bg-navy-950/70 p-10 text-center text-sm text-slate-400">Không tìm thấy từ vựng phù hợp trong mục này.</div>`;
     return;
   }
 
@@ -207,6 +359,7 @@ function renderVocabTable() {
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-display text-base sm:text-lg font-extrabold text-cream-50">${escapeHtml(v.word)}</span>
                 <span class="rounded-md border border-gold-400/30 bg-gold-400/12 px-2 py-0.5 text-[11px] font-bold lowercase text-gold-200">${escapeHtml(v.part_of_speech || "word")}</span>
+                ${v.part ? `<span class="rounded-md border border-sky-400/35 bg-sky-500/15 px-2 py-0.5 text-[10px] font-extrabold text-sky-200">${escapeHtml(v.part)}</span>` : ""}
                 ${v.phonetic ? `<span class="text-xs text-gold-200/75">${escapeHtml(v.phonetic)}</span>` : ""}
                 <button
                   type="button"
@@ -291,7 +444,7 @@ function loadTypingQuestion() {
 
   document.getElementById("typing-current-idx").textContent = typingIdx + 1;
   document.getElementById("typing-progress-fill").style.width = `${(typingIdx / typingDeck.length) * 100}%`;
-  document.getElementById("typing-pos-badge").textContent = item.part_of_speech || "word";
+  document.getElementById("typing-pos-badge").textContent = item.part ? `${item.part_of_speech || "word"} • ${item.part}` : (item.part_of_speech || "word");
   document.getElementById("typing-meaning-text").textContent = item.meaning;
 
   const input = document.getElementById("typing-input");
@@ -393,7 +546,8 @@ async function finishTypingSession() {
   document.getElementById("typing-sum-score").textContent = `${typingCorrect}/${total}`;
   document.getElementById("typing-sum-xp").textContent = `+${earnedXP} XP`;
 
-  const topicLabel = activeTopic === "ALL" ? "Tất cả chủ đề" : activeTopic;
+  const baseLabel = activeTopic === "ALL" ? (activeFolder || "Tất cả chủ đề") : activeTopic;
+  const topicLabel = activePartFilter !== "ALL" ? `${baseLabel} (${activePartFilter})` : baseLabel;
   await awardXPAndLog(earnedXP, "typing", topicLabel, typingCorrect, total);
 
   document.getElementById("typing-finish-note").textContent = currentUser
@@ -419,7 +573,7 @@ function renderFlashcard() {
   fcFlipped = false;
   document.getElementById("flashcard-inner").classList.remove("is-flipped");
   document.getElementById("fc-counter").textContent = `${fcIdx + 1} / ${fcDeck.length}`;
-  document.getElementById("fc-topic").textContent = card.topic || "TOEIC";
+  document.getElementById("fc-topic").textContent = card.part ? `${card.topic} • ${card.part}` : (card.topic || "TOEIC");
   document.getElementById("fc-pos").textContent = card.part_of_speech || "word";
   document.getElementById("fc-word").textContent = card.word;
   document.getElementById("fc-phonetic").textContent = card.phonetic || "";
@@ -491,7 +645,8 @@ async function markCurrentCardMastered() {
   const card = fcDeck[fcIdx];
   const fcXp = getXpPerCorrect("flashcard");
   masteredIds.add(card.id);
-  await awardXPAndLog(fcXp, "flashcard", card.topic || activeTopic, 1, 1);
+  const label = card.part ? `${card.topic} (${card.part})` : (card.topic || activeTopic);
+  await awardXPAndLog(fcXp, "flashcard", label, 1, 1);
   showToast(currentUser ? `Đã thuộc "${card.word}"! +${fcXp} XP đã lưu.` : `Đã thuộc "${card.word}"! (+${fcXp} XP tạm thời)`, "gold");
   nextCard();
 }
@@ -559,13 +714,13 @@ function renderQuizQuestion() {
         <h3 class="font-display text-3xl sm:text-4xl font-black text-cream-50">${escapeHtml(q.word)}</h3>
         <button onclick="speakCurrentQuizWord()" class="flex h-10 w-10 items-center justify-center rounded-xl border border-gold-400/35 bg-navy-900 text-gold-200 hover:bg-gold-400/20">🔊</button>
       </div>
-      <p class="mt-1 text-sm text-gold-200/80">${escapeHtml(q.phonetic || "")} ${q.part_of_speech ? "• (" + escapeHtml(q.part_of_speech) + ")" : ""}</p>
+      <p class="mt-1 text-sm text-gold-200/80">${escapeHtml(q.phonetic || "")} ${q.part_of_speech ? "• (" + escapeHtml(q.part_of_speech) + ")" : ""} ${q.part ? "• " + escapeHtml(q.part) : ""}</p>
     `;
   } else if (quizMode === "vi-en") {
     labelEl.textContent = `Chọn từ tiếng Anh đúng với nghĩa sau (+${getXpPerCorrect("quiz_vi-en")} XP/câu)`;
     qBox.innerHTML = `
       <h3 class="font-serif text-xl sm:text-2xl font-bold text-cream-50 max-w-xl">“${escapeHtml(q.meaning)}”</h3>
-      <p class="mt-1.5 text-xs text-slate-400">Loại từ: ${escapeHtml(q.part_of_speech || "word")}</p>
+      <p class="mt-1.5 text-xs text-slate-400">Loại từ: ${escapeHtml(q.part_of_speech || "word")} ${q.part ? "• " + escapeHtml(q.part) : ""}</p>
     `;
   } else {
     labelEl.textContent = `Nghe phát âm và chọn từ tiếng Anh chính xác (+${getXpPerCorrect("quiz_listen")} XP/câu)`;
@@ -672,7 +827,8 @@ async function finishQuiz() {
   document.getElementById("sum-score").textContent = `${quizCorrect}/${total}`;
   document.getElementById("sum-xp").textContent = `+${earnedXP} XP`;
 
-  const topicLabel = activeTopic === "ALL" ? "Tất cả chủ đề" : activeTopic;
+  const baseLabel = activeTopic === "ALL" ? (activeFolder || "Tất cả chủ đề") : activeTopic;
+  const topicLabel = activePartFilter !== "ALL" ? `${baseLabel} (${activePartFilter})` : baseLabel;
   await awardXPAndLog(earnedXP, `quiz_${quizMode}`, topicLabel, quizCorrect, total);
 
   document.getElementById("quiz-summary-note").textContent = currentUser

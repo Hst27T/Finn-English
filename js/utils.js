@@ -81,10 +81,11 @@ function hasFullAccess() {
   return Boolean(currentUser && studentProfile.is_approved === true);
 }
 
-function getOrderedTopics() {
+function getOrderedTopics(folderFilter = null) {
   const topics = [];
   const seen = new Set();
   allVocab.forEach(v => {
+    if (folderFilter && (v.folder || "") !== folderFilter) return;
     const t = (v.topic || "").trim();
     if (t && !seen.has(t)) {
       seen.add(t);
@@ -94,12 +95,27 @@ function getOrderedTopics() {
   return topics;
 }
 
+function getOrderedParts(wordsArr) {
+  const parts = [];
+  const seen = new Set();
+  (wordsArr || []).forEach(v => {
+    const p = (v.part || "").trim();
+    if (p && !seen.has(p)) {
+      seen.add(p);
+      parts.push(p);
+    }
+  });
+  return parts.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
 function isFreeTrialTopic(topicName) {
   if (!topicName || topicName === "ALL") return false;
-  const topics = getOrderedTopics();
+  if (/^topic\s*[12]\b/i.test(topicName.trim())) return true;
+  const firstFolder = allFolders[0]?.name || "";
+  if (firstFolder && activeFolder && activeFolder !== firstFolder) return false;
+  const topics = getOrderedTopics(firstFolder || null);
   const idx = topics.indexOf(topicName);
-  if (idx === 0 || idx === 1) return true;
-  return /^topic\s*[12]\b/i.test(topicName.trim());
+  return idx === 0 || idx === 1;
 }
 
 function getXpPerCorrect(activityType) {
@@ -252,34 +268,15 @@ function parseDelimitedText(rawText, delimiter = ",") {
     const next = clean[i + 1];
 
     if (inQuotes) {
-      if (ch === '"' && next === '"') {
-        field += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        field += ch;
-      }
+      if (ch === '"' && next === '"') { field += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { field += ch; }
     } else {
-      if (ch === '"' && field.length === 0) {
-        inQuotes = true;
-      } else if (ch === delimiter) {
-        row.push(field);
-        field = "";
-      } else if (ch === "\r" && next === "\n") {
-        row.push(field);
-        rows.push(row);
-        row = [];
-        field = "";
-        i++;
-      } else if (ch === "\n" || ch === "\r") {
-        row.push(field);
-        rows.push(row);
-        row = [];
-        field = "";
-      } else {
-        field += ch;
-      }
+      if (ch === '"' && field.length === 0) { inQuotes = true; }
+      else if (ch === delimiter) { row.push(field); field = ""; }
+      else if (ch === "\r" && next === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; }
+      else if (ch === "\n" || ch === "\r") { row.push(field); rows.push(row); row = []; field = ""; }
+      else { field += ch; }
     }
   }
   if (field.length > 0 || row.length > 0) {
@@ -289,7 +286,7 @@ function parseDelimitedText(rawText, delimiter = ",") {
   return rows.filter(r => r.some(cell => cell.trim() !== ""));
 }
 
-function rowsToVocabObjects(rows) {
+function rowsToVocabObjects(rows, folderName = "27 Chủ đề nền tảng") {
   if (rows.length < 2) return [];
   const headers = rows[0].map(h => h.trim().toLowerCase());
   const idxOf = (names) => {
@@ -309,6 +306,7 @@ function rowsToVocabObjects(rows) {
   const iLvl = idxOf(["level", "trình độ", "trinh do"]);
   const iSyn = idxOf(["synonyms", "synonym", "họ từ", "tu dong nghia"]);
   const iNotes = idxOf(["notes", "ghi chú", "ghi chu"]);
+  const iPart = idxOf(["part", "phần", "phan"]);
 
   const result = [];
   for (let r = 1; r < rows.length; r++) {
@@ -319,33 +317,17 @@ function rowsToVocabObjects(rows) {
 
     const rawTopic = (iTopic >= 0 ? cols[iTopic] : cols[0] || "TOEIC Vocabulary").trim();
     const cleanTopic = rawTopic.replace(/\s+/g, " ") || "TOEIC Vocabulary";
-
-    if (cleanTopic.toLowerCase() === "topic" && (word.toLowerCase() === "word" || meaning.toLowerCase() === "meaning")) {
-      continue;
-    }
+    if (cleanTopic.toLowerCase() === "topic" && (word.toLowerCase() === "word" || meaning.toLowerCase() === "meaning")) continue;
 
     let example = (iEx >= 0 ? cols[iEx] : "").trim();
-    let level = (iLvl >= 0 ? cols[iLvl] : "").trim();
+    let level = (iLvl >= 0 ? cols[iLvl] : "").trim() || "500+";
     let synonyms = (iSyn >= 0 ? cols[iSyn] : "").trim();
     let notes = (iNotes >= 0 ? cols[iNotes] : "").trim();
-
-    const isValidLevel = level && level.length <= 15 && !/ex:|toeic|•/i.test(level);
-    if (!isValidLevel && level) {
-      if (!notes) {
-        notes = level;
-      } else {
-        notes = `${level}<br>${notes}`;
-      }
-      if (!synonyms && example) {
-        synonyms = example;
-        example = "";
-      }
-      level = "600+";
-    }
-    if (!level) level = "500+";
+    let part = (iPart >= 0 ? cols[iPart] : "").trim();
 
     result.push({
       id: `sheet-${r}`,
+      folder: folderName,
       topic: cleanTopic,
       word,
       phonetic: (iPhon >= 0 ? cols[iPhon] : "").trim(),
@@ -354,7 +336,8 @@ function rowsToVocabObjects(rows) {
       example,
       level,
       synonyms,
-      notes
+      notes,
+      part
     });
   }
   return result;

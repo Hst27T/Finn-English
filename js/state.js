@@ -5,8 +5,12 @@ let mainSection = "vocab"; // "vocab" | "practice" | "account"
 let accountActiveTab = "overview"; // "overview" | "history" | "profile"
 
 let allVocab = [];
-let activeTopic = null; // null = Home View, "ALL" or topic string = Study View
-let activeTopicWords = [];
+let allFolders = [];       // Danh sách các Trang tính (VD: 27 Chủ đề nền tảng, ETS 2022, ETS 2023...)
+let activeFolder = "";     // Thư mục đang chọn ngoài trang chủ
+let activeTopic = null;    // null = Home View, "ALL" or topic string = Study View
+let activeTopicBaseWords = []; // Toàn bộ từ của chủ đề/đề test đang mở
+let activeTopicWords = [];     // Từ của chủ đề sau khi lọc theo Part
+let activePartFilter = "ALL";  // "ALL" | "Part 5" | "Part 6" | "Part 7"...
 let currentStudyTab = "table";
 let slowSpeech = false;
 let allVocabExpanded = false;
