@@ -862,8 +862,8 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: TEACHER RESOURCE ADMIN ==================== -->
-  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#040914]/85 p-4 backdrop-blur-sm">
+<!-- ==================== MODAL 3: TEACHER RESOURCE ADMIN ==================== -->
+  <div id="admin-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-[#040914]/85 p-4 backdrop-blur-sm">
     <div class="royal-card flex max-h-[90vh] w-full max-w-2xl flex-col rounded-3xl p-6 sm:p-7">
       <div class="flex items-start justify-between gap-3 border-b border-gold-400/20 pb-4 shrink-0">
         <div>
@@ -927,7 +927,7 @@
 
   <!-- ==================== MODAL 4: TEACHER DASHBOARD (CÓ LỌC ĐỢT 2 TUẦN & CHỐT THƯỞNG) ==================== -->
   <div id="teacher-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#040914]/88 p-3 sm:p-5 backdrop-blur-sm">
-    <div class="royal-card flex max-h-[92vh] w-full max-w-6xl flex-col rounded-3xl p-5 sm:p-7">
+    <div class="royal-card flex max-h-[92vh] w-full max-w-6xl flex-col overflow-y-auto lg:overflow-hidden rounded-3xl p-4 sm:p-7">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gold-400/25 pb-4 shrink-0">
         <div>
           <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-gold-200">FINN TOEIC • BẢNG ĐIỀU KHIỂN GIẢNG VIÊN</span>
@@ -992,7 +992,7 @@
         <button onclick="clearTeacherStudentFilter()" class="rounded-lg bg-navy-900 px-2.5 py-1 text-[11px] font-bold text-cream-50 hover:bg-navy-800">✕ Xem tất cả</button>
       </div>
 
-      <div class="mt-4 flex-1 overflow-auto rounded-2xl border border-gold-400/20 bg-navy-950/75">
+      <div class="mt-4 flex-1 min-h-[340px] lg:min-h-0 overflow-auto rounded-2xl border border-gold-400/20 bg-navy-950/75" style="-webkit-overflow-scrolling: touch;">
         <div id="td-pane-students" class="min-w-[960px]">
           <table class="w-full text-left text-xs sm:text-sm">
             <thead class="sticky top-0 z-10 border-b border-gold-400/25 bg-navy-900 text-[11px] font-extrabold uppercase tracking-wider text-gold-200">
