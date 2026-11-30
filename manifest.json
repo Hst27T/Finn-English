@@ -1,0 +1,21 @@
+{
+  "short_name": "FINN TOEIC",
+  "name": "FINN TOEIC — Linear Thinking English",
+  "icons": [
+    {
+      "src": "logo.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "logo.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/index.html",
+  "background_color": "#0A1526",
+  "theme_color": "#11223D",
+  "display": "standalone",
+  "orientation": "portrait"
+}
