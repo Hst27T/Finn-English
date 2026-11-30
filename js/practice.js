@@ -10,7 +10,7 @@ let practiceLoaded = false;
 let activePracticeLessonId = null; // 1..20 or "RANDOM"
 let activePracticeTab = "quiz";    // "theory" | "quiz"
 let practiceDiffFilter = "ALL";    // "ALL" | "easy" | "medium" | "hard"
-let practiceSessionSize = 15;      // 10 | 15 | 20 | 999
+let practiceSessionSize = 15;      // 10 | 15 | 20
 
 let pQuizList = [];
 let pQuizIdx = 0;
@@ -226,7 +226,6 @@ function pickSmartNonRepeatingQuestions(pool, count, lessonKey) {
     const remainingNeed = target - firstPart.length;
     const pickedIds = new Set(firstPart.map(q => q.id));
     const refill = shuffleArr(pool.filter(q => !pickedIds.has(q.id))).slice(0, remainingNeed);
-    // Reset lịch sử vòng cũ, chỉ lưu lượt mới này
     try {
       const map = JSON.parse(localStorage.getItem(PRACTICE_SEEN_KEY) || "{}");
       map[lessonKey] = [...firstPart, ...refill].map(q => q.id);
@@ -246,7 +245,6 @@ async function renderPracticeLessonsGrid() {
   const grid = document.getElementById("practice-lessons-grid");
   if (!view || !grid) return;
 
-  // Đóng workspace nếu đang mở
   const ws = document.getElementById("practice-workspace");
   if (ws) ws.classList.add("hidden");
   const headerSec = view.querySelector("section.royal-card");
@@ -258,7 +256,6 @@ async function renderPracticeLessonsGrid() {
     await loadPracticeQuestions(false);
   }
 
-  // Cập nhật nút hành động ở Header của mục Bài tập
   if (headerSec) {
     let actionBar = document.getElementById("practice-header-actions");
     if (!actionBar) {
@@ -413,7 +410,6 @@ function renderPracticeWorkspace() {
   const hardCnt = basePool.filter(q => q.difficulty === "hard").length;
 
   ws.innerHTML = `
-    <!-- Top Back Bar -->
     <div class="royal-card flex flex-col gap-3 rounded-2xl p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex flex-wrap items-center gap-3">
         <button onclick="renderPracticeLessonsGrid()" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-900/90 px-4 py-2 text-xs sm:text-sm font-bold text-gold-200 transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">
@@ -436,14 +432,11 @@ function renderPracticeWorkspace() {
       </div>
     </div>
 
-    <!-- Pane: Theory -->
     <div id="pws-theory" class="${activePracticeTab === "theory" ? "" : "hidden"} space-y-4">
       ${hasTheory ? renderTheoryHtml(activePracticeLessonId, basePool.length) : ""}
     </div>
 
-    <!-- Pane: Quiz -->
     <div id="pws-quiz" class="${activePracticeTab === "quiz" ? "" : "hidden"} royal-card rounded-3xl p-5 sm:p-7 space-y-6">
-      <!-- Filter & Session Controls -->
       <div class="flex flex-col gap-3 border-b border-gold-400/20 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-wrap items-center gap-1.5">
           ${[
@@ -475,7 +468,6 @@ function renderPracticeWorkspace() {
         </div>
       </div>
 
-      <!-- Active Quiz Box -->
       <div id="pquiz-body"></div>
     </div>
   `;
@@ -532,6 +524,50 @@ function setPracticeSessionSize(sz) {
 }
 
 /* ==================== CHẠY PHIÊN TRẮC NGHIỆM THÔNG MINH ==================== */
+function shufflePracticeQuestionOptions(origQ) {
+  const LETTERS = ["A", "B", "C", "D"];
+  const oldOpts = Array.isArray(origQ.options) ? origQ.options : [];
+  const oldAnsIdx = LETTERS.indexOf(String(origQ.answer || "A").toUpperCase());
+  if (oldOpts.length !== 4 || oldAnsIdx === -1) return { ...origQ };
+
+  const perm = shuffleArr([0, 1, 2, 3]);
+  const newOpts = perm.map(oldI => oldOpts[oldI]);
+  const newAnsIdx = perm.indexOf(oldAnsIdx);
+
+  const oldToNew = {};
+  perm.forEach((oldI, newPos) => { oldToNew[oldI] = newPos; });
+
+  const remapLetters = (txt) => String(txt || "")
+    .replace(/\(([A-D])\)/g, (_, l) => `((__POPT_${LETTERS.indexOf(l)}__))`)
+    .replace(/\(\(__POPT_([0-3])__\)\)/g, (_, i) => `(${LETTERS[oldToNew[Number(i)]]})`);
+
+  let newExp = String(origQ.explanation || "");
+  const sec2Regex = /(<b>2\. Phân tích 4 đáp án:<\/b>\s*)([\s\S]*?)(<br>|$)/;
+  const match = newExp.match(sec2Regex);
+
+  if (match) {
+    const rawChunks = match[2].split(/\s*•\s*/);
+    if (rawChunks.length === 4) {
+      const cleanChunks = rawChunks.map(c => c.replace(/^\([A-D]\)\s*/, "").trim());
+      const reordered = perm.map((oldI, newPos) => `(${LETTERS[newPos]}) ${cleanChunks[oldI]}`).join(" • ");
+      const before = remapLetters(newExp.slice(0, match.index));
+      const after = remapLetters(newExp.slice(match.index + match[0].length));
+      newExp = before + match[1] + reordered + match[3] + after;
+    } else {
+      newExp = remapLetters(newExp);
+    }
+  } else {
+    newExp = remapLetters(newExp);
+  }
+
+  return {
+    ...origQ,
+    options: newOpts,
+    answer: LETTERS[newAnsIdx],
+    explanation: newExp
+  };
+}
+
 function startPracticeQuizSession() {
   const pool = getPoolForActivePracticeLesson();
   const body = document.getElementById("pquiz-body");
@@ -543,7 +579,7 @@ function startPracticeQuizSession() {
   }
 
   const lessonKey = `L${activePracticeLessonId}_${practiceDiffFilter}`;
-  pQuizList = pickSmartNonRepeatingQuestions(pool, practiceSessionSize, lessonKey);
+  pQuizList = pickSmartNonRepeatingQuestions(pool, practiceSessionSize, lessonKey).map(shufflePracticeQuestionOptions);
   pQuizIdx = 0;
   pQuizCorrect = 0;
   pQuizXpEarned = 0;
