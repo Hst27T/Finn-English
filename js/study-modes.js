@@ -66,11 +66,17 @@ function renderTopicCardsGrid() {
   }
 
   if (topics.length === 0) {
+    const emptyTitle = activeFolder
+      ? `Bộ "${escapeHtml(activeFolder)}" đang được cập nhật từ vựng!`
+      : "Đang đồng bộ kho từ vựng từ Google Sheets…";
+    const emptyHint = activeFolder
+      ? "Giảng viên sẽ sớm nạp các đề Test mới nhất vào mục này."
+      : "Dữ liệu sẽ tự động hiển thị ngay sau giây lát.";
     grid.innerHTML = `
       <div class="col-span-full rounded-2xl border border-gold-400/25 bg-navy-950/75 p-10 text-center space-y-2">
-        <div class="text-3xl">🚧</div>
-        <p class="font-display text-base font-extrabold text-gold-200">Bộ "${escapeHtml(activeFolder)}" đang được cập nhật từ vựng!</p>
-        <p class="text-xs text-slate-400">Giảng viên sẽ sớm nạp các đề Test mới nhất vào mục này.</p>
+        <div class="text-3xl">${activeFolder ? "🚧" : "⏳"}</div>
+        <p class="font-display text-base font-extrabold text-gold-200">${emptyTitle}</p>
+        <p class="text-xs text-slate-400">${emptyHint}</p>
       </div>
     `;
     return;
@@ -133,7 +139,7 @@ function renderTopicCardsGrid() {
 
         <div class="mt-5 flex items-center justify-between border-t border-gold-400/15 pt-3.5">
           <span class="text-xs font-bold text-slate-300">
-            📚 <strong class="text-cream-50">${words.length}</strong> từ vựng
+            ${finnIcon("book-open", "h-3.5 w-3.5 -mt-0.5 text-gold-200")} <strong class="text-cream-50 tabular-nums">${words.length}</strong> từ vựng${(() => { const m = words.filter(w => masteredIds.has(w.id)).length; return m > 0 ? ` <span class="ml-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300 tabular-nums">✓ ${m} đã thuộc</span>` : ""; })()}
           </span>
           ${actionText}
         </div>
@@ -251,6 +257,7 @@ function openTopic(topic, scrollTop = true) {
 
   activeTopic = topic;
   activePartFilter = "ALL";
+  saveLastStudyActivity({ type: "vocab", topic, folder: activeFolder || "", title: topic === "ALL" ? `Ôn tập tổng hợp (${activeFolder || "Tất cả"})` : topic });
 
   if (topic === "ALL") {
     activeTopicBaseWords = activeFolder
@@ -645,6 +652,7 @@ async function markCurrentCardMastered() {
   const card = fcDeck[fcIdx];
   const fcXp = getXpPerCorrect("flashcard");
   masteredIds.add(card.id);
+  savePersistedMasteredIds();
   const label = card.part ? `${card.topic} (${card.part})` : (card.topic || activeTopic);
   await awardXPAndLog(fcXp, "flashcard", label, 1, 1);
   showToast(currentUser ? `Đã thuộc "${card.word}"! +${fcXp} XP đã lưu.` : `Đã thuộc "${card.word}"! (+${fcXp} XP tạm thời)`, "gold");

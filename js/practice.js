@@ -154,28 +154,24 @@ function isFreeTrialPracticeLesson(lessonId) {
   return Number(lessonId) === 1 || Number(lessonId) === 2;
 }
 
-/* ==================== TẢI KHO CÂU HỎI TỪ GOOGLE SHEETS API ==================== */
-async function loadPracticeQuestions(forceRefresh = false) {
-  if (!forceRefresh && practiceLoaded && allPracticeQuestions.length > 0) return;
+/* ==================== TẢI KHO CÂU HỎI TỨC THÌ (0ms SEED + INDEXEDDB + ĐỒNG BỘ NGẦM SWR) ==================== */
+let _practiceInitPromise = null;
+let _practiceBgSyncInFlight = false;
 
-  if (!forceRefresh) {
-    try {
-      const cTime = Number(localStorage.getItem(PRACTICE_CACHE_TIME) || 0);
-      const cRaw = localStorage.getItem(PRACTICE_CACHE_KEY);
-      if (cRaw && Date.now() - cTime < CACHE_TTL_MS) {
-        const parsed = JSON.parse(cRaw);
-        if (Array.isArray(parsed)) {
-          allPracticeQuestions = parsed;
-          practiceLoaded = true;
-          return;
-        }
-      }
-    } catch (e) {}
-  }
+// Khởi tạo tức thì 0ms ngay khi nạp trang nếu có gói FINN_SEED_DATA đi kèm
+(function hydrateInitialPracticeSeedSync() {
+  try {
+    if (window.FINN_SEED_DATA && Array.isArray(window.FINN_SEED_DATA.questions) && window.FINN_SEED_DATA.questions.length > 0) {
+      allPracticeQuestions = window.FINN_SEED_DATA.questions;
+      practiceLoaded = true;
+    }
+  } catch (e) {}
+})();
 
+async function fetchLivePracticeFromRemote({ forceToast = false, isBackground = false } = {}) {
   if (typeof APPS_SCRIPT_API_URL !== "string" || !APPS_SCRIPT_API_URL.trim()) {
     practiceLoaded = true;
-    return;
+    return false;
   }
 
   try {
@@ -186,15 +182,92 @@ async function loadPracticeQuestions(forceRefresh = false) {
     if (json && json.ok && Array.isArray(json.questions)) {
       allPracticeQuestions = json.questions;
       practiceLoaded = true;
-      try {
-        localStorage.setItem(PRACTICE_CACHE_KEY, JSON.stringify(allPracticeQuestions));
-        localStorage.setItem(PRACTICE_CACHE_TIME, String(Date.now()));
-      } catch (e) {}
-      if (forceRefresh) showToast(`Đã đồng bộ ${allPracticeQuestions.length} câu hỏi bài tập từ Google Sheets!`, "success");
+      await finnCacheSet(FINN_IDB_PRACTICE_KEY, {
+        questions: allPracticeQuestions,
+        savedAt: Date.now()
+      });
+      if (forceToast) {
+        showToast(`Đã đồng bộ ${allPracticeQuestions.length} câu hỏi bài tập từ Google Sheets!`, "success");
+      }
+      if (isBackground && mainSection === "practice" && activePracticeLessonId === null) {
+        renderPracticeLessonsGrid();
+      }
+      return true;
     }
   } catch (err) {
     console.warn("Load practice questions error:", err);
+    if (forceToast) showToast("Không thể đồng bộ kho bài tập mới từ Google Sheets.", "error");
   }
+  return false;
+}
+
+function scheduleBackgroundPracticeSync() {
+  if (_practiceBgSyncInFlight) return;
+  _practiceBgSyncInFlight = true;
+  const run = async () => {
+    try {
+      await fetchLivePracticeFromRemote({ forceToast: false, isBackground: true });
+    } finally {
+      _practiceBgSyncInFlight = false;
+    }
+  };
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(() => run(), { timeout: 2000 });
+  } else {
+    setTimeout(run, 600);
+  }
+}
+
+async function loadPracticeQuestions(forceRefresh = false) {
+  if (forceRefresh) {
+    await migrateLegacyLocalStorageCaches();
+    await fetchLivePracticeFromRemote({ forceToast: true, isBackground: false });
+    practiceLoaded = true;
+    return;
+  }
+
+  if (practiceLoaded && allPracticeQuestions.length > 0) {
+    // Kiểm tra ngầm IndexedDB & đồng bộ mới nhất mà không chặn giao diện
+    (async () => {
+      await migrateLegacyLocalStorageCaches();
+      const cached = await finnCacheGet(FINN_IDB_PRACTICE_KEY);
+      const seedTime = Number(window.FINN_SEED_DATA?.syncedAt || 0);
+      if (cached && Array.isArray(cached.questions) && cached.questions.length > 0 && Number(cached.savedAt || 0) >= seedTime) {
+        allPracticeQuestions = cached.questions;
+        if (mainSection === "practice" && activePracticeLessonId === null) {
+          renderPracticeLessonsGrid();
+        }
+        if (Date.now() - Number(cached.savedAt || 0) >= CACHE_TTL_MS) {
+          scheduleBackgroundPracticeSync();
+        }
+      } else {
+        scheduleBackgroundPracticeSync();
+      }
+    })();
+    return;
+  }
+
+  if (_practiceInitPromise) return _practiceInitPromise;
+
+  _practiceInitPromise = (async () => {
+    await migrateLegacyLocalStorageCaches();
+    const cached = await finnCacheGet(FINN_IDB_PRACTICE_KEY);
+    if (cached && Array.isArray(cached.questions) && cached.questions.length > 0) {
+      allPracticeQuestions = cached.questions;
+      practiceLoaded = true;
+      if (Date.now() - Number(cached.savedAt || 0) >= CACHE_TTL_MS) {
+        scheduleBackgroundPracticeSync();
+      }
+      return;
+    }
+
+    await fetchLivePracticeFromRemote({ forceToast: false, isBackground: false });
+    practiceLoaded = true;
+  })().finally(() => {
+    _practiceInitPromise = null;
+  });
+
+  return _practiceInitPromise;
 }
 
 /* ==================== THUẬT TOÁN RANDOM KHÔNG LẶP LẠI ==================== */
@@ -245,6 +318,7 @@ async function renderPracticeLessonsGrid() {
   const grid = document.getElementById("practice-lessons-grid");
   if (!view || !grid) return;
 
+  activePracticeLessonId = null;
   const ws = document.getElementById("practice-workspace");
   if (ws) ws.classList.add("hidden");
   const headerSec = view.querySelector("section.royal-card");
@@ -252,7 +326,6 @@ async function renderPracticeLessonsGrid() {
   grid.classList.remove("hidden");
 
   if (!practiceLoaded) {
-    grid.innerHTML = `<div class="col-span-full rounded-2xl border border-gold-400/20 bg-navy-950/70 p-10 text-center text-sm text-gold-200">⏳ Đang tải kho Bài tập Thực hành từ Google Sheets...</div>`;
     await loadPracticeQuestions(false);
   }
 
@@ -328,6 +401,29 @@ async function refreshPracticeBank() {
 }
 
 /* ==================== MỞ KHÔNG GIAN HỌC & LÀM BÀI TẬP ==================== */
+function formatPracticeExplanation(str) {
+  const html = formatRichText(str);
+  const parts = html.split("<br>").map(x => x.trim()).filter(Boolean);
+  if (!parts.some(p => /^<b>\d\./.test(p))) return html;
+  return `<div class="mt-2 space-y-2.5">${parts.map(p => {
+    const m = p.match(/^<b>(\d\.[^<]*)<\/b>\s*([\s\S]*)$/);
+    if (!m) return `<p>${p}</p>`;
+    const title = m[1].trim();
+    const body = m[2].trim();
+    const isTip = /Mẹo/i.test(title);
+    let inner = `<p class="mt-1 leading-relaxed">${body}</p>`;
+    if (/Phân tích/i.test(title) && body.includes("•")) {
+      const items = body.split(/\s*•\s*/).filter(Boolean);
+      inner = `<ul class="mt-1.5 space-y-1.5">${items.map(it => {
+        const ok = /→\s*Đúng/.test(it);
+        const text = it.replace(/→\s*Đúng/, `<span class="font-extrabold text-emerald-300">→ Đúng</span>`);
+        return `<li class="rounded-lg border px-2.5 py-1.5 leading-relaxed ${ok ? "border-emerald-400/40 bg-emerald-500/10" : "border-gold-400/15 bg-navy-900/60"}">${text}</li>`;
+      }).join("")}</ul>`;
+    }
+    return `<div class="rounded-xl border ${isTip ? "border-gold-400/35 bg-gold-400/5" : "border-gold-400/15 bg-navy-900/40"} p-3"><div class="font-display text-[11px] font-extrabold uppercase tracking-wider text-gold-200">${title}</div>${inner}</div>`;
+  }).join("")}</div>`;
+}
+
 function openPracticeLesson(lessonId) {
   const fullAccess = hasFullAccess();
   if (lessonId === "RANDOM") {
@@ -359,6 +455,10 @@ function openPracticeLesson(lessonId) {
 
   activePracticeLessonId = lessonId;
   practiceDiffFilter = "ALL";
+  {
+    const lessonMeta = lessonId === "RANDOM" ? null : BOOK_CURRICULUM.find(b => b.id === Number(lessonId));
+    saveLastStudyActivity({ type: "practice", lessonId, title: lessonId === "RANDOM" ? "Bài tập Ngẫu nhiên Tổng hợp" : (lessonMeta ? `Bài ${lessonMeta.id}: ${lessonMeta.title.replace(/^BÀI\s*\d+:\s*/i, "")}` : `Bài ${lessonId}`) });
+  }
   activePracticeTab = (lessonId !== "RANDOM" && LESSON_THEORY[lessonId] && allPracticeQuestions.filter(q => Number(q.lesson_id) === Number(lessonId)).length === 0)
     ? "theory"
     : "quiz";
@@ -679,7 +779,7 @@ function handlePracticeChoice(btn) {
         </button>
       </div>
       ${q.translation ? `<p class="text-xs sm:text-sm text-cream-100"><strong class="text-gold-200">🇻🇳 Dịch nghĩa:</strong> ${escapeHtml(q.translation)}</p>` : ""}
-      ${q.explanation ? `<div class="rounded-xl border border-gold-400/20 bg-navy-950/85 p-3.5 text-xs sm:text-sm leading-relaxed text-slate-200"><strong class="text-gold-200">💡 Giải thích &amp; Mẹo TOEIC:</strong><br>${formatRichText(q.explanation)}</div>` : ""}
+      ${q.explanation ? `<div class="rounded-xl border border-gold-400/20 bg-navy-950/85 p-3.5 text-xs sm:text-sm leading-relaxed text-slate-200"><strong class="text-gold-200">💡 Giải thích &amp; Mẹo TOEIC:</strong><br>${formatPracticeExplanation(q.explanation)}</div>` : ""}
     </div>
   `;
 }

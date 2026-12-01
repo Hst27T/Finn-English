@@ -17,19 +17,29 @@ function switchMainSection(section) {
       : "main-nav-btn inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition text-slate-300 hover:bg-navy-800/80 hover:text-gold-200";
   });
 
-  if (section === "vocab") renderTopicCardsGrid();
+  if (section === "vocab") {
+    renderTopicCardsGrid();
+    if (typeof renderQuickResumeCta === "function") renderQuickResumeCta();
+  }
   if (section === "practice") renderPracticeLessonsGrid();
   if (section === "account") renderAccountView();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function hideSplashScreen() {
+function hideSplashScreen(immediate = false) {
   const splash = document.getElementById("finn-splash-screen");
   if (!splash) return;
+  try {
+    sessionStorage.setItem("finn_splash_seen", "1");
+  } catch (e) {}
+  if (immediate) {
+    splash.remove();
+    return;
+  }
   splash.classList.add("splash-hidden");
   setTimeout(() => {
     splash.remove();
-  }, 600);
+  }, 380);
 }
 
 document.addEventListener("keydown", (e) => {
@@ -65,8 +75,21 @@ document.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("DOMContentLoaded", async () => {
-  // Ẩn màn hình Logo chào mừng mượt mà sau ~1.2 giây
-  setTimeout(hideSplashScreen, 1200);
+  const skipSplash = (() => {
+    try {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return true;
+      return sessionStorage.getItem("finn_splash_seen") === "1";
+    } catch (e) {
+      return false;
+    }
+  })();
+
+  if (skipSplash) {
+    hideSplashScreen(true);
+  }
+  const bootStart = performance.now();
+  // Chốt an toàn: dù mạng chập chờn cũng tự mở giao diện sau tối đa 700ms
+  const splashFallbackTimer = skipSplash ? null : setTimeout(() => hideSplashScreen(false), 700);
 
   if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
 
@@ -85,12 +108,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  loadPersistedMasteredIds();
   setQuizMode("en-vi");
-  switchMainSection("vocab");
   renderAuthAndHero();
-  await loadVocabulary(false);
 
-  if (supabaseClient) {
+  // Khởi động kiểm tra phiên đăng nhập Supabase song song (không chặn hiển thị học liệu)
+  const authInitPromise = (async () => {
+    if (!supabaseClient) return;
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session?.user) {
@@ -105,10 +129,34 @@ window.addEventListener("DOMContentLoaded", async () => {
           currentUser = null;
           renderAuthAndHero();
           renderTopicCardsGrid();
+          if (mainSection === "practice" && activePracticeLessonId === null) {
+            renderPracticeLessonsGrid();
+          }
         }
       });
     } catch (err) {
       console.error("Auth check failed:", err);
     }
+  })();
+
+  // Nạp song song cả Kho Từ Vựng & Kho Bài Tập Thực Hành tức thì từ Cache/Seed nội bộ
+  await Promise.all([
+    loadVocabulary(false),
+    loadPracticeQuestions(false)
+  ]);
+
+  switchMainSection("vocab");
+
+  if (!skipSplash) {
+    if (splashFallbackTimer) clearTimeout(splashFallbackTimer);
+    const elapsed = performance.now() - bootStart;
+    const minBrandRevealMs = 220;
+    if (elapsed >= minBrandRevealMs) {
+      hideSplashScreen(false);
+    } else {
+      setTimeout(() => hideSplashScreen(false), minBrandRevealMs - elapsed);
+    }
   }
+
+  await authInitPromise;
 });
