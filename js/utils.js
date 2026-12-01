@@ -1,5 +1,6 @@
 /* =========================================================================
-   UTILITIES, BI-WEEKLY SEASON ENGINE & ACCESS CONTROL
+   UTILITIES, BI-WEEKLY SEASON ENGINE, ACCESS CONTROL
+   & BỘ PHÁT ÂM CHUẨN IPA ĐA TẦNG + ĐỘNG CƠ NGHE CHÉP CHÍNH TẢ TOEIC
    ========================================================================= */
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
@@ -218,33 +219,637 @@ function showToast(message, type = "info") {
   }, 3400);
 }
 
-function speakText(text, lang = "en-US") {
-  if (!text || !("speechSynthesis" in window)) return;
+/* =========================================================================
+   BỘ PHÁT ÂM CHUẨN IPA ĐA TẦNG & ĐỘNG CƠ NGHE CHÉP CHÍNH TẢ TOEIC (ETS 4 ACCENTS)
+   - Tầng 0: Link MP3 bài nghe chỉ định trực tiếp (dành cho Dictation Part 1-4)
+   - Tầng 1A: MP3 giọng người thật chuẩn từ điển Oxford (Google Global CDN ~50ms, iOS-safe)
+   - Tầng 1B: MP3 từ điển cho từ số nhiều, từ ghép gạch nối, từ mượn & cụm từ ngắn (1-3 từ)
+   - Tầng 2: Giọng đọc AI Neural 4 giọng chuẩn đề ETS (US / UK / AU / CA) + chống ngắt 15s
+   ========================================================================= */
+const FINN_AUDIO_URL_CACHE_KEY = "finn_toeic_audio_url_cache_v2";
+const audioCache = (() => {
   try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
-    utter.rate = slowSpeech ? 0.65 : 0.88;
-    const voices = window.speechSynthesis.getVoices();
-    if (voices.length > 0) {
-      const preferred = lang === "en-GB"
-        ? ["Google UK English Female", "Daniel", "Serena", "Microsoft Libby"]
-        : ["Microsoft Aria Online (Natural)", "Samantha", "Victoria", "Google US English"];
-      let selected = null;
-      for (const name of preferred) {
-        selected = voices.find(v => v.name.includes(name));
-        if (selected) break;
-      }
-      if (!selected) selected = voices.find(v => v.lang === lang);
-      if (!selected) selected = voices.find(v => v.lang.startsWith("en"));
-      if (selected) utter.voice = selected;
-    }
-    window.speechSynthesis.speak(utter);
+    const raw = localStorage.getItem(FINN_AUDIO_URL_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch (e) {
-    console.warn("Speech synthesis failed:", e);
+    return {};
+  }
+})();
+
+let _audioCacheSaveTimer = null;
+let _finnSharedAudio = null;
+let _finnAudioUnlocked = false;
+let _finnAudioReqId = 0;
+let _finnPendingResolve = null;
+let _finnCachedVoices = [];
+
+const TOEIC_VOICE_PREFERENCES = {
+  us: ["Ava", "Andrew", "Emma", "Brian", "Jenny", "Aria", "Guy", "Christopher", "Google US English", "Samantha", "Alex"],
+  uk: ["Sonia", "Ryan", "Libby", "Thomas", "Google UK English Female", "Google UK English Male", "Daniel", "Serena", "Martha"],
+  au: ["Natasha", "William", "Annette", "Karen", "Catherine", "Gordon"],
+  ca: ["Clara", "Liam", "Linda", "Shelley"]
+};
+
+function _persistAudioUrlCache() {
+  clearTimeout(_audioCacheSaveTimer);
+  _audioCacheSaveTimer = setTimeout(() => {
+    try {
+      const keys = Object.keys(audioCache);
+      if (keys.length > 2000) {
+        keys.slice(0, keys.length - 1600).forEach(k => { delete audioCache[k]; });
+      }
+      localStorage.setItem(FINN_AUDIO_URL_CACHE_KEY, JSON.stringify(audioCache));
+    } catch (e) {}
+  }, 450);
+}
+
+function _getSharedAudioElement() {
+  if (_finnSharedAudio) return _finnSharedAudio;
+  if (typeof Audio === "undefined") return null;
+  const el = new Audio();
+  el.preload = "auto";
+  _finnSharedAudio = el;
+  return el;
+}
+
+function _applyPitchPreservedRate(audioEl, rate) {
+  if (!audioEl) return;
+  const safeRate = Math.min(2.0, Math.max(0.5, Number(rate) || 1.0));
+  if ("preservesPitch" in audioEl) audioEl.preservesPitch = true;
+  if ("mozPreservesPitch" in audioEl) audioEl.mozPreservesPitch = true;
+  if ("webkitPreservesPitch" in audioEl) audioEl.webkitPreservesPitch = true;
+  audioEl.playbackRate = safeRate;
+  audioEl.defaultPlaybackRate = safeRate;
+}
+
+// Mở khóa HTMLAudioElement trên iOS Safari / Android ngay từ thao tác chạm hoặc phím đầu tiên
+(function _initAudioAndVoicesLifecycle() {
+  if (typeof window === "undefined") return;
+
+  const refreshVoices = () => {
+    try {
+      if ("speechSynthesis" in window) {
+        const list = window.speechSynthesis.getVoices();
+        if (Array.isArray(list) && list.length > 0) _finnCachedVoices = list;
+      }
+    } catch (e) {}
+  };
+  refreshVoices();
+  if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+  }
+
+  const unlockOnce = () => {
+    if (_finnAudioUnlocked) return;
+    _finnAudioUnlocked = true;
+    const el = _getSharedAudioElement();
+    if (el && !el.src) {
+      el.muted = true;
+      el.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      const p = el.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          el.pause();
+          el.muted = false;
+          el.removeAttribute("src");
+        }).catch(() => {
+          el.muted = false;
+        });
+      } else {
+        el.muted = false;
+      }
+    }
+    refreshVoices();
+  };
+
+  ["pointerdown", "touchstart", "keydown"].forEach(evt => {
+    window.addEventListener(evt, unlockOnce, { once: true, passive: true });
+  });
+})();
+
+function normalizeToeicAccent(accentOrLang = "us") {
+  const raw = String(accentOrLang || "us").trim().toLowerCase();
+  if (raw === "uk" || raw === "gb" || raw === "en-gb" || raw.includes("british")) {
+    return { code: "uk", lang: "en-GB", oxfordSuffix: "gb", dictType: 1 };
+  }
+  if (raw === "au" || raw === "aus" || raw === "en-au" || raw.includes("austral")) {
+    return { code: "au", lang: "en-AU", oxfordSuffix: null, dictType: null };
+  }
+  if (raw === "ca" || raw === "can" || raw === "en-ca" || raw.includes("canad")) {
+    return { code: "ca", lang: "en-CA", oxfordSuffix: null, dictType: null };
+  }
+  return { code: "us", lang: "en-US", oxfordSuffix: "us", dictType: 2 };
+}
+
+/**
+ * Làm sạch chuỗi từ vựng / cụm từ / câu TOEIC trước khi đưa vào TTS
+ * để tránh đọc nhầm ký hiệu ngữ pháp ("/", "...", "sb", "sth", "____")
+ */
+function normalizeTextForSpeech(rawText) {
+  if (!rawText) return "";
+  return String(rawText)
+    .trim()
+    .replace(/<[^>]+>/g, " ")
+    .replace(/_{2,}/g, ", ")
+    .replace(/\.\.\.|…/g, ", ")
+    .replace(/\s*\/\s*/g, ", or ")
+    .replace(/\bsb\b/gi, "somebody")
+    .replace(/\bsth\b/gi, "something")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function _analyzeVocabEntry(rawText) {
+  if (!rawText) return null;
+  const cleaned = String(rawText)
+    .trim()
+    .replace(/\s*\([a-z./\s]+\)\s*$/i, "")
+    .replace(/^[.,!?;:"'“”‘’()[\]]+|[.,!?;:"'“”‘’()[\]]+$/g, "")
+    .trim();
+
+  if (!cleaned || cleaned.length > 42) return null;
+  // Loại bỏ các mục có dấu ba chấm, dấu gạch chéo hoặc dấu câu giữa câu (để chuyển thẳng sang Tầng 2 Neural TTS)
+  if (/[/,;:.!?…]/.test(cleaned)) return null;
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || words.length > 3) return null;
+  if (!words.every(w => /^[\p{L}]+(?:[-'’][\p{L}]+)*$/u.test(w))) return null;
+
+  const lower = words.join(" ").toLowerCase().replace(/’/g, "'");
+  const ascii = lower.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const isPureSingleAsciiWord = words.length === 1 && /^[a-z]+$/.test(ascii);
+
+  return {
+    lower,
+    ascii,
+    wordCount: words.length,
+    isPureSingleAsciiWord
+  };
+}
+
+function stopToeicAudio() {
+  _finnAudioReqId++;
+  if (_finnPendingResolve) {
+    const done = _finnPendingResolve;
+    _finnPendingResolve = null;
+    try { done(false); } catch (e) {}
+  }
+  if (_finnSharedAudio) {
+    try {
+      _finnSharedAudio.onended = null;
+      _finnSharedAudio.onerror = null;
+      _finnSharedAudio.pause();
+    } catch (e) {}
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
   }
 }
 
+function _playMp3OnSharedAudio(url, rate, reqId, onEndCallback) {
+  return new Promise((resolve) => {
+    const audio = _getSharedAudioElement();
+    if (!audio || !url || reqId !== _finnAudioReqId) {
+      resolve({ started: false });
+      return;
+    }
+
+    let settledStart = false;
+    let loadTimer = null;
+
+    const cleanup = () => {
+      if (loadTimer) {
+        clearTimeout(loadTimer);
+        loadTimer = null;
+      }
+      if (audio.onended === handleEnded) audio.onended = null;
+      if (audio.onerror === handleError) audio.onerror = null;
+      if (_finnPendingResolve === finishPlayback) _finnPendingResolve = null;
+    };
+
+    const finishPlayback = (completed) => {
+      cleanup();
+      if (completed && typeof onEndCallback === "function" && reqId === _finnAudioReqId) {
+        try { onEndCallback(); } catch (e) {}
+      }
+      resolve({ started: true, completed });
+    };
+
+    const failBeforeStart = () => {
+      if (settledStart) return;
+      settledStart = true;
+      cleanup();
+      resolve({ started: false });
+    };
+
+    const handleEnded = () => {
+      settledStart = true;
+      finishPlayback(true);
+    };
+
+    const handleError = () => {
+      if (!settledStart) {
+        failBeforeStart();
+      } else {
+        finishPlayback(false);
+      }
+    };
+
+    audio.onended = handleEnded;
+    audio.onerror = handleError;
+    audio.muted = false;
+    audio.src = url;
+    _applyPitchPreservedRate(audio, rate);
+
+    loadTimer = setTimeout(() => {
+      if (!settledStart) failBeforeStart();
+    }, 3200);
+
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise.then(() => {
+          if (reqId !== _finnAudioReqId) {
+            cleanup();
+            audio.pause();
+            resolve({ started: false });
+            return;
+          }
+          settledStart = true;
+          if (loadTimer) {
+            clearTimeout(loadTimer);
+            loadTimer = null;
+          }
+          _applyPitchPreservedRate(audio, rate);
+          _finnPendingResolve = finishPlayback;
+        }).catch(() => {
+          failBeforeStart();
+        });
+      } else {
+        settledStart = true;
+        if (loadTimer) clearTimeout(loadTimer);
+        _finnPendingResolve = finishPlayback;
+      }
+    } catch (e) {
+      failBeforeStart();
+    }
+  });
+}
+
+function _selectBestNeuralVoice(accentInfo) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = _finnCachedVoices.length > 0
+    ? _finnCachedVoices
+    : (window.speechSynthesis.getVoices() || []);
+  if (!voices.length) return null;
+  if (!_finnCachedVoices.length) _finnCachedVoices = voices;
+
+  const enVoices = voices.filter(v => /^en[-_]/i.test(v.lang || "") || /^en$/i.test(v.lang || ""));
+  if (!enVoices.length) return null;
+
+  const prefNames = TOEIC_VOICE_PREFERENCES[accentInfo.code] || TOEIC_VOICE_PREFERENCES.us;
+  const targetLangLower = accentInfo.lang.toLowerCase();
+
+  let bestVoice = null;
+  let bestScore = -Infinity;
+
+  for (const v of enVoices) {
+    const name = v.name || "";
+    const lang = (v.lang || "").replace("_", "-").toLowerCase();
+    let score = 0;
+
+    if (lang === targetLangLower) score += 45;
+    else if (accentInfo.code === "ca" && lang === "en-us") score += 22;
+    else if (accentInfo.code === "au" && lang === "en-gb") score += 18;
+
+    if (/natural|neural/i.test(name)) score += 100;
+    else if (/^google\s/i.test(name)) score += 82;
+    else if (/premium|enhanced|siri/i.test(name)) score += 72;
+
+    const prefIdx = prefNames.findIndex(p => name.toLowerCase().includes(p.toLowerCase()));
+    if (prefIdx !== -1) {
+      score += Math.max(15, 48 - prefIdx * 3);
+    }
+
+    if (/espeak|festival|compact/i.test(name)) score -= 65;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = v;
+    }
+  }
+
+  return bestVoice;
+}
+
+function _splitIntoSpeechChunks(text) {
+  const clean = normalizeTextForSpeech(text);
+  if (!clean) return [];
+  if (clean.length <= 160) return [clean];
+
+  const rawParts = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean];
+  const chunks = [];
+  let buf = "";
+
+  for (const part of rawParts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if ((buf + " " + trimmed).trim().length <= 175) {
+      buf = (buf ? `${buf} ${trimmed}` : trimmed);
+    } else {
+      if (buf) chunks.push(buf);
+      buf = trimmed;
+    }
+  }
+  if (buf) chunks.push(buf);
+  return chunks.length ? chunks : [clean];
+}
+
+function _speakViaNeuralTts(text, accentInfo, rate, reqId, onEndCallback) {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || reqId !== _finnAudioReqId) {
+      resolve(false);
+      return;
+    }
+
+    const chunks = _splitIntoSpeechChunks(text);
+    if (!chunks.length) {
+      resolve(false);
+      return;
+    }
+
+    const selectedVoice = _selectBestNeuralVoice(accentInfo);
+    const safeRate = Math.min(1.8, Math.max(0.55, Number(rate) || 0.94));
+    let idx = 0;
+
+    const finishAll = (ok) => {
+      if (_finnPendingResolve === finishAll) _finnPendingResolve = null;
+      if (ok && typeof onEndCallback === "function" && reqId === _finnAudioReqId) {
+        try { onEndCallback(); } catch (e) {}
+      }
+      resolve(ok);
+    };
+
+    _finnPendingResolve = finishAll;
+
+    const speakNextChunk = () => {
+      if (reqId !== _finnAudioReqId) {
+        finishAll(false);
+        return;
+      }
+      if (idx >= chunks.length) {
+        finishAll(true);
+        return;
+      }
+
+      try {
+        const utter = new SpeechSynthesisUtterance(chunks[idx]);
+        if (selectedVoice) {
+          utter.voice = selectedVoice;
+          utter.lang = selectedVoice.lang || accentInfo.lang;
+        } else {
+          utter.lang = accentInfo.lang;
+        }
+        utter.rate = safeRate;
+        utter.pitch = 1.0;
+
+        utter.onend = () => {
+          idx++;
+          speakNextChunk();
+        };
+        utter.onerror = () => {
+          finishAll(false);
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        finishAll(false);
+      }
+    };
+
+    speakNextChunk();
+  });
+}
+
+/**
+ * Phát âm chuẩn IPA & TOEIC đa tầng (Dùng cho cả Từ vựng, Cụm từ, Câu ví dụ & Nghe chép chính tả)
+ * @param {string} text - Từ vựng, cụm từ hoặc câu tiếng Anh cần đọc
+ * @param {string|object} accentOrOptions - 'us' | 'uk' | 'au' | 'ca' | 'en-US' | 'en-GB' hoặc object { accent, rate, audioUrl, onEnd }
+ * @param {number|null} rateOverride - Tốc độ đọc (mặc định tự động theo nút Đọc chậm `slowSpeech`)
+ * @returns {Promise<boolean>}
+ */
+async function playToeicAudio(text, accentOrOptions = "us", rateOverride = null) {
+  const opts = (accentOrOptions && typeof accentOrOptions === "object")
+    ? accentOrOptions
+    : { accent: accentOrOptions, rate: rateOverride };
+
+  const rawText = String(text || "").trim();
+  const directAudioUrl = String(opts.audioUrl || (/^https?:\/\/.+\.(mp3|wav|ogg|m4a)(\?.*)?$/i.test(rawText) ? rawText : "")).trim();
+  if (!rawText && !directAudioUrl) return false;
+
+  stopToeicAudio();
+  const reqId = _finnAudioReqId;
+  const accentInfo = normalizeToeicAccent(opts.accent || "us");
+  const isSlow = typeof slowSpeech !== "undefined" && Boolean(slowSpeech);
+
+  // TẦNG 0: Phát trực tiếp file MP3 bài nghe (nếu truyền audioUrl cho chế độ Nghe chép chính tả Part 1-4)
+  if (directAudioUrl) {
+    const mp3Rate = opts.rate != null ? Number(opts.rate) : (isSlow ? 0.75 : 1.0);
+    const res = await _playMp3OnSharedAudio(directAudioUrl, mp3Rate, reqId, opts.onEnd);
+    if (res.started) return true;
+    if (!rawText || rawText === directAudioUrl) return false;
+  }
+
+  // TẦNG 1: Từ đơn & Cụm từ ngắn (1-3 từ) -> Ưu tiên MP3 giọng người thật chuẩn từ điển (Oxford -> Lexicon CDN)
+  const vocabEntry = opts.preferTtsOnly ? null : _analyzeVocabEntry(rawText);
+  if (vocabEntry && accentInfo.dictType) {
+    const mp3Rate = opts.rate != null ? Number(opts.rate) : (isSlow ? 0.72 : 1.0);
+    const cacheKey = `${vocabEntry.lower}_${accentInfo.code}`;
+    const cachedUrl = audioCache[cacheKey];
+
+    // 1.1: Nếu đã lưu sẵn URL MP3 xác thực trong cache -> phát tức thì 0ms
+    if (cachedUrl && cachedUrl !== "NONE") {
+      const cachedPlay = await _playMp3OnSharedAudio(cachedUrl, mp3Rate, reqId, opts.onEnd);
+      if (cachedPlay.started || reqId !== _finnAudioReqId) return cachedPlay.started;
+    }
+
+    // 1.2: Tầng 1A — Từ điển Oxford trên Google Global CDN (~50ms, giọng người thật Anh/Mỹ chuẩn IPA 100%)
+    if (!cachedUrl && vocabEntry.isPureSingleAsciiWord && accentInfo.oxfordSuffix) {
+      const oxfordUrl = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${encodeURIComponent(vocabEntry.ascii)}--_${accentInfo.oxfordSuffix}_1.mp3`;
+      const oxPlay = await _playMp3OnSharedAudio(oxfordUrl, mp3Rate, reqId, opts.onEnd);
+      if (oxPlay.started) {
+        audioCache[cacheKey] = oxfordUrl;
+        _persistAudioUrlCache();
+        return true;
+      }
+      if (reqId !== _finnAudioReqId) return false;
+    }
+
+    // 1.3: Tầng 1B — MP3 Từ điển dự phòng (bắt trọn 100% từ số nhiều 'regulations', từ ghép 'up-to-date', từ mượn 'entrée' & cụm 'comply with')
+    if (cachedUrl !== "NONE") {
+      const dictVoiceUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(vocabEntry.lower)}&type=${accentInfo.dictType}`;
+      const dictPlay = await _playMp3OnSharedAudio(dictVoiceUrl, mp3Rate, reqId, opts.onEnd);
+      if (dictPlay.started) {
+        audioCache[cacheKey] = dictVoiceUrl;
+        _persistAudioUrlCache();
+        return true;
+      }
+      if (reqId !== _finnAudioReqId) return false;
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        audioCache[cacheKey] = "NONE";
+        _persistAudioUrlCache();
+      }
+    }
+  }
+
+  // TẦNG 2: Đọc câu ví dụ dài, đoạn văn Nghe chép chính tả, giọng Úc/Canada hoặc dự phòng offline bằng Neural TTS
+  const ttsRate = opts.rate != null ? Number(opts.rate) : (isSlow ? 0.70 : 0.94);
+  return _speakViaNeuralTts(rawText, accentInfo, ttsRate, reqId, opts.onEnd);
+}
+
+/**
+ * Tải trước âm thanh của từ tiếp theo để khi học viên lật thẻ / sang câu là phát ngay 0ms
+ */
+function preloadToeicAudio(text, accent = "us") {
+  const vocabEntry = _analyzeVocabEntry(text);
+  const accentInfo = normalizeToeicAccent(accent);
+  if (!vocabEntry || !accentInfo.dictType) return;
+
+  const cacheKey = `${vocabEntry.lower}_${accentInfo.code}`;
+  const targetUrl = (audioCache[cacheKey] && audioCache[cacheKey] !== "NONE")
+    ? audioCache[cacheKey]
+    : (vocabEntry.isPureSingleAsciiWord && accentInfo.oxfordSuffix
+      ? `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${encodeURIComponent(vocabEntry.ascii)}--_${accentInfo.oxfordSuffix}_1.mp3`
+      : `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(vocabEntry.lower)}&type=${accentInfo.dictType}`);
+
+  try {
+    const probe = new Audio();
+    probe.preload = "metadata";
+    probe.src = targetUrl;
+  } catch (e) {}
+}
+
+/**
+ * Hàm tương thích ngược cho toàn bộ nút loa trên giao diện hiện tại (`speakText(word, 'en-US' | 'en-GB')`)
+ */
+function speakText(text, lang = "en-US") {
+  if (!text) return;
+  playToeicAudio(text, lang);
+}
+
+/* =========================================================================
+   BỘ CHẤM ĐIỂM NGHE CHÉP CHÍNH TẢ TOEIC (DICTATION WORD-DIFF ENGINE)
+   - Tự động hiểu dạng rút gọn tương đương (I'm = I am, don't = do not, won't = will not...)
+   - So khớp quy hoạch động (LCS) để thiếu 1 từ không làm sai dây chuyền các từ phía sau
+   ========================================================================= */
+function _normalizeDictationTokens(sentence) {
+  if (!sentence) return [];
+  const s = String(sentence)
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/\bcannot\b/g, "can not")
+    .replace(/\bwon't\b/g, "will not")
+    .replace(/\bcan't\b/g, "can not")
+    .replace(/\bshan't\b/g, "shall not")
+    .replace(/\blet's\b/g, "let us")
+    .replace(/\b(it|that|there|here|what|who|where)'s\b/g, "$1 is")
+    .replace(/n't\b/g, " not")
+    .replace(/'re\b/g, " are")
+    .replace(/'ve\b/g, " have")
+    .replace(/'ll\b/g, " will")
+    .replace(/'m\b/g, " am")
+    .replace(/[^a-z0-9'\s-]/g, " ")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return s ? s.split(" ") : [];
+}
+
+function gradeToeicDictation(userInput, targetSentence) {
+  const userTokens = _normalizeDictationTokens(userInput);
+  const targetTokens = _normalizeDictationTokens(targetSentence);
+
+  if (!targetTokens.length) {
+    return { accuracy: 100, isExact: true, correctCount: 0, totalCount: 0, diff: [] };
+  }
+
+  const m = targetTokens.length;
+  const n = userTokens.length;
+  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (targetTokens[i] === userTokens[j]) {
+        dp[i][j] = dp[i + 1][j + 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+  }
+
+  const diff = [];
+  let i = 0;
+  let j = 0;
+  let correctCount = 0;
+
+  while (i < m && j < n) {
+    if (targetTokens[i] === userTokens[j]) {
+      diff.push({ status: "correct", word: targetTokens[i] });
+      correctCount++;
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      diff.push({ status: "missing", word: targetTokens[i] });
+      i++;
+    } else {
+      diff.push({ status: "extra", word: userTokens[j] });
+      j++;
+    }
+  }
+  while (i < m) {
+    diff.push({ status: "missing", word: targetTokens[i++] });
+  }
+  while (j < n) {
+    diff.push({ status: "extra", word: userTokens[j++] });
+  }
+
+  const accuracy = Math.round((correctCount / m) * 100);
+  const isExact = correctCount === m && n === m;
+
+  return {
+    accuracy,
+    isExact,
+    correctCount,
+    totalCount: m,
+    diff
+  };
+}
+
+/**
+ * Tạo gợi ý che chữ cái cho chế độ Nghe chép chính tả (VD: "recruitment" -> "r__________")
+ */
+function buildDictationHint(targetSentence, revealFirstLetter = true) {
+  return String(targetSentence || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(token => {
+      const m = token.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9'-]+)([^a-zA-Z0-9]*)$/);
+      if (!m) return token;
+      const [, pre, core, post] = m;
+      const masked = [...core].map((ch, idx) => {
+        if (ch === "-" || ch === "'") return ch;
+        if (revealFirstLetter && idx === 0) return ch;
+        return "_";
+      }).join("");
+      return `${pre}${masked}${post}`;
+    })
+    .join("  ");
+}
+
+/* ==================== PARSE CSV / TSV GOOGLE SHEETS ==================== */
 function detectDelimiter(text, sourceUrl = "") {
   if (sourceUrl && sourceUrl.toLowerCase().includes("output=tsv")) return "\t";
   const clean = text.replace(/^\uFEFF/, "");
