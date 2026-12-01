@@ -17,6 +17,8 @@ function closeAuthModal() {
 
 function setAuthModalMode(mode) {
   authModalMode = mode;
+  const pwdInput = document.getElementById("auth-password");
+  if (pwdInput) pwdInput.autocomplete = mode === "signup" ? "new-password" : "current-password";
   const loginTab = document.getElementById("auth-tab-login");
   const signupTab = document.getElementById("auth-tab-signup");
   const nameGroup = document.getElementById("auth-fullname-group");
@@ -135,6 +137,7 @@ async function handleSignOut() {
   studyLogs = [];
   localTodayXP = 0;
   masteredIds.clear();
+  loadPersistedMasteredIds();
   if (mainSection === "account") switchMainSection("vocab");
   renderAuthAndHero();
   renderTopicCardsGrid();
@@ -143,6 +146,12 @@ async function handleSignOut() {
 
 async function loadUserProfileAndLogs() {
   if (!currentUser || !supabaseClient) return;
+  {
+    const guestMastered = new Set(masteredIds);
+    loadPersistedMasteredIds();
+    guestMastered.forEach(id => masteredIds.add(id));
+    savePersistedMasteredIds();
+  }
   try {
     const { data, error } = await supabaseClient
       .from("profiles")

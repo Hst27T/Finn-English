@@ -4,18 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FINN TOEIC — Your Path to 990 | FinnEnglish.com</title>
-<!-- Khai báo Favicon cho trình duyệt -->
+
+  <meta name="theme-color" content="#0A1526">
   <link rel="icon" type="image/png" href="logo.png">
-  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
 
   <!-- Hỗ trợ hiển thị ảnh khi lưu về màn hình điện thoại (iOS / Android) -->
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FINN TOEIC">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="apple-touch-icon" sizes="152x152" href="logo.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
-  <link rel="apple-touch-icon" sizes="167x167" href="logo.png">
 
   <!-- Thẻ hiển thị khi chia sẻ link qua Zalo, Facebook, iMessage -->
   <meta property="og:title" content="FINN TOEIC - Học thử & Luyện tập Ngữ pháp">
@@ -23,12 +21,15 @@
   <meta property="og:image" content="logo.png">
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.json">
+
+  <!-- Tải trước (Preload) gói Học liệu 0ms để học viên vào web có sẵn ngay tức thì -->
+  <link rel="preload" href="data/seed-bundle.js" as="script" />
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&subset=vietnamese&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -36,29 +37,14 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Montserrat', 'system-ui', 'sans-serif'],
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
           },
           colors: {
-            navy: {
-              950: '#07101E',
-              900: '#0A1526',
-              800: '#11223D',
-              700: '#182F54',
-              600: '#213E6B',
-            },
-            gold: {
-              200: '#F3D87F',
-              400: '#D4AF37',
-              500: '#C59B27',
-              600: '#9F7A1C',
-            },
-            cream: {
-              50: '#F8F5EC',
-              100: '#EFECE1',
-              200: '#E2DCC8',
-            }
+            navy: { 950: '#07101E', 900: '#0A1526', 800: '#11223D', 700: '#182F54', 600: '#213E6B' },
+            gold: { 200: '#F3D87F', 400: '#D4AF37', 500: '#C59B27', 600: '#9F7A1C' },
+            cream: { 50: '#F8F5EC', 100: '#EFECE1', 200: '#E2DCC8' }
           }
         }
       }
@@ -164,24 +150,26 @@
       <!-- Center: Main Feature Navigation (Desktop) -->
       <nav class="hidden md:flex items-center gap-1.5 rounded-xl border border-gold-400/20 bg-navy-950/75 p-1">
         <button onclick="switchMainSection('vocab')" data-mnav="vocab" class="main-nav-btn inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition">
-          <span>📚</span>
+          <span data-icon="book-open" data-icon-class="h-4 w-4"></span>
           <span>Từ vựng</span>
         </button>
         <button onclick="switchMainSection('practice')" data-mnav="practice" class="main-nav-btn inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition">
-          <span>✍️</span>
+          <span data-icon="pen" data-icon-class="h-4 w-4"></span>
           <span>Bài tập thực hành</span>
         </button>
       </nav>
 
       <!-- Right: Student Auth Button or Logged-in Profile Pill -->
       <div class="flex items-center gap-2.5">
-        <button id="auth-open-btn" onclick="openAuthModal('login')" class="gold-gradient-bg inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0A1526] shadow-lg shadow-gold-600/20 transition hover:brightness-105 active:scale-95">
-          <span>👤 Đăng nhập / Đăng ký</span>
+        <button id="auth-open-btn" onclick="openAuthModal('login')" class="gold-gradient-bg inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs sm:px-4 sm:text-sm font-extrabold text-[#0A1526] shadow-lg shadow-gold-600/20 transition hover:brightness-105 active:scale-95">
+          <span data-icon="user" data-icon-class="h-4 w-4"></span>
+          <span class="sm:hidden">Đăng nhập</span>
+          <span class="hidden sm:inline">Đăng nhập / Đăng ký</span>
         </button>
 
         <div id="student-nav-pill" class="hidden items-center gap-2">
           <button id="teacher-dashboard-btn" onclick="openTeacherModal()" class="hidden gold-gradient-bg items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold text-[#0A1526] shadow-md shadow-gold-600/20 transition hover:brightness-105 active:scale-95" title="Quản lý lớp học">
-            <span>📊</span>
+            <span data-icon="chart" data-icon-class="h-4 w-4"></span>
             <span class="hidden lg:inline">Quản lý lớp học</span>
           </button>
 
@@ -195,7 +183,7 @@
                 <span id="nav-class-badge" class="hidden rounded-md border border-gold-400/40 bg-gold-400/15 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-gold-200"></span>
               </div>
               <div class="text-[10px] font-semibold text-gold-200">
-                <span id="nav-student-xp">0</span> XP • 🔥 <span id="nav-student-streak">0</span>
+                <span id="nav-student-xp">0</span> XP • <span data-icon="flame" data-icon-class="h-3 w-3 -mt-0.5 text-amber-300"></span> <span id="nav-student-streak">0</span>
               </div>
             </div>
           </button>
@@ -211,11 +199,11 @@
     <!-- Mobile Feature Navigation Bar -->
     <div class="flex md:hidden items-center justify-center gap-2 border-t border-gold-400/15 bg-navy-950/90 px-4 py-2">
       <button onclick="switchMainSection('vocab')" data-mnav="vocab" class="main-nav-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition">
-        <span>📚</span>
+        <span data-icon="book-open" data-icon-class="h-4 w-4"></span>
         <span>Từ vựng</span>
       </button>
       <button onclick="switchMainSection('practice')" data-mnav="practice" class="main-nav-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition">
-        <span>✍️</span>
+        <span data-icon="pen" data-icon-class="h-4 w-4"></span>
         <span>Bài tập thực hành</span>
       </button>
     </div>
@@ -272,7 +260,7 @@
               <div class="rounded-xl border border-gold-400/20 bg-navy-900/75 px-3.5 py-3">
                 <p class="text-[11px] font-medium text-slate-400">Chuỗi ngày học</p>
                 <p class="mt-0.5 font-display text-lg font-black text-cream-50">
-                  🔥 <span id="hero-streak">0</span> <span class="text-xs font-semibold text-gold-200">ngày</span>
+                  <span data-icon="flame" data-icon-class="h-[18px] w-[18px] -mt-1 text-amber-300"></span> <span id="hero-streak">0</span> <span class="text-xs font-semibold text-gold-200">ngày</span>
                 </p>
               </div>
               <div class="rounded-xl border border-gold-400/20 bg-navy-900/75 px-3.5 py-3">
@@ -326,6 +314,25 @@
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Học tiếp bài gần nhất & Tra từ nhanh toàn kho -->
+      <section class="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Học tiếp và tra từ nhanh">
+        <button id="hero-resume-btn" type="button" onclick="handleQuickResumeClick()" class="group lg:col-span-5 flex items-center gap-4 rounded-2xl border border-gold-400/35 bg-gradient-to-br from-[#1B3560] via-[#142847] to-[#0D1C34] p-4 text-left shadow-[0_1px_2px_rgba(3,8,18,0.45),0_14px_30px_-16px_rgba(3,8,18,0.9)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-gold-400/70 active:scale-[0.99]">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl gold-gradient-bg text-[#0A1526] shadow-md" data-icon="play" data-icon-class="h-5 w-5 ml-0.5"></span>
+          <span class="min-w-0 flex-1">
+            <span id="hero-resume-label" class="block truncate font-display text-sm sm:text-base font-extrabold text-cream-50 group-hover:text-gold-200">Bắt đầu ngay</span>
+            <span id="hero-resume-sub" class="mt-0.5 block text-xs text-slate-400">Học thử miễn phí &amp; luyện phản xạ ngay</span>
+          </span>
+          <span class="shrink-0 text-gold-200 transition-transform duration-200 group-hover:translate-x-1" data-icon="arrow-right" data-icon-class="h-5 w-5"></span>
+        </button>
+
+        <div id="global-search-wrap" class="relative lg:col-span-7">
+          <label for="global-search-input" class="sr-only">Tra từ vựng nhanh trong toàn bộ kho</label>
+          <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gold-200/80" data-icon="search" data-icon-class="h-5 w-5"></span>
+          <input id="global-search-input" type="search" autocomplete="off" spellcheck="false" oninput="handleGlobalSearchInput()" onfocus="handleGlobalSearchInput()" placeholder="Tra nhanh từ vựng trong toàn bộ kho (tiếng Anh hoặc nghĩa tiếng Việt)…" class="h-full min-h-[3.75rem] w-full rounded-2xl border border-gold-400/30 bg-navy-950/80 pl-12 pr-4 text-sm text-cream-50 placeholder-slate-500 shadow-[inset_0_1px_0_rgba(243,216,127,0.06)] transition focus:border-gold-400 focus:outline-none" />
+          <div id="global-search-results" class="absolute inset-x-0 top-full z-30 mt-2 hidden max-h-[26rem] space-y-1 overflow-y-auto rounded-2xl border border-gold-400/35 bg-navy-900/98 p-2 shadow-[0_24px_48px_-16px_rgba(3,8,18,0.95)] backdrop-blur-md" role="listbox"></div>
         </div>
       </section>
 
@@ -397,9 +404,9 @@
         </div>
 
         <div class="mt-6 flex flex-wrap gap-2 border-t border-gold-400/15 pt-5">
-          <button onclick="switchAccountTab('overview')" data-atab="overview" class="acc-tab-btn rounded-xl px-4 py-2.5 text-xs font-extrabold transition">📊 Tiến độ &amp; Điểm yếu</button>
-          <button onclick="switchAccountTab('history')" data-atab="history" class="acc-tab-btn rounded-xl px-4 py-2.5 text-xs font-extrabold transition">📜 Lịch sử làm bài</button>
-          <button onclick="switchAccountTab('profile')" data-atab="profile" class="acc-tab-btn rounded-xl px-4 py-2.5 text-xs font-extrabold transition">👤 Thông tin &amp; Mã lớp</button>
+          <button onclick="switchAccountTab('overview')" data-atab="overview" class="acc-tab-btn rounded-xl px-4 py-2.5 text-xs font-extrabold transition"><span class="inline-flex items-center gap-1.5"><span data-icon="chart" data-icon-class="h-4 w-4"></span>Tiến độ &amp; Điểm yếu</span></button>
+          <button onclick="switchAccountTab('history')" data-atab="history" class="acc-tab-btn rounded-xl px-4 py-2.5 text-xs font-extrabold transition"><span class="inline-flex items-center gap-1.5"><span data-icon="history" data-icon-class="h-4 w-4"></span>Lịch sử làm bài</span></button>
+          <button onclick="switchAccountTab('profile')" data-atab="profile" class="acc-tab-btn rounded-xl px-4 py-2.5 text-xs font-extrabold transition"><span class="inline-flex items-center gap-1.5"><span data-icon="user" data-icon-class="h-4 w-4"></span>Thông tin &amp; Mã lớp</span></button>
         </div>
       </section>
 
@@ -462,11 +469,11 @@
           <div class="space-y-4">
             <div class="space-y-1.5">
               <label for="acc-input-fullname" class="block text-xs font-bold text-gold-200">Tên hiển thị</label>
-              <input id="acc-input-fullname" type="text" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 focus:border-gold-400 focus:outline-none" />
+              <input id="acc-input-fullname" type="text" name="name" autocomplete="name" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 focus:border-gold-400 focus:outline-none" />
             </div>
             <div class="space-y-1.5">
               <label for="acc-input-email" class="block text-xs font-bold text-gold-200">Email đăng nhập</label>
-              <input id="acc-input-email" type="email" disabled class="w-full rounded-xl border border-slate-700 bg-navy-950/60 px-4 py-3 text-sm text-slate-400 cursor-not-allowed" />
+              <input id="acc-input-email" type="email" autocomplete="email" disabled class="w-full rounded-xl border border-slate-700 bg-navy-950/60 px-4 py-3 text-sm text-slate-400 cursor-not-allowed" />
             </div>
             <div class="space-y-1.5">
               <label for="acc-input-classcode" class="block text-xs font-bold text-gold-200">Mã lớp học (VD: K16, T01, TOEIC-650)</label>
@@ -505,28 +512,28 @@
           </p>
           <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             <button onclick="switchStudyTab('table')" data-stab="table" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
-              <span class="text-xl shrink-0">📖</span>
+              <span class="shrink-0" data-icon="book-open" data-icon-class="h-6 w-6"></span>
               <div class="leading-tight">
                 <div class="text-xs sm:text-sm font-extrabold">Danh sách từ vựng</div>
                 <div class="mt-0.5 text-[10px] opacity-80">Xem nghĩa &amp; bẫy TOEIC</div>
               </div>
             </button>
             <button onclick="switchStudyTab('typing')" data-stab="typing" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
-              <span class="text-xl shrink-0">⌨️</span>
+              <span class="shrink-0" data-icon="keyboard" data-icon-class="h-6 w-6"></span>
               <div class="leading-tight">
                 <div class="text-xs sm:text-sm font-extrabold">Luyện gõ từ</div>
                 <div class="mt-0.5 text-[10px] opacity-80">+8 XP / từ chuẩn</div>
               </div>
             </button>
             <button onclick="switchStudyTab('flashcards')" data-stab="flashcards" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
-              <span class="text-xl shrink-0">🃏</span>
+              <span class="shrink-0" data-icon="layers" data-icon-class="h-6 w-6"></span>
               <div class="leading-tight">
                 <div class="text-xs sm:text-sm font-extrabold">Flashcards 3D</div>
                 <div class="mt-0.5 text-[10px] opacity-80">+2 XP • Lật thẻ &amp; Phát âm</div>
               </div>
             </button>
             <button onclick="switchStudyTab('quiz')" data-stab="quiz" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
-              <span class="text-xl shrink-0">⚡</span>
+              <span class="shrink-0" data-icon="zap" data-icon-class="h-6 w-6"></span>
               <div class="leading-tight">
                 <div class="text-xs sm:text-sm font-extrabold">Trắc nghiệm</div>
                 <div class="mt-0.5 text-[10px] opacity-80">+3 → +6 XP • 3 chế độ</div>
@@ -849,7 +856,7 @@
           <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-gold-200">FINN TOEIC ACADEMY</span>
           <h3 id="auth-modal-title" class="mt-0.5 font-display text-xl font-black text-cream-50">Đăng nhập học viên</h3>
         </div>
-        <button onclick="closeAuthModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-navy-800 hover:text-cream-50">✕</button>
+        <button onclick="closeAuthModal()" aria-label="Đóng cửa sổ đăng nhập" class="rounded-lg p-1.5 text-slate-400 hover:bg-navy-800 hover:text-cream-50">✕</button>
       </div>
 
       <div class="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-gold-400/20 bg-navy-950 p-1">
@@ -860,7 +867,7 @@
       <form onsubmit="handleAuthSubmit(event)" class="mt-5 space-y-4">
         <div id="auth-fullname-group" class="hidden space-y-1.5">
           <label for="auth-fullname" class="block text-xs font-bold text-gold-200">Họ và tên học viên</label>
-          <input id="auth-fullname" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
+          <input id="auth-fullname" type="text" name="name" autocomplete="name" placeholder="Ví dụ: Nguyễn Minh Anh" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
         </div>
         <div id="auth-classcode-group" class="hidden space-y-1.5">
           <label for="auth-classcode" class="block text-xs font-bold text-gold-200">Mã lớp học</label>
@@ -868,11 +875,11 @@
         </div>
         <div class="space-y-1.5">
           <label for="auth-email" class="block text-xs font-bold text-gold-200">Email học viên</label>
-          <input id="auth-email" type="email" required placeholder="hocvien@gmail.com" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
+          <input id="auth-email" type="email" name="email" autocomplete="email" inputmode="email" spellcheck="false" required placeholder="hocvien@gmail.com" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
         </div>
         <div class="space-y-1.5">
           <label for="auth-password" class="block text-xs font-bold text-gold-200">Mật khẩu (tối thiểu 6 ký tự)</label>
-          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
+          <input id="auth-password" type="password" name="password" autocomplete="current-password" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-gold-400/25 bg-navy-950 px-4 py-3 text-sm text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
         </div>
         <div id="auth-message-box" class="hidden rounded-xl border p-3 text-xs font-medium"></div>
         <button id="auth-submit-btn" type="submit" class="gold-gradient-bg w-full rounded-xl py-3.5 text-sm font-extrabold text-[#0A1526] shadow-lg transition hover:brightness-105 active:scale-95">Đăng nhập</button>
@@ -888,7 +895,7 @@
           <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-gold-200">KHU VỰC GIẢNG VIÊN FINN TOEIC</span>
           <h3 class="mt-0.5 font-display text-xl font-black text-cream-50">⚙️ Quản trị tài nguyên từ vựng</h3>
         </div>
-        <button onclick="closeAdminModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-navy-800 hover:text-cream-50">✕</button>
+        <button onclick="closeAdminModal()" aria-label="Đóng cửa sổ quản trị" class="rounded-lg p-1.5 text-slate-400 hover:bg-navy-800 hover:text-cream-50">✕</button>
       </div>
 
       <div class="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-gold-400/20 bg-navy-950 p-1 shrink-0">
@@ -1059,6 +1066,9 @@
   <script src="js/config.js"></script>
   <script src="js/state.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/storage-cache.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="data/seed-bundle.js"></script>
 
   <!-- 2. Các chức năng tách lẻ -->
   <script src="js/vocab-loader.js"></script>
@@ -1067,6 +1077,7 @@
   <script src="js/practice.js"></script>
   <script src="js/account.js"></script>
   <script src="js/teacher.js"></script>
+  <script src="js/learning-aids.js"></script>
 
   <!-- 3. Khởi động & Điều phối -->
   <script src="js/app.js"></script>

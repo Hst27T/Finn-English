@@ -48,13 +48,21 @@ async function saveAndFetchSheetUrl() {
   localStorage.setItem(CUSTOM_SHEET_KEY, url);
   localStorage.removeItem(CACHE_KEY_DATA);
   localStorage.removeItem(CACHE_KEY_TIME);
+  await finnCacheDelete(FINN_IDB_VOCAB_KEY);
   await loadVocabulary(true);
 }
 
 async function clearVocabCacheAndReload() {
   localStorage.removeItem(CACHE_KEY_DATA);
   localStorage.removeItem(CACHE_KEY_TIME);
-  await loadVocabulary(true);
+  await Promise.all([
+    finnCacheDelete(FINN_IDB_VOCAB_KEY),
+    finnCacheDelete(FINN_IDB_PRACTICE_KEY)
+  ]);
+  await Promise.all([
+    loadVocabulary(true),
+    loadPracticeQuestions(true)
+  ]);
 }
 
 async function resetCustomSheetUrl() {
@@ -62,6 +70,7 @@ async function resetCustomSheetUrl() {
   localStorage.removeItem(LEGACY_SHEET_KEY);
   localStorage.removeItem(CACHE_KEY_DATA);
   localStorage.removeItem(CACHE_KEY_TIME);
+  await finnCacheDelete(FINN_IDB_VOCAB_KEY);
   document.getElementById("sheet-url-input").value = DEFAULT_GOOGLE_SHEET_CSV_URL;
   await loadVocabulary(false);
   showToast("Đã xóa link test và quay về cấu hình mặc định.", "info");
