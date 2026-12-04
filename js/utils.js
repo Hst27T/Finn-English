@@ -221,10 +221,6 @@ function showToast(message, type = "info") {
 
 /* =========================================================================
    BỘ PHÁT ÂM CHUẨN IPA ĐA TẦNG & ĐỘNG CƠ NGHE CHÉP CHÍNH TẢ TOEIC (ETS 4 ACCENTS)
-   - Tầng 0: Link MP3 bài nghe chỉ định trực tiếp (dành cho Dictation Part 1-4)
-   - Tầng 1A: MP3 giọng người thật chuẩn từ điển Oxford (Google Global CDN ~50ms, iOS-safe)
-   - Tầng 1B: MP3 từ điển cho từ số nhiều, từ ghép gạch nối, từ mượn & cụm từ ngắn (1-3 từ)
-   - Tầng 2: Giọng đọc AI Neural 4 giọng chuẩn đề ETS (US / UK / AU / CA) + chống ngắt 15s
    ========================================================================= */
 const FINN_AUDIO_URL_CACHE_KEY = "finn_toeic_audio_url_cache_v2";
 const audioCache = (() => {
@@ -342,10 +338,6 @@ function normalizeToeicAccent(accentOrLang = "us") {
   return { code: "us", lang: "en-US", oxfordSuffix: "us", dictType: 2 };
 }
 
-/**
- * Làm sạch chuỗi từ vựng / cụm từ / câu TOEIC trước khi đưa vào TTS
- * để tránh đọc nhầm ký hiệu ngữ pháp ("/", "...", "sb", "sth", "____")
- */
 function normalizeTextForSpeech(rawText) {
   if (!rawText) return "";
   return String(rawText)
@@ -369,7 +361,6 @@ function _analyzeVocabEntry(rawText) {
     .trim();
 
   if (!cleaned || cleaned.length > 42) return null;
-  // Loại bỏ các mục có dấu ba chấm, dấu gạch chéo hoặc dấu câu giữa câu (để chuyển thẳng sang Tầng 2 Neural TTS)
   if (/[/,;:.!?…]/.test(cleaned)) return null;
 
   const words = cleaned.split(/\s+/).filter(Boolean);
@@ -632,13 +623,6 @@ function _speakViaNeuralTts(text, accentInfo, rate, reqId, onEndCallback) {
   });
 }
 
-/**
- * Phát âm chuẩn IPA & TOEIC đa tầng (Dùng cho cả Từ vựng, Cụm từ, Câu ví dụ & Nghe chép chính tả)
- * @param {string} text - Từ vựng, cụm từ hoặc câu tiếng Anh cần đọc
- * @param {string|object} accentOrOptions - 'us' | 'uk' | 'au' | 'ca' | 'en-US' | 'en-GB' hoặc object { accent, rate, audioUrl, onEnd }
- * @param {number|null} rateOverride - Tốc độ đọc (mặc định tự động theo nút Đọc chậm `slowSpeech`)
- * @returns {Promise<boolean>}
- */
 async function playToeicAudio(text, accentOrOptions = "us", rateOverride = null) {
   const opts = (accentOrOptions && typeof accentOrOptions === "object")
     ? accentOrOptions
@@ -653,7 +637,6 @@ async function playToeicAudio(text, accentOrOptions = "us", rateOverride = null)
   const accentInfo = normalizeToeicAccent(opts.accent || "us");
   const isSlow = typeof slowSpeech !== "undefined" && Boolean(slowSpeech);
 
-  // TẦNG 0: Phát trực tiếp file MP3 bài nghe (nếu truyền audioUrl cho chế độ Nghe chép chính tả Part 1-4)
   if (directAudioUrl) {
     const mp3Rate = opts.rate != null ? Number(opts.rate) : (isSlow ? 0.75 : 1.0);
     const res = await _playMp3OnSharedAudio(directAudioUrl, mp3Rate, reqId, opts.onEnd);
@@ -661,20 +644,17 @@ async function playToeicAudio(text, accentOrOptions = "us", rateOverride = null)
     if (!rawText || rawText === directAudioUrl) return false;
   }
 
-  // TẦNG 1: Từ đơn & Cụm từ ngắn (1-3 từ) -> Ưu tiên MP3 giọng người thật chuẩn từ điển (Oxford -> Lexicon CDN)
   const vocabEntry = opts.preferTtsOnly ? null : _analyzeVocabEntry(rawText);
   if (vocabEntry && accentInfo.dictType) {
     const mp3Rate = opts.rate != null ? Number(opts.rate) : (isSlow ? 0.72 : 1.0);
     const cacheKey = `${vocabEntry.lower}_${accentInfo.code}`;
     const cachedUrl = audioCache[cacheKey];
 
-    // 1.1: Nếu đã lưu sẵn URL MP3 xác thực trong cache -> phát tức thì 0ms
     if (cachedUrl && cachedUrl !== "NONE") {
       const cachedPlay = await _playMp3OnSharedAudio(cachedUrl, mp3Rate, reqId, opts.onEnd);
       if (cachedPlay.started || reqId !== _finnAudioReqId) return cachedPlay.started;
     }
 
-    // 1.2: Tầng 1A — Từ điển Oxford trên Google Global CDN (~50ms, giọng người thật Anh/Mỹ chuẩn IPA 100%)
     if (!cachedUrl && vocabEntry.isPureSingleAsciiWord && accentInfo.oxfordSuffix) {
       const oxfordUrl = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${encodeURIComponent(vocabEntry.ascii)}--_${accentInfo.oxfordSuffix}_1.mp3`;
       const oxPlay = await _playMp3OnSharedAudio(oxfordUrl, mp3Rate, reqId, opts.onEnd);
@@ -686,7 +666,6 @@ async function playToeicAudio(text, accentOrOptions = "us", rateOverride = null)
       if (reqId !== _finnAudioReqId) return false;
     }
 
-    // 1.3: Tầng 1B — MP3 Từ điển dự phòng (bắt trọn 100% từ số nhiều 'regulations', từ ghép 'up-to-date', từ mượn 'entrée' & cụm 'comply with')
     if (cachedUrl !== "NONE") {
       const dictVoiceUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(vocabEntry.lower)}&type=${accentInfo.dictType}`;
       const dictPlay = await _playMp3OnSharedAudio(dictVoiceUrl, mp3Rate, reqId, opts.onEnd);
@@ -703,14 +682,10 @@ async function playToeicAudio(text, accentOrOptions = "us", rateOverride = null)
     }
   }
 
-  // TẦNG 2: Đọc câu ví dụ dài, đoạn văn Nghe chép chính tả, giọng Úc/Canada hoặc dự phòng offline bằng Neural TTS
   const ttsRate = opts.rate != null ? Number(opts.rate) : (isSlow ? 0.70 : 0.94);
   return _speakViaNeuralTts(rawText, accentInfo, ttsRate, reqId, opts.onEnd);
 }
 
-/**
- * Tải trước âm thanh của từ tiếp theo để khi học viên lật thẻ / sang câu là phát ngay 0ms
- */
 function preloadToeicAudio(text, accent = "us") {
   const vocabEntry = _analyzeVocabEntry(text);
   const accentInfo = normalizeToeicAccent(accent);
@@ -730,9 +705,6 @@ function preloadToeicAudio(text, accent = "us") {
   } catch (e) {}
 }
 
-/**
- * Hàm tương thích ngược cho toàn bộ nút loa trên giao diện hiện tại (`speakText(word, 'en-US' | 'en-GB')`)
- */
 function speakText(text, lang = "en-US") {
   if (!text) return;
   playToeicAudio(text, lang);
@@ -740,8 +712,6 @@ function speakText(text, lang = "en-US") {
 
 /* =========================================================================
    BỘ CHẤM ĐIỂM NGHE CHÉP CHÍNH TẢ TOEIC (DICTATION WORD-DIFF ENGINE)
-   - Tự động hiểu dạng rút gọn tương đương (I'm = I am, don't = do not, won't = will not...)
-   - So khớp quy hoạch động (LCS) để thiếu 1 từ không làm sai dây chuyền các từ phía sau
    ========================================================================= */
 function _normalizeDictationTokens(sentence) {
   if (!sentence) return [];
@@ -827,9 +797,6 @@ function gradeToeicDictation(userInput, targetSentence) {
   };
 }
 
-/**
- * Tạo gợi ý che chữ cái cho chế độ Nghe chép chính tả (VD: "recruitment" -> "r__________")
- */
 function buildDictationHint(targetSentence, revealFirstLetter = true) {
   return String(targetSentence || "")
     .trim()
@@ -946,4 +913,30 @@ function rowsToVocabObjects(rows, folderName = "27 Chủ đề nền tảng") {
     });
   }
   return result;
+}
+
+/* ==================== PHÂN TRANG TỰ ĐỘNG VƯỢT GIỚI HẠN 1000 DÒNG SUPABASE ==================== */
+async function fetchAllTableRows(buildQueryFn, pageSize = 1000, maxPages = 50) {
+  const allData = [];
+  const seenIds = new Set();
+
+  for (let page = 0; page < maxPages; page++) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    const { data, error } = await buildQueryFn().range(from, to);
+    if (error) throw error;
+
+    const chunk = data || [];
+    for (const row of chunk) {
+      if (row && row.id !== undefined && row.id !== null) {
+        if (seenIds.has(row.id)) continue;
+        seenIds.add(row.id);
+      }
+      allData.push(row);
+    }
+
+    if (chunk.length < pageSize) break;
+  }
+
+  return allData;
 }

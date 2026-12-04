@@ -204,18 +204,33 @@ async function loadUserProfileAndLogs() {
 async function fetchStudyLogs(showFeedback = false) {
   if (!currentUser || !supabaseClient) return;
   try {
-    const { data, error } = await supabaseClient
-      .from("study_logs")
-      .select("id, activity_type, topic, score, total_questions, created_at")
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending: false })
-      .limit(500);
+    let data = [];
+    if (typeof fetchAllTableRows === "function") {
+      data = await fetchAllTableRows(() =>
+        supabaseClient
+          .from("study_logs")
+          .select("id, activity_type, topic, score, total_questions, created_at")
+          .eq("user_id", currentUser.id)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+      );
+    } else {
+      const res = await supabaseClient
+        .from("study_logs")
+        .select("id, activity_type, topic, score, total_questions, created_at")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (res.error) throw res.error;
+      data = res.data || [];
+    }
 
-    if (error) throw error;
     studyLogs = data || [];
     renderAuthAndHero();
     if (mainSection === "account") renderAccountView();
-    if (showFeedback) showToast("Đã làm mới lịch sử học tập!", "success");
+    if (showFeedback) {
+      showToast(`Đã làm mới lịch sử học tập (${studyLogs.length.toLocaleString("vi-VN")} lượt)!`, "success");
+    }
   } catch (err) {
     console.error("Fetch study logs error:", err);
     if (showFeedback) showToast("Không thể tải lịch sử học tập.", "error");

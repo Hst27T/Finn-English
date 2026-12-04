@@ -82,9 +82,10 @@ function renderTopicCardsGrid() {
     return;
   }
 
+  // Chỉ đếm các lượt làm bài thực tế (Trắc nghiệm / Gõ từ), không bị phình số lượt bởi log Flashcard cũ
   const completedCountByTopic = {};
   studyLogs.forEach(log => {
-    if (log.topic) {
+    if (log.topic && log.activity_type !== "flashcard") {
       completedCountByTopic[log.topic] = (completedCountByTopic[log.topic] || 0) + 1;
     }
   });
@@ -449,6 +450,12 @@ function loadTypingQuestion() {
   typingShowingResult = false;
   const item = typingDeck[typingIdx];
 
+  // Tải trước âm thanh từ hiện tại & từ tiếp theo để phát tức thì 0ms
+  if (typeof preloadToeicAudio === "function") {
+    preloadToeicAudio(item.word, "us");
+    if (typingDeck[typingIdx + 1]) preloadToeicAudio(typingDeck[typingIdx + 1].word, "us");
+  }
+
   document.getElementById("typing-current-idx").textContent = typingIdx + 1;
   document.getElementById("typing-progress-fill").style.width = `${(typingIdx / typingDeck.length) * 100}%`;
   document.getElementById("typing-pos-badge").textContent = item.part ? `${item.part_of_speech || "word"} • ${item.part}` : (item.part_of_speech || "word");
@@ -555,15 +562,21 @@ async function finishTypingSession() {
 
   const baseLabel = activeTopic === "ALL" ? (activeFolder || "Tất cả chủ đề") : activeTopic;
   const topicLabel = activePartFilter !== "ALL" ? `${baseLabel} (${activePartFilter})` : baseLabel;
-  await awardXPAndLog(earnedXP, "typing", topicLabel, typingCorrect, total);
 
-  document.getElementById("typing-finish-note").textContent = currentUser
-    ? "Kết quả & điểm XP đã được lưu tự động vào hồ sơ của bạn!"
-    : "Đăng nhập để lưu điểm XP, chuỗi ngày học và lịch sử làm bài lâu dài.";
+  // Chỉ ghi lên Supabase khi học viên thực sự gõ đúng ít nhất 1 từ (tránh spam dòng 0 điểm)
+  if (typingCorrect > 0) {
+    await awardXPAndLog(earnedXP, "typing", topicLabel, typingCorrect, total);
+    document.getElementById("typing-finish-note").textContent = currentUser
+      ? "Kết quả & điểm XP đã được lưu tự động vào hồ sơ của bạn!"
+      : "Đăng nhập để lưu điểm XP, chuỗi ngày học và lịch sử làm bài lâu dài.";
+  } else {
+    document.getElementById("typing-finish-note").textContent =
+      "Bạn chưa gõ đúng từ nào nên lượt này chưa được lưu XP. Hãy xem lại Danh sách từ rồi thử lại nhé!";
+  }
 }
 
 /* =========================================================================
-   TAB 3: FLASHCARDS 3D
+   TAB 3: FLASHCARDS 3D (CHỈ TỰ ÔN & LƯU "ĐÃ THUỘC" CỤC BỘ — KHÔNG GHI LOG SUPABASE)
    ========================================================================= */
 function initFlashcards() {
   fcDeck = [...activeTopicWords];
@@ -576,6 +589,13 @@ function renderFlashcard() {
   if (!fcDeck.length) return;
   if (fcIdx >= fcDeck.length) fcIdx = 0;
   const card = fcDeck[fcIdx];
+
+  // Tải trước âm thanh thẻ hiện tại & thẻ kế tiếp
+  if (typeof preloadToeicAudio === "function") {
+    preloadToeicAudio(card.word, "us");
+    const nextFc = fcDeck[(fcIdx + 1) % fcDeck.length];
+    if (nextFc) preloadToeicAudio(nextFc.word, "us");
+  }
 
   fcFlipped = false;
   document.getElementById("flashcard-inner").classList.remove("is-flipped");
@@ -647,15 +667,23 @@ function speakCurrentCard(lang) {
   if (fcDeck[fcIdx]) speakText(fcDeck[fcIdx].word, lang);
 }
 
-async function markCurrentCardMastered() {
+function markCurrentCardMastered() {
   if (!fcDeck.length) return;
   const card = fcDeck[fcIdx];
-  const fcXp = getXpPerCorrect("flashcard");
+  const alreadyMastered = masteredIds.has(card.id);
+
+  // Chỉ đánh dấu "Đã thuộc" cục bộ trên máy, KHÔNG ghi log lên Supabase và KHÔNG cộng XP
   masteredIds.add(card.id);
-  savePersistedMasteredIds();
-  const label = card.part ? `${card.topic} (${card.part})` : (card.topic || activeTopic);
-  await awardXPAndLog(fcXp, "flashcard", label, 1, 1);
-  showToast(currentUser ? `Đã thuộc "${card.word}"! +${fcXp} XP đã lưu.` : `Đã thuộc "${card.word}"! (+${fcXp} XP tạm thời)`, "gold");
+  if (typeof savePersistedMasteredIds === "function") {
+    savePersistedMasteredIds();
+  }
+
+  showToast(
+    alreadyMastered
+      ? `"${card.word}" đã có trong danh sách Đã thuộc! Làm Trắc nghiệm hoặc Gõ từ để tích XP nhé.`
+      : `✓ Đã đánh dấu thuộc "${card.word}"! Hãy làm Trắc nghiệm hoặc Gõ từ để tích XP Đua Rank.`,
+    "info"
+  );
   nextCard();
 }
 
@@ -706,6 +734,12 @@ function renderQuizQuestion() {
   if (!quizQuestions.length) return;
   const q = quizQuestions[quizIdx];
   quizAnswered = false;
+
+  // Tải trước âm thanh câu hiện tại & câu tiếp theo
+  if (typeof preloadToeicAudio === "function") {
+    preloadToeicAudio(q.word, "us");
+    if (quizQuestions[quizIdx + 1]) preloadToeicAudio(quizQuestions[quizIdx + 1].word, "us");
+  }
 
   document.getElementById("quiz-feedback-bar").classList.add("hidden");
   document.getElementById("quiz-q-counter").textContent = `${quizIdx + 1}/${quizQuestions.length}`;

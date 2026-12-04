@@ -1,6 +1,8 @@
 /* =========================================================================
    TEACHER RESOURCE ADMIN & BI-WEEKLY RANKING DASHBOARD
    ========================================================================= */
+let teacherLogsVisibleLimit = 150;
+
 function openAdminModal(tab = "sheets") {
   if (!isTeacherUser()) {
     showToast("Tính năng này chỉ dành cho tài khoản Giảng viên.", "error");
@@ -97,17 +99,35 @@ function extractTopicFromHtmlText(htmlText, fileName) {
     return { topicName, words: [] };
   }
 
-  const words = (Array.isArray(rawArr) ? rawArr : []).map(item => ({
-    topic: topicName,
-    word: (item.word || "").trim(),
-    phonetic: (item.phonetic || "").trim(),
-    part_of_speech: (item.type || item.part_of_speech || "").trim(),
-    meaning: (item.vietnamese || item.meaning || "").trim(),
-    example: (item.example || "").trim(),
-    level: (item.level || "600+").trim(),
-    synonyms: (item.synonyms || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?b>/gi, "").trim(),
-    notes: (item.notes || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?b>/gi, "").trim()
-  })).filter(w => w.word && w.meaning);
+  const words = (Array.isArray(rawArr) ? rawArr : []).map(item => {
+    const cleanNotes = (item.notes || "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/?b>/gi, "")
+      .replace(/<\/?strong>/gi, "")
+      .trim();
+
+    let extractedExample = (item.example || "").trim();
+    if (!extractedExample && cleanNotes) {
+      const exMatch = cleanNotes.match(/^Ex:\s*([^\n]+)/i);
+      if (exMatch) extractedExample = exMatch[1].trim();
+    }
+
+    return {
+      topic: topicName,
+      word: (item.word || "").trim(),
+      phonetic: (item.phonetic || "").trim(),
+      part_of_speech: (item.type || item.part_of_speech || "").trim(),
+      meaning: (item.vietnamese || item.meaning || "").trim(),
+      example: extractedExample,
+      level: (item.level || "600+").trim(),
+      synonyms: (item.synonyms || "")
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/?b>/gi, "")
+        .replace(/<\/?strong>/gi, "")
+        .trim(),
+      notes: cleanNotes
+    };
+  }).filter(w => w.word && w.meaning);
 
   return { topicName, words };
 }
@@ -170,6 +190,7 @@ async function openTeacherModal() {
   modal.classList.remove("hidden");
   modal.classList.add("flex");
   teacherSelectedStudentId = null;
+  teacherLogsVisibleLimit = 150;
   switchTeacherTab("students");
   await fetchTeacherData(false);
 }
@@ -203,32 +224,41 @@ function switchTeacherTab(tab) {
 async function fetchTeacherData(showFeedback = false) {
   if (!supabaseClient || !isTeacherUser()) return;
   const tbody = document.getElementById("td-students-tbody");
-  tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Đang tải dữ liệu lớp học từ Supabase...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Đang tải toàn bộ dữ liệu lớp học từ Supabase...</td></tr>`;
 
   try {
-    const profRes = await supabaseClient
-      .from("profiles")
-      .select("*")
-      .order("total_xp", { ascending: false });
-    if (profRes.error) throw profRes.error;
+    const profData = await fetchAllTableRows(() =>
+      supabaseClient
+        .from("profiles")
+        .select("*")
+        .order("total_xp", { ascending: false })
+        .order("id", { ascending: true })
+    );
 
-    const logsRes = await supabaseClient
-      .from("study_logs")
-      .select("id, user_id, activity_type, topic, score, total_questions, created_at")
-      .order("created_at", { ascending: false })
-      .limit(2000);
-    if (logsRes.error) throw logsRes.error;
+    const logsData = await fetchAllTableRows(() =>
+      supabaseClient
+        .from("study_logs")
+        .select("id, user_id, activity_type, topic, score, total_questions, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+    );
 
-    teacherProfiles = (profRes.data || []).map(p => ({
+    teacherProfiles = (profData || []).map(p => ({
       ...p,
       class_code: (p.class_code || "CHƯA PHÂN LỚP").trim().toUpperCase(),
       is_approved: Boolean(p.is_approved)
     }));
-    teacherLogs = logsRes.data || [];
+    teacherLogs = logsData || [];
+    teacherLogsVisibleLimit = 150;
 
     populateTeacherFilterDropdowns();
     renderTeacherDashboard();
-    if (showFeedback) showToast("Đã làm mới dữ liệu toàn lớp!", "success");
+    if (showFeedback) {
+      showToast(
+        `Đã đồng bộ đủ ${teacherProfiles.length} học viên & ${teacherLogs.length.toLocaleString("vi-VN")} lượt học!`,
+        "success"
+      );
+    }
   } catch (err) {
     console.error("Teacher fetch error:", err);
     tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-rose-300">Không thể tải dữ liệu. Hãy kiểm tra quyền SQL Giảng viên trên Supabase.</td></tr>`;
@@ -293,7 +323,6 @@ function getFilteredTeacherData() {
 
   const allowedUserIds = new Set(filteredProfiles.map(p => p.id));
 
-  // Xác định khung thời gian 2 tuần nếu đang lọc theo đợt
   let minMs = 0, maxMs = Infinity;
   if (selectedSeason === "CURRENT") {
     const s = getSeasonInfo(0);
@@ -321,6 +350,7 @@ function getFilteredTeacherData() {
 
 function filterLogsByStudent(userId, studentName) {
   teacherSelectedStudentId = userId;
+  teacherLogsVisibleLimit = 150;
   const banner = document.getElementById("td-student-filter-banner");
   document.getElementById("td-student-filter-label").textContent = `Đang xem nhật ký chi tiết của học viên: ${studentName}`;
   banner.classList.remove("hidden");
@@ -331,9 +361,15 @@ function filterLogsByStudent(userId, studentName) {
 
 function clearTeacherStudentFilter() {
   teacherSelectedStudentId = null;
+  teacherLogsVisibleLimit = 150;
   const banner = document.getElementById("td-student-filter-banner");
   banner.classList.add("hidden");
   banner.classList.remove("flex");
+  renderTeacherDashboard();
+}
+
+function loadMoreTeacherLogs() {
+  teacherLogsVisibleLimit += 150;
   renderTeacherDashboard();
 }
 
@@ -378,21 +414,27 @@ function renderTeacherDashboard() {
 
   document.getElementById("td-kpi-students").textContent = filteredProfiles.length;
   document.getElementById("td-kpi-approval").textContent = `${pendingCount} / ${approvedCount}`;
-  document.getElementById("td-kpi-sessions").textContent = filteredLogs.length;
+  document.getElementById("td-kpi-sessions").textContent = filteredLogs.length.toLocaleString("vi-VN");
   document.getElementById("td-kpi-accuracy").textContent = `${avgAcc}%`;
 
-  // Tính XP Đợt 2 tuần và thống kê cho từng học viên từ filteredLogs
+  // Tính đủ 100% XP Đợt 2 tuần & thống kê chi tiết (tách riêng lượt làm bài thật vs. flashcard cũ)
   const statsByUser = {};
   filteredLogs.forEach(l => {
-    if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
+    if (!statsByUser[l.user_id]) {
+      statsByUser[l.user_id] = { count: 0, realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
+    }
     statsByUser[l.user_id].count++;
+    if (l.activity_type === "flashcard") {
+      statsByUser[l.user_id].fcCount++;
+    } else {
+      statsByUser[l.user_id].realCount++;
+    }
     statsByUser[l.user_id].score += Number(l.score || 0);
     statsByUser[l.user_id].total += Number(l.total_questions || 0);
     statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
     if (!statsByUser[l.user_id].lastAt) statsByUser[l.user_id].lastAt = l.created_at;
   });
 
-  // Sắp xếp bảng xếp hạng: theo XP Đợt 2 tuần (nếu chọn Đợt này / Đợt trước), hoặc theo Tổng XP
   const sortedProfiles = [...filteredProfiles].sort((a, b) => {
     if (selectedSeason === "ALL_TIME") {
       return (b.total_xp || 0) - (a.total_xp || 0);
@@ -408,13 +450,14 @@ function renderTeacherDashboard() {
     sTbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Không có học viên nào khớp với bộ lọc hiện tại.</td></tr>`;
   } else {
     sTbody.innerHTML = sortedProfiles.map((p, idx) => {
-      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
+      const st = statsByUser[p.id] || { count: 0, realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
       const userAcc = st.total > 0 ? Math.round((st.score / st.total) * 100) : null;
       const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
       const lastStr = st.lastAt ? formatShortDateTime(st.lastAt) : (p.last_study_date || "Chưa học");
       const safeName = p.full_name || (p.email ? p.email.split("@")[0] : "Học viên");
       const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
       const { current: rankTier } = getRankFromSeasonXP(st.seasonXP);
+      const countTooltip = `Bài kiểm tra/Gõ từ/Thực hành: ${st.realCount} lượt • Flashcard cũ: ${st.fcCount} lượt`;
 
       const accessBtn = isRowTeacher
         ? `<span class="inline-block rounded-lg border border-gold-400/40 bg-gold-400/15 px-2.5 py-1 text-[10px] font-extrabold text-gold-200">👑 Giảng viên</span>`
@@ -439,7 +482,10 @@ function renderTeacherDashboard() {
           </td>
           <td class="px-4 py-3 text-right font-display font-black text-gold-200">${p.total_xp || 0} XP</td>
           <td class="px-4 py-3 text-center font-bold text-amber-300">🔥 ${p.streak_days || 0}</td>
-          <td class="px-4 py-3 text-center font-bold text-cream-50">${st.count}</td>
+          <td class="px-4 py-3 text-center" title="${escapeHtml(countTooltip)}">
+            <div class="font-bold text-cream-50">${st.realCount}</div>
+            ${st.fcCount > 0 ? `<div class="text-[10px] text-slate-400">+${st.fcCount} thẻ cũ</div>` : ""}
+          </td>
           <td class="px-4 py-3 text-center">
             ${userAcc !== null
               ? `<span class="rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${userAcc >= 75 ? "bg-emerald-500/20 text-emerald-300" : userAcc >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${userAcc}%</span>`
@@ -454,7 +500,7 @@ function renderTeacherDashboard() {
   const lTbody = document.getElementById("td-logs-tbody");
   const modeLabels = {
     typing: "⌨️ Gõ từ",
-    flashcard: "🃏 Flashcards",
+    flashcard: "🃏 Flashcards (cũ)",
     "quiz_en-vi": "⚡ Quiz Anh-Việt",
     "quiz_vi-en": "⚡ Quiz Việt-Anh",
     quiz_listen: "🎧 Quiz Nghe",
@@ -466,7 +512,9 @@ function renderTeacherDashboard() {
   if (!filteredLogs.length) {
     lTbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có lượt làm bài nào trong khoảng thời gian này.</td></tr>`;
   } else {
-    lTbody.innerHTML = filteredLogs.map(l => {
+    // Hiển thị phân lô 150 dòng/lần để mượt 100% trên điện thoại (KPI & Excel vẫn tính ĐỦ toàn bộ 100%)
+    const visibleLogs = filteredLogs.slice(0, teacherLogsVisibleLimit);
+    let rowsHtml = visibleLogs.map(l => {
       const prof = profileMap[l.user_id] || {};
       const pct = l.total_questions > 0 ? Math.round((l.score / l.total_questions) * 100) : 100;
       return `
@@ -485,6 +533,21 @@ function renderTeacherDashboard() {
         </tr>
       `;
     }).join("");
+
+    if (filteredLogs.length > visibleLogs.length) {
+      const remaining = filteredLogs.length - visibleLogs.length;
+      rowsHtml += `
+        <tr>
+          <td colspan="7" class="px-4 py-4 text-center">
+            <button onclick="loadMoreTeacherLogs()" class="rounded-xl border border-gold-400/40 bg-navy-900 px-5 py-2 text-xs font-extrabold text-gold-200 transition hover:bg-navy-800 active:scale-95">
+              ⬇️ Xem thêm lượt học (đang hiển thị ${visibleLogs.length.toLocaleString("vi-VN")} / ${filteredLogs.length.toLocaleString("vi-VN")} • còn ${remaining.toLocaleString("vi-VN")} lượt)
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+
+    lTbody.innerHTML = rowsHtml;
   }
 }
 
@@ -511,11 +574,12 @@ function exportTeacherCSV() {
       ].join(","));
     });
   } else {
-    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "XP_Dot_2_Tuan", "Rank_Dot", "Tong_XP_Tich_Luy", "Chuoi_ngay_hoc", "So_luot_lam_bai", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat"].join(","));
+    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "XP_Dot_2_Tuan", "Rank_Dot", "Tong_XP_Tich_Luy", "Chuoi_ngay_hoc", "Luot_lam_bai_thuc_te", "Luot_flashcard_cu", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat"].join(","));
     const statsByUser = {};
     filteredLogs.forEach(l => {
-      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { count: 0, score: 0, total: 0, seasonXP: 0 };
-      statsByUser[l.user_id].count++;
+      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0 };
+      if (l.activity_type === "flashcard") statsByUser[l.user_id].fcCount++;
+      else statsByUser[l.user_id].realCount++;
       statsByUser[l.user_id].score += Number(l.score || 0);
       statsByUser[l.user_id].total += Number(l.total_questions || 0);
       statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
@@ -527,7 +591,7 @@ function exportTeacherCSV() {
     });
 
     sorted.forEach((p, idx) => {
-      const st = statsByUser[p.id] || { count: 0, score: 0, total: 0, seasonXP: 0 };
+      const st = statsByUser[p.id] || { realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0 };
       const avg = st.total > 0 ? Math.round((st.score / st.total) * 100) : 0;
       const { current: tier } = getRankFromSeasonXP(st.seasonXP);
       lines.push([
@@ -540,7 +604,8 @@ function exportTeacherCSV() {
         csvEscape(tier.name),
         p.total_xp || 0,
         p.streak_days || 0,
-        st.count,
+        st.realCount,
+        st.fcCount,
         avg,
         csvEscape(p.last_study_date || "")
       ].join(","));
