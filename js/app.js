@@ -146,10 +146,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   })();
 
   // Nạp song song cả Kho Từ Vựng & Kho Bài Tập Thực Hành tức thì từ Cache/Seed nội bộ
-  await Promise.all([
-    loadVocabulary(false),
-    loadPracticeQuestions(false)
-  ]);
+  // Từ vựng cần ngay để vẽ màn hình đầu; kho bài tập (seed-practice.js) nạp ngầm lúc rảnh để trang mở nhanh.
+  await loadVocabulary(false);
+  const warmPractice = () => loadPracticeQuestions(false).catch(() => {});
+  if (typeof requestIdleCallback === "function") requestIdleCallback(warmPractice, { timeout: 1500 });
+  else setTimeout(warmPractice, 400);
 
   switchMainSection("vocab");
 

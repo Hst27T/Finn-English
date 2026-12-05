@@ -1,6 +1,6 @@
 # Chuẩn tab & cột Google Sheet `Finn Vocabulary Topic`
 
-Luồng dữ liệu: **Google Sheet → Apps Script (`/exec`) → `scripts/sync-sheets-seed.mjs` (GitHub Action mỗi 6 giờ) → `data/seed-bundle.js` → web**. Web cũng gọi trực tiếp Apps Script ngầm để cập nhật nóng. Không dùng Supabase cho câu hỏi/lý thuyết.
+Luồng dữ liệu: **Google Sheet → Apps Script (`/exec`) → `scripts/sync-sheets-seed.mjs` (GitHub Action mỗi 6 giờ) → `data/seed-bundle.js` (từ vựng, nạp ngay đầu trang) + `data/seed-practice.js` (câu hỏi, lý thuyết, bộ hỗn hợp, nạp ngầm) → web**. Web cũng gọi trực tiếp Apps Script ngầm để cập nhật nóng. Không dùng Supabase cho câu hỏi/lý thuyết.
 
 ## 1. `_Practice_Questions` (đã có — Bài 1–20)
 12 cột, hàng 1 là tiêu đề, đúng thứ tự:

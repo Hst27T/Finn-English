@@ -8,6 +8,13 @@ trong `css/theme.css` (Sáng = Warm Alabaster, Tối = Deep Navy). Deploy Vercel
 - Supabase: SQL nằm trong `supabase/migrations/`, người dùng tự chạy trong SQL Editor. Không tự chạy SQL trên DB thật.
 - Giao diện không dùng chữ "Pha 1/Pha 2"; dùng "Bước 1 · Nghe & chọn đáp án", "Bước 2 · Nghe chép từ khóa".
 
+## Dữ liệu seed & dung lượng
+
+- `data/seed-bundle.js` (từ vựng + thư mục, nạp chặn ở đầu trang) và `data/seed-practice.js` (câu hỏi, lý thuyết, bộ hỗn hợp,
+  `ensurePracticeSeed()` trong `js/practice.js` nạp ngầm lúc rảnh) đều do `scripts/sync-sheets-seed.mjs` sinh — không sửa tay.
+  Mọi lối vào phần Bài tập phải đi qua `whenPracticeReady()`/`loadPracticeQuestions()` vì câu hỏi không còn có sẵn lúc trang vừa mở.
+- Logo: `logo.png` 512 px (OG/PWA), `logo-192.png`, `logo-64.png` (favicon) — đã nén; không đưa lại ảnh gốc vài MB vào repo.
+
 ## Module Nghe chép thực chiến
 
 - Frontend: `js/listening.js` + `css/listening.css` (tab Nghe, Quản lý đề Nghe trong Bảng điều khiển Giảng viên).
