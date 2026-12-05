@@ -2,6 +2,9 @@
 
 Thư mục `finn-tools` trên máy là bản sao thư mục `scripts/` của repo Finn-English, cộng với `.env` (khóa R2/Supabase, **không bao giờ commit hay gửi cho ai**).
 
+> Quy trình chuẩn từ A–Z (cắt audio, lấy chữ từ PDF, thứ tự lệnh, lỗi thường gặp, mẹo an toàn):
+> `docs/QUY_TRINH_NAP_DE.md` trong repo Finn-English.
+
 ## Cài một lần
 
 ```powershell
