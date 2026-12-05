@@ -23,15 +23,24 @@ async function fetchJson(url) {
   return res.json();
 }
 
-/** Đọc bundle cũ để giữ lại theory/mixed nếu Apps Script chưa hỗ trợ (hoặc lỗi mạng tạm thời). */
-async function readPreviousBundle() {
+/** Đọc 1 file seed dạng `window.<NAME> = {...};` (null nếu chưa có / lỗi). */
+async function readSeedFile(file, globalName) {
   try {
-    const txt = await fs.readFile(path.join(DATA_DIR, "seed-bundle.js"), "utf8");
-    const m = txt.match(/window\.FINN_SEED_DATA\s*=\s*([\s\S]*?);\s*$/);
+    const txt = await fs.readFile(path.join(DATA_DIR, file), "utf8");
+    const m = txt.match(new RegExp("window\\." + globalName + "\\s*=\\s*([\\s\\S]*?);\\s*$"));
     return m ? JSON.parse(m[1]) : null;
   } catch {
     return null;
   }
+}
+
+/** Đọc dữ liệu lần đồng bộ trước (từ vựng ở seed-bundle.js; câu hỏi/lý thuyết/bộ hỗn hợp ở seed-practice.js, hoặc
+ *  còn nằm trong seed-bundle.js nếu là định dạng cũ) để so sánh chốt chặn và giữ lại theory/mixed khi Apps Script chưa trả. */
+async function readPreviousBundle() {
+  const main = await readSeedFile("seed-bundle.js", "FINN_SEED_DATA");
+  if (!main) return null;
+  const practice = await readSeedFile("seed-practice.js", "FINN_PRACTICE_SEED");
+  return { ...main, questions: practice?.questions ?? main.questions, theory: practice?.theory ?? main.theory, mixed: practice?.mixed ?? main.mixed };
 }
 
 async function fetchOptional(url, label) {
@@ -171,17 +180,23 @@ async function main() {
     process.exit(1);
   }
 
-  const bundleJsPath = path.join(DATA_DIR, "seed-bundle.js");
-  const jsContent =
-    "/* Auto-generated from Google Sheets — Instant 0ms Seed Bundle */\n" +
-    "window.FINN_SEED_DATA = " +
-    JSON.stringify(bundle) +
-    ";\n";
-
-  await fs.writeFile(bundleJsPath, jsContent, "utf8");
+  // Tách 2 file: từ vựng nạp chặn ngay đầu trang (seed-bundle.js); bài tập nạp ngầm/khi cần (seed-practice.js).
+  const { questions, theory, mixed, ...vocabPart } = bundle;
+  await fs.writeFile(
+    path.join(DATA_DIR, "seed-bundle.js"),
+    "/* Auto-generated from Google Sheets — Instant 0ms Seed Bundle (từ vựng) */\n" +
+      "window.FINN_SEED_DATA = " + JSON.stringify(vocabPart) + ";\n",
+    "utf8"
+  );
+  await fs.writeFile(
+    path.join(DATA_DIR, "seed-practice.js"),
+    "/* Auto-generated from Google Sheets — Practice Seed (câu hỏi, lý thuyết, bộ hỗn hợp; nạp ngầm) */\n" +
+      "window.FINN_PRACTICE_SEED = " + JSON.stringify({ syncedAt: bundle.syncedAt, questions, theory, mixed }) + ";\n",
+    "utf8"
+  );
 
   console.log(
-    `✓ Synced ${bundle.vocab.length} words (${bundle.folders.length} folders) + ${bundle.questions.length} practice questions + ${bundle.mixed.length} mixed questions -> data/seed-bundle.js`
+    `✓ Synced ${bundle.vocab.length} words (${bundle.folders.length} folders) + ${bundle.questions.length} practice questions + ${bundle.mixed.length} mixed questions -> data/seed-bundle.js + data/seed-practice.js`
   );
 }
 

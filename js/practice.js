@@ -857,6 +857,47 @@ function applyExtraPracticeSources(theoryRows, mixedRows) {
   } catch (e) {}
 })();
 
+/* ==================== NẠP NGẦM data/seed-practice.js (câu hỏi + lý thuyết + bộ hỗn hợp) ====================
+   Tách khỏi seed-bundle.js để trang mở nhanh (từ vựng ra trước). Tự nạp lúc trình duyệt rảnh; nếu học viên vào phần
+   Bài tập sớm hơn thì các lối vào gọi ensurePracticeSeed() và chờ. Định dạng cũ (questions nằm trong FINN_SEED_DATA)
+   vẫn chạy nhờ hydrateInitialPracticeSeedSync ở trên. Lỗi tải → trả false, đường Apps Script/IndexedDB tự gánh. */
+let _practiceSeedPromise = null;
+function ensurePracticeSeed() {
+  if (practiceLoaded && allPracticeQuestions.length > 0) return Promise.resolve(true);
+  if (_practiceSeedPromise) return _practiceSeedPromise;
+  _practiceSeedPromise = new Promise(resolve => {
+    const apply = () => {
+      const d = window.FINN_PRACTICE_SEED;
+      if (d && Array.isArray(d.questions) && d.questions.length > 0) {
+        if (!allPracticeQuestions.length) allPracticeQuestions = d.questions;
+        applyExtraPracticeSources(d.theory, d.mixed);
+        practiceLoaded = true;
+        return true;
+      }
+      return false;
+    };
+    if (apply()) { resolve(true); return; }
+    // Dùng chung chuỗi ?v= của seed-bundle.js để cache-busting theo từng lần deploy
+    const ref = document.querySelector('script[src*="seed-bundle.js"]');
+    const q = ref ? (ref.getAttribute("src").split("?")[1] || "") : "";
+    const s = document.createElement("script");
+    s.src = "data/seed-practice.js" + (q ? "?" + q : "");
+    s.async = true;
+    s.onload = () => resolve(apply());
+    s.onerror = () => { _practiceSeedPromise = null; resolve(false); };
+    document.head.appendChild(s);
+  });
+  return _practiceSeedPromise;
+}
+
+// Chạy fn sau khi kho bài tập sẵn sàng. Seed lỗi → thử Apps Script/IndexedDB; rồi chạy fn đúng 1 lần (không lặp vô hạn).
+function whenPracticeReady(fn) {
+  ensurePracticeSeed()
+    .then(ok => ok ? true : loadPracticeQuestions(false))
+    .catch(() => {})
+    .then(() => { practiceLoaded = true; fn(); });
+}
+
 // Lấy ngầm theory/mixed trực tiếp từ Apps Script (nếu phiên bản Apps Script đã hỗ trợ; lỗi thì bỏ qua, giữ dữ liệu seed).
 async function fetchExtraPracticeFromRemote() {
   if (typeof APPS_SCRIPT_API_URL !== "string" || !APPS_SCRIPT_API_URL.trim()) return;
@@ -931,6 +972,8 @@ async function loadPracticeQuestions(forceRefresh = false) {
     practiceLoaded = true;
     return;
   }
+
+  await ensurePracticeSeed();
 
   if (practiceLoaded && allPracticeQuestions.length > 0) {
     // Kiểm tra ngầm IndexedDB & đồng bộ mới nhất mà không chặn giao diện
@@ -1033,7 +1076,9 @@ async function renderPracticeLessonsGrid() {
   grid.classList.remove("hidden");
 
   if (!practiceLoaded) {
+    grid.innerHTML = `<div class="col-span-full rounded-2xl border border-gold-400/20 bg-navy-950/70 p-8 text-center text-sm text-slate-300">⏳ Đang tải kho bài tập…</div>`;
     await loadPracticeQuestions(false);
+    if (activePracticeLessonId !== null || mainSection !== "practice") return; // học viên đã chuyển đi trong lúc chờ
   }
 
   if (headerSec) {
@@ -1136,6 +1181,7 @@ function formatPracticeExplanation(str) {
 }
 
 function openPracticeLesson(lessonId) {
+  if (!practiceLoaded) { whenPracticeReady(() => openPracticeLesson(lessonId)); return; }
   if (lessonId === "MIXED") { openMixedPractice(); return; }
   if (isStudentRevoked()) { showRevokedNotice(); return; }
   const fullAccess = hasFullAccess();
@@ -1328,6 +1374,7 @@ function getMixedSetById(id) {
   return mixedPracticeSets.find(x => x.id === id);
 }
 function openWrongReview() {
+  if (!practiceLoaded) { whenPracticeReady(() => openWrongReview()); return; }
   if (isStudentRevoked()) { showRevokedNotice(); return; }
   if (!getWrongQuestions().length) {
     showToast("Bạn chưa có câu nào cần ôn lại. Hãy làm thêm bài tập nhé!", "info");
@@ -1350,6 +1397,7 @@ function openWrongReview() {
 }
 
 function openMixedPractice() {
+  if (!practiceLoaded) { whenPracticeReady(() => openMixedPractice()); return; }
   if (isStudentRevoked()) { showRevokedNotice(); return; }
   if (!hasFullAccess()) {
     showToast("Luyện tập hỗn hợp chỉ mở cho học viên đã duyệt lớp. Bạn có thể học thử Bài 1 & Bài 2!", "gold");
