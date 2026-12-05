@@ -1680,4 +1680,4 @@ async function finishPracticeQuiz() {
       </div>
     </div>
   `;
-}
+}
