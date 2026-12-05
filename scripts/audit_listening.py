@@ -64,7 +64,8 @@ def check_segment(seg: dict, nxt_first: int | None, issues: list[str]) -> None:
             n = int(m.group(1) or m.group(2))
             if nxt_first and n == nxt_first and n not in nums:
                 issues.append(f"{tag}: đuôi transcript dính lời dẫn câu {n}: \"{last[-60:]}\"")
-        if re.search(r"\b(?:number|#)\s*\d+\s*[.!?]?$", last, re.I) and part <= 2:
+        mt = re.search(r"\b(?:number|#)\s*(\d+)\s*[.!?]?$", last, re.I)
+        if mt and part <= 2 and int(mt.group(1)) <= 100 and abs(int(mt.group(1)) - (nums[0] if nums else 0)) <= 2:
             issues.append(f"{tag}: đuôi transcript còn số câu: \"{last[-50:]}\"")
         opts = sum(1 for ln in lines if re.match(r"^\s*(?:\([A-D]\)|[A-D]\.)\s", ln))
         if part == 1 and opts != 4:

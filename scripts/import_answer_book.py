@@ -149,7 +149,7 @@ def is_eng(line: str, thr: float = 0.75) -> bool:
 
 
 # ------------------------------------------------------------------ dọn chữ OCR
-_PREFIX_RE = re.compile(r"^([©°&*’'\"“”?|$%#@\d]+)(.*)$")
+_PREFIX_RE = re.compile(r"^([©®°&*’'\"“”?|$%#@\d]+)(.*)$")
 _SUFFIX_UNITS = {"th", "st", "nd", "rd", "am", "pm", "s", "k", "m", "km", "kg", "a.m.", "p.m."}
 
 
@@ -226,7 +226,8 @@ def label_blocks(lines: list[str], nlab: int) -> dict:
             lab = m.group(1).replace("4", "A")
             if lab in out or (cur is None and lab != "A"):
                 break
-            if is_eng(ln) or (len(out) < nlab and eng_score(ln) >= 0.6):
+            cl = clean_text(ln)  # "| haven't" -> "I haven't" trước khi chấm điểm tiếng Anh
+            if is_eng(cl) or (len(out) < nlab and eng_score(cl) >= 0.6):
                 out[lab] = m.group(2).strip()
                 cur = lab
                 continue
@@ -260,7 +261,7 @@ def p1_blocks(lines, end):
     out, i = [], 0
     while i < end and len(out) < 6:
         m = LAB.match(lines[i])
-        if m and m.group(1) in "A4" and is_eng(lines[i]):
+        if m and m.group(1) in "A4" and is_eng(clean_text(lines[i])):
             b = label_blocks(lines[i:i + 16], 4)
             if len(b) == 4:
                 out.append(b)
@@ -274,11 +275,13 @@ def p2_blocks(lines, s, e):
     out, i = [], s
     while i < e:
         m = LAB.match(lines[i])
-        if m and m.group(1) in "A4" and is_eng(lines[i]):
+        if m and m.group(1) in "A4" and is_eng(clean_text(lines[i])):
             b = label_blocks(lines[i:i + 12], 3)
             if len(b) >= 3:
                 j, qt = i - 1, []
-                while j >= s and not LAB.match(lines[j]) and is_eng(lines[j], 0.6) and not P2.match(lines[j]) and len(qt) < 4:
+                while j >= s and not LAB.match(lines[j]) and not P2.match(lines[j]) and len(qt) < 4 and (
+                        is_eng(clean_text(lines[j]), 0.6)
+                        or (not qt and re.fullmatch(r"[A-Za-z’'\-]{3,}[?.]", lines[j].strip()))):  # "Steakhouse?" dòng 2
                     qt.insert(0, lines[j])
                     j -= 1
                 num = None
@@ -300,7 +303,8 @@ def conv_turns(body: list[str]) -> list[list[str]]:
     """Các lượt lời tiếng Anh đầu khối (trước bản dịch tiếng Hàn): [[speaker, text], ...]."""
     lines, started = [], False
     for ln in body:
-        if is_eng(ln, 0.6) or (started and eng_score(ln) >= 0.5 and len(ln) < 25):
+        cl = clean_text(ln)
+        if is_eng(cl, 0.6) or (started and eng_score(cl) >= 0.5 and len(ln) < 25):
             lines.append(ln)
             started = True
         elif started and len(ln) > 12:
@@ -348,7 +352,9 @@ def parse_test(lines: list[str]) -> dict:
     p2s = [a[0] for a in A if a[1] == "q"]
     p3s = [a[0] for a in A if a[1] == "r"]
     if p2s:
-        out["p2"] = p2_blocks(lines, p2s[0], p3s[0] if p3s else len(lines))
+        # bắt đầu Part 2 từ tiêu đề "PART 2" nếu có (số câu đầu trang hay bị OCR đọc sai: "O18]" thay cho "7")
+        hdr = [i for i, ln in enumerate(lines) if re.match(r"^\s*PART\s*2\b", ln, re.I) and i < p2s[0]]
+        out["p2"] = p2_blocks(lines, hdr[-1] if hdr else p2s[0], p3s[0] if p3s else len(lines))
     for k, (i, kind, val) in enumerate(A):
         if kind != "r":
             continue

@@ -57,15 +57,16 @@ def prepare_split_set(root: Path) -> None:
     if test_pdf and any(len(list((d / "images").glob("*.jpg"))) < 11 for d in tests):
         run([str(HERE / "crop_scanned_test_images.py"), "--pdf", str(test_pdf), "--tests", pattern, "--count", str(len(tests))],
             allow_fail=True)
-    if test_pdf and any(not (d / "options.json").exists() for d in tests):
+    if test_pdf and any(not (d / "options.json").exists() or not (d / "questions_print.json").exists() for d in tests):
         run([str(HERE / "ocr_part34_options.py"), "--pdf", str(test_pdf), "--tests", pattern, "--count", str(len(tests))],
             allow_fail=True)
     asr = root / "_asr.json"
-    try:
-        import faster_whisper  # noqa: F401
-        run([str(HERE / "asr_segments.py"), str(root), "--out", str(asr)], allow_fail=True)
-    except ImportError:
-        print("(Bỏ qua nhận giọng soát chéo: chưa cài faster-whisper)")
+    if not asr.exists():
+        try:
+            import faster_whisper  # noqa: F401
+            run([str(HERE / "asr_segments.py"), str(root), "--out", str(asr)], allow_fail=True)
+        except ImportError:
+            print("(Bỏ qua nhận giọng soát chéo: chưa cài faster-whisper)")
     for d in tests:
         cmd = [str(HERE / "build_split_test.py"), "--folder", str(d), "--book", str(book), "--test", str(test_number(d.name)),
                "--test-set", test_set]

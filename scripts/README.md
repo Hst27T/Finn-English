@@ -42,9 +42,19 @@ ETS 2027\                      <- tên thư mục = tên bộ đề trên web (t
 - Script sinh ra trong mỗi `Test N\`:
   - `data.csv`
   - `images\` (6 ảnh Part 1 + 5 biểu đồ)
-  - `options.json`
+  - `options.json` (lựa chọn A–D Part 3–4 in trên đề) và `questions_print.json` (câu hỏi in trên đề)
   - `review.txt`: các chỗ cần nghe lại hoặc soát tay
 - Ngoài ra có thêm `_book\` (ảnh trang, OCR, `book.json`) và `_asr.json` (nhận giọng để soát) ở thư mục bộ đề.
+  Có sẵn 2 thứ này thì lần chạy sau bỏ qua bước OCR sách và nhận giọng (nhanh hơn nhiều).
+- Thư mục Test đã có `data.csv` thì `nap_de.py` không dựng lại, chỉ kiểm tra rồi đẩy. Muốn dựng lại một Test:
+  xóa `data.csv` của Test đó rồi chạy lại lệnh.
+- Cách `build_split_test.py` so chéo 3 nguồn (sách TRANSCRIPT, đề LISTENING, nhận giọng):
+  - Transcript lấy từ sách. Chỗ OCR hỏng rõ ràng (ký hiệu lạ, số câu in nhỏ, chữ dính "Isee") được sửa theo chữ
+    nhận giọng cùng vị trí; mẩu chữ Hàn bị đọc thành Latin ở đuôi lượt lời bị bỏ. Mọi chỗ sửa đều ghi vào `review.txt`.
+  - Part 1–2: ghép khối transcript với file MP3 theo độ khớp với audio (không tin số câu OCR).
+  - Lựa chọn A–D: mặc định theo đề LISTENING, dùng bản sách khi bản LISTENING dính chữ ("Anew") hoặc dư rác.
+    Cả bộ lựa chọn lệch nhau thì câu "Look at the graphic" theo đề LISTENING, và luôn ghi vào `review.txt`.
+  - Câu hỏi: sách → đề in (`questions_print.json`) → câu đọc lại trong audio.
 
 ### 2. Test đã cắt sẵn có data.csv (giống OUTPUT_SPLIT\ETS_2024_Test_01)
 
@@ -57,6 +67,7 @@ Các file phụ tùy chọn trong thư mục Test. Mỗi file được gộp khi
 | File | Nội dung |
 |---|---|
 | `options.json` | Lựa chọn (A)–(D) của Part 3–4 đọc từ đề in |
+| `questions_print.json` | Câu hỏi Part 3–4 in trên đề (chỉ `build_split_test.py` dùng) |
 | `transcript.json` | `{"1": "Number 1. …\nA. …"}`: transcript sạch thay cho cột `dictation_text` |
 | `answers.json` | `{"1": "B", …}`: bù đáp án còn trống |
 | `questions_fix.json` | `{"96": {"question": "...", "options": {"A": …}}}`: sửa tay câu hỏi hoặc lựa chọn |

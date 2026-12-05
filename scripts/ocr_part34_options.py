@@ -7,6 +7,7 @@ hay đáp án trong data.csv. publish_listening_set.py tự gộp options.json (
 
   python scripts/ocr_part34_options.py --pdf "2024 ETS Lis full.pdf" --tests "OUTPUT_SPLIT/ETS_2024_Test_{n:02d}" --count 10
 
+Ghi thêm questions_print.json (câu hỏi in trên đề) để build_split_test.py bù câu hỏi sách đọc thiếu.
 Cần tesseract trong PATH + PyMuPDF, opencv-python-headless, numpy. Câu thiếu lựa chọn được liệt kê để soát tay.
 """
 from __future__ import annotations
@@ -100,7 +101,8 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z ]", "", s.lower()).strip()
 
 
-def parse(lines: list[str], words: set[str], csv_q: dict[int, str] | None = None) -> dict[int, dict[str, str]]:
+def parse(lines: list[str], words: set[str], csv_q: dict[int, str] | None = None,
+          questions: dict[int, str] | None = None) -> dict[int, dict[str, str]]:
     """Gom các khối (A)–(D) theo thứ tự xuất hiện, rồi căn số câu theo câu hỏi đứng trước khối
     (so với câu hỏi trong data.csv, hoặc số câu in đầu dòng); không khớp thì đánh số nối tiếp."""
     from difflib import SequenceMatcher
@@ -154,6 +156,9 @@ def parse(lines: list[str], words: set[str], csv_q: dict[int, str] | None = None
             break
         if q not in out:
             out[q] = {o: fix_text(v, words) for o, v in g.items()}
+            qt = re.sub(r"\s+", " ", qtext).strip()
+            if questions is not None and qt.endswith("?") and len(qt) > 10:
+                questions[q] = fix_text(qt[-200:], words)
         q += 1
     return out
 
@@ -185,7 +190,8 @@ def main() -> int:
         for pg in range(d + 4, end):
             for col in split_columns(render(doc[pg], OCR_DPI)):
                 lines += ocr_text(col).splitlines()
-        opts = parse(lines, words, csv_questions(test_dir))
+        qtexts: dict[int, str] = {}
+        opts = parse(lines, words, csv_questions(test_dir), qtexts)
         bad = [q for q in range(32, 101) if sorted(opts.get(q, {})) != ["A", "B", "C", "D"]
                or any(not v for v in opts[q].values())]
         bad_total += len(bad)
@@ -194,6 +200,9 @@ def main() -> int:
             test_dir.mkdir(parents=True, exist_ok=True)
             data = {str(q): opts[q] for q in sorted(opts) if q not in bad}
             (test_dir / "options.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            # câu hỏi in trên đề (nguồn bù khi sách đáp án đọc thiếu; build_split_test.py dùng)
+            (test_dir / "questions_print.json").write_text(
+                json.dumps({str(k): v for k, v in sorted(qtexts.items())}, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0 if bad_total == 0 else 3
 
 
