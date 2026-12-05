@@ -27,29 +27,29 @@ let pQuizAnswered = false;
 const LESSON_THEORY = {
   1: {
     badge: "CHẶNG 1 • TRANG 1–4",
-    summary: "Bất kỳ câu tiếng Anh nào, dù cấu trúc dài đến đâu, cũng chỉ được cấu thành từ 5 thành tố cơ bản (S - V - O - C - A) và phát triển dựa trên 7 mô hình câu cốt lõi. Thấu hiểu bản chất Ngoại/Nội động từ và Động từ Nối là chìa khóa xử lý nhanh Part 5.",
+    summary: "Mọi câu tiếng Anh đều được dựng từ 5 thành phần (S – V – O – C – A) theo 7 mô hình câu cơ bản. Hiểu rõ ngoại/nội động từ và động từ nối sẽ giúp bạn xử lý Part 5 nhanh và chắc hơn.",
     blocks: [
       {
         title: "I. Giải nghĩa 5 Thành phần Cấu tạo câu (S – V – O – C – A)",
         points: [
           "<b>1. S (Subject – Chủ ngữ):</b> Tác nhân tạo ra hành động hoặc đối tượng mang trạng thái. Trong văn bản phức tạp thường mở rộng thành Cụm danh từ dài bằng từ hạn định, tính từ hoặc cụm giới từ phía sau.",
-          "<b>2. V (Verb – Động từ):</b> 'Trái tim' chi phối toàn bộ cấu trúc câu. Phía sau động từ có đối tượng khác hay không hoàn toàn do bản chất của chính động từ đó quyết định.",
+          "<b>2. V (Verb – Động từ):</b> Quyết định toàn bộ cấu trúc câu. Phía sau động từ có đối tượng khác hay không hoàn toàn do bản chất của chính động từ đó quyết định.",
           "<b>3. O (Object – Tân ngữ):</b> Đối tượng chịu tác động trực tiếp hoặc gián tiếp. Gồm <b>Tân ngữ trực tiếp (DO)</b> (vật/người nhận trực tiếp hành động) và <b>Tân ngữ gián tiếp (IO)</b> (vật/người nhận được DO).",
           "<b>4. C (Complement – Bổ ngữ):</b> Hoàn thiện ý nghĩa cho câu, dùng để mô tả bản chất, đặc điểm hoặc nhận dạng của Chủ ngữ hoặc Tân ngữ.",
           "<b>5. A (Adverbial / Modifiers – Trạng ngữ):</b> Bổ sung thời gian, nơi chốn, cách thức, nguyên nhân. Thường là các cụm giới từ chen vào giữa hoặc cuối câu, dễ che khuất cấu trúc lõi bên trong."
         ]
       },
       {
-        title: "II. Hai Phân loại Động từ sinh tử",
+        title: "II. Hai nhóm Động từ cần phân biệt",
         points: [
-          "<b>1. Ngoại động từ (Transitive) vs. Nội động từ (Intransitive):</b><br>• <b>Ngoại động từ (V + O — CẤM giới từ):</b> Trút thẳng hành động lên tân ngữ. Hay bẫy nhất: <b>discuss</b> the terms (không about), <b>contact</b> IT (không with), <b>answer</b> the phone (không to), <b>attend/join</b> the meeting, <b>submit</b> the report, <b>lack</b> chairs, <b>reach</b> the office.<br>• <b>Nội động từ (V + Prep + N — BẮT BUỘC giới từ):</b> Tự túc, muốn nối danh từ phải mượn giới từ: <b>arrive at/in</b>, <b>participate in</b>, <b>reply/respond to</b>, <b>listen to</b>, <b>comply with</b>, <b>wait for</b>.",
+          "<b>1. Ngoại động từ (Transitive) vs. Nội động từ (Intransitive):</b><br>• <b>Ngoại động từ (V + O — CẤM giới từ):</b> Tác động trực tiếp lên tân ngữ. Bẫy thường gặp: <b>discuss</b> the terms (không about), <b>contact</b> IT (không with), <b>answer</b> the phone (không to), <b>attend/join</b> the meeting, <b>submit</b> the report, <b>lack</b> chairs, <b>reach</b> the office.<br>• <b>Nội động từ (V + Prep + N — BẮT BUỘC giới từ):</b> Tự túc, muốn nối danh từ phải mượn giới từ: <b>arrive at/in</b>, <b>participate in</b>, <b>reply/respond to</b>, <b>listen to</b>, <b>comply with</b>, <b>wait for</b>.",
           "<b>2. Action Verbs (Hành động) vs. Linking Verbs (Động từ nối):</b><br>• <b>Action Verbs + Trạng từ (Adv):</b> work <b>hard</b>, read <b>carefully</b>, move <b>slowly</b>, type <b>fast</b>.<br>• <b>Linking Verbs + Tính từ (Adj) / Danh từ (N):</b> <i>be, seem, become, feel, look, sound, taste, smell, remain, stay</i> đóng vai trò như dấu bằng (=) nối S với đặc điểm của nó → tastes <b>sweet</b>, seems <b>nice</b>, looks <b>angry</b>, sounds <b>great</b>."
         ]
       },
       {
         title: "III. Phân tích 7 Mô hình Câu cơ bản (Từ Lõi đến Mở rộng)",
         table: {
-          headers: ["Mô hình", "Bản chất", "Mức độ Cơ bản → Mở rộng (Chuẩn sách)"],
+          headers: ["Mô hình", "Bản chất", "Mức độ Cơ bản → Mở rộng"],
           rows: [
             ["<b>1. S + V</b>", "Nội động từ tự trọn nghĩa", "<i>The baby is sleeping.</i><br>→ <i>The little baby in the next room is sleeping peacefully on the bed.</i>"],
             ["<b>2. S + V + O</b>", "Ngoại động từ bắt buộc có O", "<i>The company launched a new product.</i><br>→ <i>The software company recently launched a highly innovative product for mobile users.</i>"],
@@ -65,12 +65,12 @@ const LESSON_THEORY = {
   },
   2: {
     badge: "CHẶNG 1 • TRANG 5–8",
-    summary: "Danh từ (Nouns) gọi tên người, vật, nơi chốn, sự việc, ý tưởng — là mỏ neo quan trọng nhất của Tư duy Tuyến tính. Nhận diện đúng 4 nhóm danh từ, ranh giới đếm được – không đếm được, 8 dấu hiệu báo trước và hậu tố đuôi từ giúp chốt đáp án Word Form trong 5 giây!",
+    summary: "Danh từ gọi tên người, vật, nơi chốn, sự việc, ý tưởng và là điểm tựa của Tư duy Tuyến tính. Bài này gồm 4 nhóm danh từ, ranh giới đếm được – không đếm được, 8 dấu hiệu đứng trước danh từ và các hậu tố nhận diện để chốt câu Word Form nhanh.",
     blocks: [
       {
         title: "I. Phân loại 4 Nhóm Danh từ & Đếm được / Không đếm được",
         table: {
-          headers: ["Loại danh từ", "Đặc điểm nhận diện", "Ví dụ chuẩn sách"],
+          headers: ["Loại danh từ", "Đặc điểm nhận diện", "Ví dụ"],
           rows: [
             ["<b>Danh từ chung</b> (Common)", "Chỉ người/vật nói chung, không viết hoa", "<i>dog, house, picture, computer</i>"],
             ["<b>Danh từ riêng</b> (Proper)", "Tên riêng người/địa danh/tổ chức, bắt buộc viết hoa", "<i>Microsoft, Mr. David Green, La Thành Street</i>"],
@@ -81,7 +81,7 @@ const LESSON_THEORY = {
         points: [
           "<b>Lưu ý Danh từ tập hợp:</b> Chia <b>V số ít</b> khi coi là 1 tổng thể (<i>The team <b>is playing</b> well this season</i>); chia <b>V số nhiều</b> khi nhấn mạnh từng cá nhân (<i>The team <b>are arguing</b> about the best strategy</i>).",
           "<b>Danh từ đếm được (Countable):</b> Có số ít (<i>a/an/the</i>) & số nhiều (<i>-s/-es</i>). Bất quy tắc: <i>person → people; child → children; tooth → teeth; foot → feet; mouse → mice</i>. Giữ nguyên 2 dạng: <i><b>aircraft, sheep, fish</b></i> (<i>an aircraft</i> vs. <i>two aircraft</i>).",
-          "<b>Danh từ không đếm được (Uncountable):</b> Không thêm <i>-s/-es</i>, tuyệt đối không đi với <i>a/an</i>: <i>information, equipment, luggage/baggage, furniture, advice, maintenance, compliance, access, news</i>. Muốn đếm dùng đơn vị đo lường: <i>two glasses of milk / a piece of advice</i>."
+          "<b>Danh từ không đếm được (Uncountable):</b> Không thêm <i>-s/-es</i>, không đi với <i>a/an</i>: <i>information, equipment, luggage/baggage, furniture, advice, maintenance, compliance, access, news</i>. Muốn đếm dùng đơn vị đo lường: <i>two glasses of milk / a piece of advice</i>."
         ]
       },
       {
@@ -94,7 +94,7 @@ const LESSON_THEORY = {
       {
         title: "III. Dấu hiệu nhận diện Danh từ qua Hậu tố (Suffixes)",
         table: {
-          headers: ["Hậu tố", "Ví dụ thực chiến", "Hậu tố", "Ví dụ thực chiến"],
+          headers: ["Hậu tố", "Ví dụ", "Hậu tố", "Ví dụ"],
           rows: [
             ["<b>-tion / -ation</b>", "<i>population, presentation, installation</i>", "<b>-ity / -ty</b>", "<i>university, possibility, capacity</i>"],
             ["<b>-ment</b>", "<i>entertainment, improvement, employment</i>", "<b>-ness</b>", "<i>carelessness, happiness, willingness</i>"],
@@ -109,14 +109,14 @@ const LESSON_THEORY = {
   },
   3: {
     badge: "CHẶNG 1 • TRANG 9–11",
-    summary: "Nếu Chủ ngữ (S) là thể xác thì Động từ (V) là trái tim quyết định Thì của câu. Nguyên tắc sinh tử: Một mệnh đề chỉ có duy nhất MỘT Động từ chính (V chính chia thì); To-V và V-ing đứng một mình KHÔNG bao giờ làm V chính.",
+    summary: "Nếu chủ ngữ (S) là phần thân của câu thì động từ (V) là phần quyết định thì. Lưu ý: một mệnh đề chỉ có MỘT động từ chính được chia thì; To-V và V-ing đứng một mình không làm động từ chính.",
     blocks: [
       {
         title: "I. Phân loại Động từ theo Vai trò: V chính vs. Trợ động từ vs. V phụ bị 'giáng cấp'",
         points: [
           "<b>A. Động từ chính (Main / Finite Verbs):</b> Quyết định Thì và hòa hợp số ít/số nhiều với Chủ ngữ. Một câu có thể chứa nhiều động từ, nhưng mỗi mệnh đề chỉ có duy nhất <b>MỘT V chính</b> làm trục thời gian (VD: <i>The CEO <b>signs / will sign</b> the contract</i>).",
           "<b>B. Trợ động từ (Auxiliary / Special Verbs):</b> <i>has/have, do/does/did, am/is/are/was/were, will/would, can/could, should, must</i> — đứng trước V thường để tạo Thì, bị động hoặc nghi vấn. Sau <b>Modal Verbs</b> (<i>will, must, should, can</i>) bắt buộc dùng <b>V0 nguyên mẫu</b>.",
-          "<b>C. Động từ bị 'giáng cấp' (Non-finite: To-V, V-ing):</b> Đứng trơ trọi một mình <b>TUYỆT ĐỐI KHÔNG BAO GIỜ</b> được làm V chính! Chúng không mang Thì mà làm danh từ/tính từ/mục đích.<br>• ❌ <s>The manager working in this room.</s> (Thiếu V chính)<br>• ✅ <i>The manager <b>is working</b> in this room.</i>"
+          "<b>C. Động từ bị 'giáng cấp' (Non-finite: To-V, V-ing):</b> Đứng trơ trọi một mình <b>KHÔNG BAO GIỜ</b> được làm V chính! Chúng không mang Thì mà làm danh từ/tính từ/mục đích.<br>• ❌ <s>The manager working in this room.</s> (Thiếu V chính)<br>• ✅ <i>The manager <b>is working</b> in this room.</i>"
         ]
       },
       {
@@ -138,7 +138,7 @@ const LESSON_THEORY = {
   },
   4: {
     badge: "CHẶNG 1 • TRANG 12–15",
-    summary: "Tính từ (Adjectives) mô tả 'đối tượng đó có tính chất, trạng thái như thế nào'. Bạn cần nắm vững 3 dạng tính từ, 4 vị trí cố định, 12 hậu tố nhận diện, 6 cặp tính từ dễ nhầm và bản chất phân biệt đuôi -ING vs. -ED.",
+    summary: "Tính từ cho biết đối tượng có tính chất, trạng thái như thế nào. Bài này gồm 3 dạng tính từ, 4 vị trí thường gặp, 12 hậu tố nhận diện, 6 cặp dễ nhầm và cách phân biệt đuôi -ING với -ED.",
     blocks: [
       {
         title: "I. 3 Dạng Tính từ, 4 Vị trí cố định & Hậu tố nhận diện",
@@ -149,7 +149,7 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "II. Bảng 6 Cặp Tính từ dễ gây nhầm lẫn (Chuẩn sách Trang 14)",
+        title: "II. Bảng 6 Cặp Tính từ dễ gây nhầm lẫn (Trang 14)",
         table: {
           headers: ["Cặp từ dễ nhầm", "Ý nghĩa & Ví dụ phân biệt"],
           rows: [
@@ -173,7 +173,7 @@ const LESSON_THEORY = {
   },
   5: {
     badge: "CHẶNG 1 • TRANG 16–19",
-    summary: "Trạng từ (Adverbs) là công cụ bổ nghĩa toàn diện nhất (cho Động từ, Tính từ, Trạng từ khác và Cả câu). Kết hợp cùng Tư duy Tuyến tính (Linear Thinking) giúp bạn bóc tách Cụm danh từ dài tìm đúng Danh từ lõi!",
+    summary: "Trạng từ bổ nghĩa cho động từ, tính từ, trạng từ khác và cả câu. Kết hợp với Tư duy Tuyến tính (Linear Thinking), bạn sẽ bóc được cụm danh từ dài để tìm danh từ lõi.",
     blocks: [
       {
         title: "I. Cách thành lập, Ngoại lệ & 4 Vị trí vàng của Trạng từ",
@@ -206,7 +206,7 @@ const LESSON_THEORY = {
   },
   6: {
     badge: "CHẶNG 1 • TRANG 20–25",
-    summary: "Đại từ (Pronouns) thay thế cho danh từ/cụm danh từ giúp tránh lặp từ và tạo liên kết mạch lạc. Nắm chắc bảng 5 cột Đại từ nhân xưng và quy tắc chia động từ của 3 nhóm Đại từ bất định giúp bạn ăn trọn điểm Part 5 & 6.",
+    summary: "Đại từ thay cho danh từ hoặc cụm danh từ để tránh lặp và giữ câu mạch lạc. Cần nắm bảng 5 cột đại từ nhân xưng và cách chia động từ với 3 nhóm đại từ bất định để làm tốt Part 5 & 6.",
     blocks: [
       {
         title: "I. 3 Vị trí trọng yếu & Bảng biến đổi 5 Cột Đại từ Nhân xưng",
@@ -227,7 +227,7 @@ const LESSON_THEORY = {
       {
         title: "II. Hệ thống 3 Nhóm Đại từ Bất định (Quy tắc Hòa hợp Động từ)",
         table: {
-          headers: ["Nhóm Đại từ", "Từ khóa cốt lõi", "Ví dụ chuẩn sách"],
+          headers: ["Nhóm Đại từ", "Từ khóa cốt lõi", "Ví dụ"],
           rows: [
             ["<b>1. Luôn chia SỐ ÍT</b>", "Đuôi <b>-one / -body / -thing</b> (<i>everyone, everything, someone, nobody, nothing...</i>), <b>either, neither, another, other, each, one, much, little, less</b>", "<i><b>Everything was</b> ready for the show.</i><br><i><b>Either is</b> fine. / <b>Neither is</b> good.</i><br><i><b>Much has</b> happened. / <b>Less is</b> more.</i>"],
             ["<b>2. Luôn chia SỐ NHIỀU</b>", "<b>both, many, few, fewer, several, others</b>", "<i><b>Many have</b> come already.</i><br><i><b>Several have</b> left the meeting.</i><br><i>Tom goes home while <b>the others go</b> shopping.</i>"],
@@ -247,12 +247,12 @@ const LESSON_THEORY = {
   },
   7: {
     badge: "CHẶNG 1 • TRANG 26–28",
-    summary: "Mạo từ (Articles: a / an / the / Ø) cho biết danh từ đang được nhắc tới chung chung hay cụ thể. Chọn đúng 'a' hay 'an' dựa vào ÂM PHÁT ÂM chứ không nhìn mặt chữ, và ghi nhớ 10 trường hợp bắt buộc dùng 'the' cùng ngoại lệ mục đích của Ø.",
+    summary: "Mạo từ (a / an / the / Ø) cho biết danh từ được nhắc chung chung hay cụ thể. Chọn a/an theo ÂM đọc chứ không theo mặt chữ; ghi nhớ 10 trường hợp dùng 'the' và các trường hợp dùng Ø.",
     blocks: [
       {
         title: "I. Mạo từ Bất định A / AN (Đứng trước Danh từ Đếm được SỐ ÍT)",
         table: {
-          headers: ["Quy tắc chọn theo ÂM ĐỌC", "Trường hợp cụ thể", "Ví dụ chuẩn sách"],
+          headers: ["Quy tắc chọn theo ÂM ĐỌC", "Trường hợp cụ thể", "Ví dụ"],
           rows: [
             ["<b>Dùng AN</b><br>(Trước âm Nguyên âm)", "• Nguyên âm phát âm rõ (u, e, o, a, i)<br>• Từ có <b>âm 'h' câm</b><br>• Từ viết tắt đọc bắt đầu bằng nguyên âm", "<i>an apple, an elephant, an orange</i><br><i><b>an hour, an heir</b></i><br><i><b>an SOS, an MBA</b></i>"],
             ["<b>Dùng A</b><br>(Trước âm Phụ âm)", "• Phụ âm thông thường<br>• Bắt đầu bằng <i>u, eu, y, h</i> nhưng đọc là <b>/j/</b>", "<i>a house, a dog, a girl</i><br><i><b>a university, a European city, a uniform</b></i>"]
@@ -273,22 +273,22 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "III. Không dùng Mạo từ (Zero Article – Ø) & Lưu ý sinh tử về Mục đích",
+        title: "III. Không dùng Mạo từ (Zero Article – Ø) & Lưu ý quan trọng về Mục đích",
         points: [
           "<b>4 nhóm dùng Ø:</b> Tên riêng thông thường (<i>Susan, New York</i>) • Bữa ăn & Ngày lễ (<i>had Ø breakfast, Christmas, Thanksgiving</i>) • Môn thể thao & Môn học (<i>play Ø baseball, study Ø Mathematics</i>) • Danh từ trừu tượng / số nhiều nói chung (<i>Ø Love is important; Ø Dogs are friendly</i>).",
-          "<b>⚠️ Lưu ý sinh tử (Sự khác biệt về Mục đích):</b><br>• <b>Đúng mục đích thiết kế ban đầu → dùng Ø:</b> <i>Students go to <b>Ø school</b> every day</i> (đi học); <i>He was taken to <b>Ø hospital</b></i> (đi chữa bệnh).<br>• <b>Khác mục đích ban đầu → dùng THE:</b> <i>The parents went to <b>the school</b> for a meeting</i> (phụ huynh đến trường để họp, không phải để học!)."
+          "<b>⚠️ Lưu ý quan trọng (Sự khác biệt về Mục đích):</b><br>• <b>Đúng mục đích thiết kế ban đầu → dùng Ø:</b> <i>Students go to <b>Ø school</b> every day</i> (đi học); <i>He was taken to <b>Ø hospital</b></i> (đi chữa bệnh).<br>• <b>Khác mục đích ban đầu → dùng THE:</b> <i>The parents went to <b>the school</b> for a meeting</i> (phụ huynh đến trường để họp, không phải để học!)."
         ]
       }
     ]
   },
   8: {
     badge: "CHẶNG 1 • TRANG 29–35",
-    summary: "Giới từ (Prepositions) là cầu nối ngữ cảnh về thời gian, nơi chốn, hướng di chuyển và cách thức. Cần thuộc lòng nguyên tắc 3 thành phần sau giới từ, 5 hình thái cấu tạo, các cặp bẫy thời gian/nơi chốn và 3 nhóm Collocations cố định.",
+    summary: "Giới từ nối các thành phần về thời gian, nơi chốn, hướng di chuyển và cách thức. Cần nắm quy tắc 3 thành phần theo sau giới từ, 5 hình thái cấu tạo, các cặp dễ nhầm về thời gian/nơi chốn và 3 nhóm collocation cố định.",
     blocks: [
       {
         title: "I. Quy tắc nền tảng & 5 Hình thái Cấu tạo Giới từ",
         points: [
-          "<b>Nguyên tắc bất di bất dịch:</b> Sau giới từ <b>TUYỆT ĐỐI KHÔNG dùng V0</b> — chỉ dùng: (1) <b>Danh từ</b> (<i>in the office</i>), (2) <b>Đại từ tân ngữ</b> (<i>with him, for them</i>), hoặc (3) <b>V-ing</b> (<i>interested in learning, look forward to meeting you</i>).",
+          "<b>Quy tắc cố định:</b> Sau giới từ <b>KHÔNG dùng V0</b> — chỉ dùng: (1) <b>Danh từ</b> (<i>in the office</i>), (2) <b>Đại từ tân ngữ</b> (<i>with him, for them</i>), hoặc (3) <b>V-ing</b> (<i>interested in learning, look forward to meeting you</i>).",
           "<b>5 Dạng thức Giới từ:</b><br>1. <b>Đơn:</b> <i>in, on, at, for, to, with, by, from, of, off, through, till, up</i>.<br>2. <b>Đôi:</b> <i>into, onto, upon, within, without</i>.<br>3. <b>Ghép (tiền tố a-/be-):</b> <i>across, along, among, around, before, behind, below, beneath, beside, between, beyond, underneath</i>.<br>4. <b>Phân từ (hóa thạch từ V-ing/V-ed):</b> <i>regarding, concerning, including, excluding, following, given</i>.<br>5. <b>Cụm giới từ:</b> <i>in front of, because of, in spite of, on behalf of, in accordance with, in addition to</i>."
         ]
       },
@@ -303,7 +303,7 @@ const LESSON_THEORY = {
         }
       },
       {
-        title: "III. 3 Nhóm Collocations Giới từ Cố định (Chuẩn sách Trang 34–35)",
+        title: "III. 3 Nhóm Collocations Giới từ Cố định (Trang 34–35)",
         points: [
           "<b>1. Động từ + Giới từ:</b> <i>participate <b>in</b>, succeed <b>in</b>, specialize <b>in</b></i> • <i>apply <b>for</b>, look <b>for</b></i> • <i>depend <b>on</b>, focus <b>on</b></i> • <i>deal <b>with</b>, provide <b>with</b></i> • <i>belong <b>to</b>, look forward <b>to</b> (+ V-ing)</i> • <i>look <b>after</b></i>.",
           "<b>2. Tính từ + Giới từ:</b> <i>interested <b>in</b></i> • <i>responsible <b>for</b>, famous <b>for</b></i> • <i>satisfied <b>with</b></i> • <i>similar <b>to</b></i> • <i>different <b>from</b></i> • <i>worried <b>about</b></i> • <i>good <b>at</b></i> • <i>proud <b>of</b>, aware <b>of</b></i>.",
@@ -314,7 +314,7 @@ const LESSON_THEORY = {
   },
   9: {
     badge: "CHẶNG 2 • TRANG 36–41",
-    summary: "Khung thì Hiện tại gồm 4 thì: Hiện tại đơn, Hiện tại tiếp diễn, Hiện tại hoàn thành và Hiện tại hoàn thành tiếp diễn. Nắm vững nhóm Động từ trạng thái (Stative Verbs), cặp gone to vs. been to và 7 cặp mệnh đề phối thì sẽ giúp bạn xử lý chuẩn xác mọi bài tập.",
+    summary: "Khung thì Hiện tại gồm 4 thì: hiện tại đơn, tiếp diễn, hoàn thành và hoàn thành tiếp diễn. Cần nắm nhóm động từ trạng thái (Stative Verbs), cặp gone to / been to và 7 cặp mệnh đề phối thì.",
     blocks: [
       {
         title: "I. Hiện tại đơn & Hiện tại tiếp diễn (Cách dùng, Công thức & Stative Verbs)",
@@ -340,7 +340,7 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "III. 7 Cặp Mệnh đề Hiện tại Kinh điển (Chuẩn sách Trang 40–41)",
+        title: "III. 7 Cặp Mệnh đề Hiện tại Kinh điển (Trang 40–41)",
         points: [
           "<b>1. Song song hiện tại:</b> <code>While + S + am/is/are V-ing, S + am/is/are V-ing</code> (<i>While the manager is presenting, the staff are taking notes</i>).",
           "<b>2. Thói quen / Sự thật:</b> <code>When/If + S + V(s/es), S + V(s/es)</code> (<i>When the company launches a product, sales usually increase</i>).",
@@ -353,7 +353,7 @@ const LESSON_THEORY = {
   },
   10: {
     badge: "CHẶNG 2 • TRANG 42–46",
-    summary: "Khung thì Quá khứ gồm 4 thì: Quá khứ đơn, Quá khứ tiếp diễn, Quá khứ hoàn thành và Quá khứ hoàn thành tiếp diễn. Chìa khóa ăn điểm nằm ở 6 cấu trúc phối thì trên trục thời gian quá khứ (bao gồm cả đảo ngữ Hardly/No sooner).",
+    summary: "Khung thì Quá khứ gồm 4 thì: quá khứ đơn, tiếp diễn, hoàn thành và hoàn thành tiếp diễn. Trọng tâm là 6 cấu trúc phối thì trên trục thời gian quá khứ, kể cả đảo ngữ Hardly / No sooner.",
     blocks: [
       {
         title: "I. Quá khứ đơn & Quá khứ tiếp diễn",
@@ -377,9 +377,9 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "III. 6 Cặp Mệnh đề Phối thì Quá khứ Kinh điển (Chuẩn sách Trang 46)",
+        title: "III. 6 Cặp Mệnh đề Phối thì Quá khứ Kinh điển (Trang 46)",
         table: {
-          headers: ["Trường hợp", "Cấu trúc phối thì", "Ví dụ chuẩn sách"],
+          headers: ["Trường hợp", "Cấu trúc phối thì", "Ví dụ"],
           rows: [
             ["<b>1. Đang diễn ra → Xen vào</b>", "<code>S + was/were V-ing + when + S + V2/ed</code>", "<i>We <b>were discussing</b> the budget when the boss <b>walked</b> in.</i>"],
             ["<b>2. Song song quá khứ</b>", "<code>While + S + was/were V-ing, S + was/were V-ing</code>", "<i>While the design team <b>was creating</b> the layout, the content team <b>was writing</b> the text.</i>"],
@@ -394,12 +394,12 @@ const LESSON_THEORY = {
   },
   11: {
     badge: "CHẶNG 2 • TRANG 47–50",
-    summary: "Khung thì Tương lai phân định rõ theo mức độ chắc chắn (Will vs. Be going to vs. Be V-ing), trục thời gian hoàn tất trước mốc tương lai (By + mốc tương lai) và nguyên tắc sinh tử: KHÔNG dùng 'will' trong mệnh đề thời gian!",
+    summary: "Thì Tương lai phân biệt theo mức độ chắc chắn (will / be going to / be V-ing) và theo mốc hoàn tất (by + mốc tương lai). Lưu ý quan trọng: KHÔNG dùng 'will' trong mệnh đề thời gian.",
     blocks: [
       {
         title: "I. Phân biệt bản chất: Tương lai đơn, Tương lai gần & Tương lai tiếp diễn",
         table: {
-          headers: ["Thì & Công thức", "Bản chất cốt lõi", "Dấu hiệu & Ví dụ chuẩn sách"],
+          headers: ["Thì & Công thức", "Bản chất cốt lõi", "Dấu hiệu & Ví dụ"],
           rows: [
             ["<b>Tương lai đơn</b><br><code>S + will/shall + V0</code>", "• Quyết định nảy sinh <b>ngay lúc nói</b> (<i>We are out of paper? I will order some right now</i>)<br>• Dự đoán chủ quan (<i>I believe...</i>)<br>• Đề nghị, yêu cầu, lời hứa", "<i>tomorrow, next day/week/month, someday, soon</i><br><i>I promise I <b>will submit</b> the report before 5 p.m.</i>"],
             ["<b>Tương lai gần</b><br><code>S + am/is/are + going to V0</code><br><i>(hoặc <code>be + V-ing</code> chốt 100%)</i>", "• Kế hoạch/dự định sắp xếp <b>từ trước</b><br>• Dự đoán <b>có căn cứ bằng chứng</b> ở hiện tại (<i>The sky is very black. It's going to snow</i>)", "<i>Stocks are dropping rapidly; we <b>are going to face</b> a crisis.</i><br><i>My father <b>is retiring</b> next month.</i>"],
@@ -415,9 +415,9 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "III. 7 Cấu trúc Phối thì Hiện tại – Tương lai (Chuẩn sách Trang 50)",
+        title: "III. 7 Cấu trúc Phối thì Hiện tại – Tương lai (Trang 50)",
         points: [
-          "<b>⚠️ Nguyên tắc sinh tử:</b> Trong mệnh đề thời gian bắt đầu bằng <b>When, After, Before, As soon as, Until, By the time</b> → <b>TUYỆT ĐỐI KHÔNG dùng <i>will</i></b>, bắt buộc lùi về Hiện tại đơn hoặc Hiện tại hoàn thành!",
+          "<b>⚠️ Nguyên tắc quan trọng:</b> Trong mệnh đề thời gian bắt đầu bằng <b>When, After, Before, As soon as, Until, By the time</b> → <b>KHÔNG dùng <i>will</i></b>, bắt buộc lùi về Hiện tại đơn hoặc Hiện tại hoàn thành!",
           "<b>1. Mệnh đề thời gian cơ bản:</b> <code>When/As soon as/Until + S + V(HTĐ), S + will + V0</code> (<i>I will call you as soon as I arrive</i>).",
           "<b>2. Điều kiện loại 1:</b> <code>If + S + V(HTĐ), S + will + V0</code>.",
           "<b>3. Đang diễn ra TL → Xen vào:</b> <code>S + will be V-ing + when + S + V(HTĐ)</code>.",
@@ -431,12 +431,12 @@ const LESSON_THEORY = {
   },
   12: {
     badge: "CHẶNG 2 • TRANG 51–55",
-    summary: "Khi 2 động từ đi liền nhau, động từ đứng sau không còn chia thì nữa mà chuyển thành 1 trong 3 dạng: V0 (nguyên mẫu không to), V-ing (Danh động từ) hoặc To-V (nguyên mẫu có to). Cần đặc biệt thuộc bảng 6 động từ đổi nghĩa!",
+    summary: "Khi hai động từ đi liền nhau, động từ sau không chia thì mà ở một trong ba dạng: V0, V-ing hoặc To-V. Cần thuộc bảng 6 động từ đổi nghĩa tùy dạng đi kèm.",
     blocks: [
       {
         title: "I. Bản đồ 3 Dạng thức: V0 — V-ing — To-V",
         table: {
-          headers: ["Dạng thức", "Cấu trúc & Nhóm từ bắt buộc nhớ (Chuẩn sách)", "Ví dụ minh họa"],
+          headers: ["Dạng thức", "Cấu trúc & Nhóm từ bắt buộc nhớ", "Ví dụ minh họa"],
           rows: [
             ["<b>1. V0</b><br>(Bare Infinitive)", "• Sau <b>Modal Verbs</b> (<i>can, must, should, might...</i>)<br>• Khuyên/Ưu tiên: <b>had better + V0</b>; <b>would rather + V0</b><br>• Sai khiến: <b>make / let / have + O + V0</b><br>• Giác quan: <b>see / hear / feel / notice / watch + O + V0</b><br>• Đặc biệt: <b>help + (O) + V0 / to V</b>", "<i>You'd better <b>leave</b> now.</i><br><i>The manager made him <b>redo</b> it.</i><br><i>I saw him <b>leave</b> the building.</i><br><i>She helped me <b>(to) fix</b> it.</i>"],
             ["<b>2. V-ing</b><br>(Gerund)", "• Chủ ngữ (V chia ít) & Bổ ngữ sau <i>be</i><br>• Sau mọi Giới từ + <b>cụm <i>to</i> là giới từ:</b> <i>look forward to, be used to, object to, be committed to + V-ing</i><br>• <b>Động từ + V-ing:</b> <i>avoid, mind, enjoy, admit, consider, deny, finish, keep, postpone, practise, quit, suggest, risk, miss, dislike/can't stand, recommend</i><br>• <b>Cụm cố định + V-ing:</b> <i>It's no use/no good, (not) worth, have difficulty/trouble, spend/waste (time/money), be busy, do/would you mind, what/how about, go + V-ing</i>", "<i><b>Swimming</b> helps me relax.</i><br><i>I look forward to <b>meeting</b> you.</i><br><i>He admitted <b>taking</b> the money.</i>"],
@@ -462,7 +462,7 @@ const LESSON_THEORY = {
   },
   13: {
     badge: "CHẶNG 2 • TRANG 56–60",
-    summary: "Câu Bị động (Passive Voice) nhấn mạnh vào hành động hoặc đối tượng chịu tác động. Điều kiện tiên quyết là Ngoại động từ, và nguyên tắc vàng: 'To be' gánh Thì + V3/ed giữ nguyên!",
+    summary: "Câu bị động nhấn mạnh hành động hoặc đối tượng chịu tác động. Chỉ ngoại động từ mới chuyển được sang bị động; quy tắc cốt lõi: 'be' mang thì, động từ chính giữ dạng V3/ed.",
     blocks: [
       {
         title: "I. Nguyên tắc chuyển đổi & Bảng Bị động 12 Thì + Modal / V phụ",
@@ -473,9 +473,9 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "II. 5 Cấu trúc Bị động Đặc biệt thường gặp (Chuẩn sách Trang 59–60)",
+        title: "II. 5 Cấu trúc Bị động Đặc biệt thường gặp (Trang 59–60)",
         table: {
-          headers: ["Cấu trúc đặc biệt", "Công thức & Quy tắc", "Ví dụ chuẩn sách"],
+          headers: ["Cấu trúc đặc biệt", "Công thức & Quy tắc", "Ví dụ"],
           rows: [
             ["<b>1. Hai Tân ngữ</b><br>(<i>give, send, award, lend, offer, buy, show</i>)", "• Cách 1 (Ưu tiên đưa Người lên): <code>IO + be V3 + DO</code><br>• Cách 2 (Đưa Vật lên + <i>to/for</i>): <code>DO + be V3 + to/for + IO</code>", "<i><b>I was given</b> a bonus by the manager.</i><br><i><b>A bonus was given to me</b> by the manager.</i>"],
             ["<b>2. Động từ Tường thuật</b><br>(<i>say, believe, think, expect, report, consider, know</i>)", "• Cách 1: <code>It + be + V3/ed + that + MĐ</code><br>• Cách 2 (cùng thì): <code>S + be + V3/ed + to V0</code><br>• Cách 2 (trước thì): <code>S + be + V3/ed + to have V3/ed</code>", "<i><b>It is said that</b> he is very rich.</i><br><i>He <b>is said to be</b> very rich.</i><br><i>He <b>is said to have been</b> very rich.</i>"],
@@ -489,16 +489,16 @@ const LESSON_THEORY = {
   },
   14: {
     badge: "CHẶNG 2 • TRANG 61–64",
-    summary: "Hệ thống Câu hỏi gồm 4 nhóm chính: Yes/No, Wh-Questions (phân biệt hỏi Chủ ngữ vs. Tân ngữ), Câu hỏi lồng ghép (Embedded Questions — cực hay bẫy đảo ngữ ở Part 5) và Câu hỏi đuôi (Tag Questions).",
+    summary: "Câu hỏi gồm 4 nhóm: Yes/No, Wh- (phân biệt hỏi chủ ngữ và hỏi tân ngữ), câu hỏi lồng (Embedded Questions — hay gặp bẫy đảo ngữ ở Part 5) và câu hỏi đuôi (Tag Questions).",
     blocks: [
       {
         title: "I. Bản đồ 4 Nhóm Câu hỏi trong Tiếng Anh",
         table: {
-          headers: ["Loại câu hỏi", "Công thức & Nguyên tắc cốt lõi", "Ví dụ chuẩn sách"],
+          headers: ["Loại câu hỏi", "Công thức & Nguyên tắc cốt lõi", "Ví dụ"],
           rows: [
             ["<b>1. Yes / No Questions</b>", "<code>Trợ V / Modal + S + V?</code><br>Trả lời ngắn: <i>Yes, S + trợ V / No, S + trợ V + not</i> (hoặc trả lời gián tiếp thẳng vào vấn đề).", "<i>Will the committee decide today? → No, it won't.</i><br><i>Isn't Lan going today? → Yes, she is.</i>"],
             ["<b>2. Wh-Questions</b><br>(3 tiểu nhóm)", "• <b>Hỏi Chủ ngữ (KHÔNG mượn trợ V):</b> <code>Who / What + V?</code><br>• <b>Hỏi Tân ngữ:</b> <code>Whom / What + trợ V + S + V?</code><br>• <b>Hỏi Bổ ngữ/Trạng ngữ:</b> <code>When/Where/Why/How + trợ V + S + V?</code>", "<i><b>Who opened</b> the door? / <b>What happened</b>?</i><br><i><b>Whom does</b> Ana know from the UK?</i><br><i><b>How did</b> Maria get to school?</i>"],
-            ["<b>3. Câu hỏi Lồng ghép</b><br>(Embedded Questions)", "<code>Câu chính + Wh-word + S + V</code><br>⚠️ <b>TUYỆT ĐỐI KHÔNG đảo trợ động từ</b> ở mệnh đề phụ! Mở rộng: <i>how often, how far, what time, whose + N</i>.", "✅ <i>Do you know <b>where he went</b>?</i><br>❌ <s>Do you know where did he go?</s><br>✅ <i>Could you tell me <b>what time it is</b>?</i>"],
+            ["<b>3. Câu hỏi Lồng ghép</b><br>(Embedded Questions)", "<code>Câu chính + Wh-word + S + V</code><br>⚠️ <b>KHÔNG đảo trợ động từ</b> ở mệnh đề phụ! Mở rộng: <i>how often, how far, what time, whose + N</i>.", "✅ <i>Do you know <b>where he went</b>?</i><br>❌ <s>Do you know where did he go?</s><br>✅ <i>Could you tell me <b>what time it is</b>?</i>"],
             ["<b>4. Câu hỏi Đuôi</b><br>(Tag Questions)", "<code>MĐ chính (+), trợ V (-) + Đại từ?</code> (và ngược lại)<br>Chủ ngữ đuôi quy về Đại từ nhân xưng (hoặc <i>there</i>); trợ V khớp Thì mệnh đề chính.", "<i>He should stay in bed, <b>shouldn't he</b>?</i><br><i>You won't be leaving, <b>will you</b>?</i><br><i>There are 28 days in Feb, <b>aren't there</b>?</i>"]
           ]
         }
@@ -507,12 +507,12 @@ const LESSON_THEORY = {
   },
   15: {
     badge: "CHẶNG 2 • TRANG 65–68",
-    summary: "Câu Điều kiện (Conditionals) gồm 2 mệnh đề (If-clause & Main clause — đứng đầu có dấu phẩy, đứng sau bỏ dấu phẩy). Ngoài 3 loại cơ bản, TOEIC rất hay kiểm tra Câu điều kiện hỗn hợp (3–2 & 2–3), Đảo ngữ bỏ IF và Unless.",
+    summary: "Câu điều kiện có hai mệnh đề (If-clause và mệnh đề chính); If-clause đứng đầu thì có dấu phẩy, đứng sau thì bỏ. Ngoài 3 loại cơ bản, TOEIC thường hỏi câu điều kiện hỗn hợp (3–2 và 2–3), đảo ngữ bỏ IF và Unless.",
     blocks: [
       {
         title: "I. 3 Loại Cơ bản & 2 Dạng Hỗn hợp (Mixed Conditionals)",
         table: {
-          headers: ["Loại", "Bản chất", "Công thức chuẩn", "Ví dụ chuẩn sách"],
+          headers: ["Loại", "Bản chất", "Công thức chuẩn", "Ví dụ"],
           rows: [
             ["<b>Loại 1</b><br>(Có thật HT/TL)", "Khả thi ở hiện tại/tương lai", "<code>If + S + V(HTĐ), S + will/can/may/should + V0</code> (hoặc <code>V0</code> mệnh lệnh)", "<i>If you see Mr. Nam, <b>tell</b> him to call me.</i>"],
             ["<b>Loại 2</b><br>(Trái Hiện tại)", "Tưởng tượng trái thực tế hiện tại (ưu tiên <b>were</b> cho mọi ngôi)", "<code>If + S + V2/ed (were), S + would/could/might + V0</code>", "<i>If she <b>were</b> taller, she <b>would be</b> a model.</i>"],
@@ -525,7 +525,7 @@ const LESSON_THEORY = {
       {
         title: "II. Đảo ngữ Câu Điều kiện (Bỏ IF) & Thay thế bằng UNLESS",
         table: {
-          headers: ["Loại", "Công thức Đảo ngữ (Inversion)", "Ví dụ chuẩn sách"],
+          headers: ["Loại", "Công thức Đảo ngữ (Inversion)", "Ví dụ"],
           rows: [
             ["<b>Loại 1</b>", "<code>Should + S + V0, S + will + V0 / V0</code>", "<i><b>Should you need</b> help, call me.</i>"],
             ["<b>Loại 2</b>", "<code>Were + S + to V0 / (Adj/N), S + would + V0</code>", "<i><b>Were I to have</b> more time, I would learn French.</i>"],
@@ -540,20 +540,20 @@ const LESSON_THEORY = {
   },
   16: {
     badge: "CHẶNG 2 • TRANG 69–74",
-    summary: "Câu So sánh (Comparisons) trải từ 3 cấp độ cơ bản (Bằng – Hơn/Kém – Nhất) đến các cấu trúc nâng cao hay xuất hiện ở mức 700–900+: so sánh với Danh từ, từ nhấn mạnh mức độ, So sánh bội số, So sánh kép và So sánh tăng tiến.",
+    summary: "Câu so sánh đi từ 3 cấp độ cơ bản (bằng – hơn/kém – nhất) đến các cấu trúc nâng cao ở mức 700–900+: so sánh với danh từ, từ nhấn mạnh mức độ, so sánh bội số, so sánh kép và so sánh tăng tiến.",
     blocks: [
       {
         title: "I. So sánh Bằng, Không bằng, 'The same... as' & 'Different from'",
         points: [
           "<b>Khẳng định & Phủ định:</b> <code>as + Adj/Adv + as</code> • <code>not as/so + Adj/Adv + as</code> (<i>This dress is not as expensive as that one</i>).",
           "<b>Biến thể Danh từ:</b> <code>the same + (Noun) + as</code> (<i>My house is <b>the same height as</b> his</i>) • <b>Tương phản:</b> <code>different from</code> (<i>My management style is <b>different from</b> hers</i>).",
-          "<b>Bảng 6 cặp đổi Adj ↔ Noun chuẩn sách:</b> <i>high/tall ↔ <b>height</b></i> • <i>long ↔ <b>length</b></i> • <i>wide ↔ <b>width</b></i> • <i>deep ↔ <b>depth</b></i> • <i>heavy ↔ <b>weight</b></i> • <i>big/small ↔ <b>size</b></i>."
+          "<b>Bảng 6 cặp đổi Adj ↔ Noun:</b> <i>high/tall ↔ <b>height</b></i> • <i>long ↔ <b>length</b></i> • <i>wide ↔ <b>width</b></i> • <i>deep ↔ <b>depth</b></i> • <i>heavy ↔ <b>weight</b></i> • <i>big/small ↔ <b>size</b></i>."
         ]
       },
       {
         title: "II. So sánh Hơn/Kém, So sánh Nhất & Bảng Bất quy tắc",
         table: {
-          headers: ["Cấp độ", "Công thức & Mở rộng chuẩn sách", "Lưu ý & Từ bổ trợ"],
+          headers: ["Cấp độ", "Công thức & Mở rộng", "Lưu ý & Từ bổ trợ"],
           rows: [
             ["<b>So sánh Hơn / Kém</b>", "• Ngắn (1 âm tiết): <code>Adj/Adv-er + than</code><br>• Dài (≥ 2 âm tiết & trạng từ <i>-ly</i>): <code>more/less + Adj/Adv + than</code><br>• Với Danh từ: <code>more + N</code> • <code>fewer + N đếm được nhiều</code> • <code>less + N không đếm được</code>", "• <b>Chênh lệch lớn:</b> <i>much, far, a lot, even, still</i> + SS hơn<br>• <b>Chênh lệch nhỏ:</b> <i>a bit, a little, slightly</i> + SS hơn<br>(<i>much faster / far more expensive / a little cheaper</i>)"],
             ["<b>So sánh Nhất</b><br>(≥ 3 đối tượng)", "• Ngắn: <code>the + Adj/Adv-est + in/of</code><br>• Dài: <code>the most / the least + Adj/Adv + in/of</code><br>• <code>one of the + SS nhất + N số nhiều + V SỐ ÍT</code><br>• Kết hợp HTHT: <i>the most boring book I have ever read</i>", "• <b>in</b> + N số ít chỉ phạm vi/tổ chức (<i>in the class/world/company</i>)<br>• <b>of</b> + khoảng thời gian / nhóm N số nhiều (<i>of all candidates, of the year</i>)"],
@@ -573,7 +573,7 @@ const LESSON_THEORY = {
   },
   17: {
     badge: "CHẶNG 3 • TRANG 75–80",
-    summary: "Giới từ kết nối các thành phần bên trong 1 mệnh đề, còn Liên từ (Conjunctions) kết nối các mệnh đề thành câu ghép/câu phức. Nắm vững FANBOYS, 5 cặp Liên từ tương quan, 5 nhóm Liên từ phụ thuộc – Trạng từ liên kết và ranh giới sinh tử Liên từ vs. Giới từ.",
+    summary: "Giới từ nối các thành phần trong một mệnh đề, còn liên từ nối các mệnh đề thành câu ghép, câu phức. Cần nắm FANBOYS, 5 cặp liên từ tương quan, 5 nhóm liên từ phụ thuộc, trạng từ liên kết và cách phân biệt liên từ với giới từ.",
     blocks: [
       {
         title: "I. Liên từ Kết hợp (FANBOYS) & 5 Cặp Liên từ Tương quan",
@@ -596,7 +596,7 @@ const LESSON_THEORY = {
         }
       },
       {
-        title: "III. Ranh giới sinh tử & 5 Từ mang 'Hai thân phận' (Trang 79–80)",
+        title: "III. Ranh giới & 5 Từ mang 'Hai thân phận' (Trang 79–80)",
         points: [
           "<b>Liên từ (+ S + V) vs. Giới từ (+ Cụm N / V-ing):</b><br>• Bởi vì: <i>Because / Since / As + S+V</i> >< <i><b>Because of / Due to / Owing to / On account of</b> + Cụm N</i>.<br>• Mặc dù: <i>Although / Even though + S+V</i> >< <i><b>Despite / In spite of</b> + Cụm N</i>.<br>• Trong khi: <i>While + S+V</i> >< <i><b>During</b> + Cụm N</i>.",
           "<b>5 Từ vừa là Liên từ (+ S+V) vừa là Giới từ (+ N/V-ing):</b> <b>Before, After, Until/Till, Since, As</b>.<br>• Đặc biệt lưu ý từ <b>AS:</b> Khi là Giới từ (+ N) chỉ có 1 nghĩa <b>'Với tư cách là / bằng nghề'</b> (<i>He works as a manager</i>); khi là Liên từ (+ S+V) dịch là <i>Khi / Bởi vì / Như là</i>."
@@ -606,12 +606,12 @@ const LESSON_THEORY = {
   },
   18: {
     badge: "CHẶNG 3 • TRANG 81–84",
-    summary: "Bản chất Mệnh đề quan hệ chính là một 'Mệnh đề Tính từ' gắn sau danh từ làm nhãn dán giải thích. Nắm vững 5 Đại từ, 3 Trạng từ quan hệ, 5 hình thức rút gọn và kỹ thuật Linear Thinking 4 bước giúp bạn không bao giờ nhầm V rút gọn với V chính!",
+    summary: "Mệnh đề quan hệ là một 'mệnh đề tính từ' đứng sau danh từ để giải thích cho danh từ đó. Bài gồm 5 đại từ, 3 trạng từ quan hệ, 5 hình thức rút gọn và kỹ thuật Linear Thinking 4 bước để không nhầm V rút gọn với V chính.",
     blocks: [
       {
         title: "I. Hệ thống Đại từ & Trạng từ Quan hệ + Quy tắc mở rộng",
         table: {
-          headers: ["Từ quan hệ", "Chức năng & Tương đương", "Ví dụ chuẩn sách"],
+          headers: ["Từ quan hệ", "Chức năng & Tương đương", "Ví dụ"],
           rows: [
             ["<b>WHO / WHOM</b>", "• <b>WHO:</b> Chỉ người (S hoặc O)<br>• <b>WHOM:</b> Chỉ người (chỉ làm O)", "<i>The man <b>who</b> is standing over there...</i><br><i>The woman <b>whom</b> you talked to yesterday...</i>"],
             ["<b>WHICH / THAT</b>", "• <b>WHICH:</b> Chỉ vật (hoặc thay cả mệnh đề trước sau dấu phẩy)<br>• <b>THAT:</b> Người & Vật (<b>⚠️ CẤM dùng sau dấu phẩy!</b>)", "<i>She can't come, <b>which</b> makes me sad.</i><br><i>The woman <b>that</b> lived here before us...</i>"],
@@ -624,7 +624,7 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "II. 5 Hình thức Giản lược Mệnh đề Quan hệ (Chuẩn sách Trang 83)",
+        title: "II. 5 Hình thức Giản lược Mệnh đề Quan hệ (Trang 83)",
         points: [
           "<b>1. Rút gọn Chủ động → V-ing:</b> <i>the famous man <s>who visited</s> → <b>visiting</b> him.</i>",
           "<b>2. Rút gọn Bị động → V3/ed:</b> <i>The book <s>which is</s> <b>written</b> by Mr. A is interesting.</i>",
@@ -637,19 +637,19 @@ const LESSON_THEORY = {
         title: "III. Ứng dụng Linear Thinking 4 bước tránh bẫy V rút gọn (Trang 84)",
         points: [
           "<b>Câu mẫu:</b> <i>\"The financial report _______ by the accounting department yesterday reveals a significant drop in revenue.\"</i> (A. prepare / B. preparing / C. <b>prepared</b> / D. prepares).",
-          "• <b>Bước 1 (Tìm mỏ neo V chính):</b> Chủ ngữ <i>The financial report</i> đã có V chính là <b>reveals</b> → khoảng trống tuyệt đối KHÔNG chia thì (loại A, D).<br>• <b>Bước 2 (Xét Chủ động/Bị động):</b> Báo cáo tài chính ĐƯỢC chuẩn bị (<i>by the accounting department</i>) → chọn rút gọn bị động <b>(C) prepared</b> (= <i>which was prepared</i>)!"
+          "• <b>Bước 1 (Tìm mỏ neo V chính):</b> Chủ ngữ <i>The financial report</i> đã có V chính là <b>reveals</b> → khoảng trống KHÔNG chia thì (loại A, D).<br>• <b>Bước 2 (Xét Chủ động/Bị động):</b> Báo cáo tài chính ĐƯỢC chuẩn bị (<i>by the accounting department</i>) → chọn rút gọn bị động <b>(C) prepared</b> (= <i>which was prepared</i>)!"
         ]
       }
     ]
   },
   19: {
     badge: "CHẶNG 3 • TRANG 85–87",
-    summary: "Bản chất của Mệnh đề Danh ngữ (Noun Clauses) là 'kỹ năng đóng gói' — đặt từ nối trước một câu hoàn chỉnh để biến nó thành 1 cụm danh từ lớn đứng vào 4 vị trí lõi. Đây cũng là nền tảng của Câu Tường thuật và Câu hỏi lồng ghép.",
+    summary: "Mệnh đề danh ngữ (Noun Clause) là cách 'đóng gói' một câu hoàn chỉnh bằng từ nối để nó hoạt động như một cụm danh từ ở 4 vị trí. Đây cũng là nền tảng của câu tường thuật và câu hỏi lồng.",
     blocks: [
       {
         title: "I. 3 Nhóm Từ nối & 4 Vị trí cốt lõi của Mệnh đề Danh ngữ",
         table: {
-          headers: ["Từ nối", "Bản chất thông tin đóng gói", "Ví dụ chuẩn sách"],
+          headers: ["Từ nối", "Bản chất thông tin đóng gói", "Ví dụ"],
           rows: [
             ["<b>THAT</b>", "Sự thật hiển nhiên, thông báo, nhận định chắc chắn", "<i>The manager confirmed <b>that</b> the project was successful.</i>"],
             ["<b>Nhóm WH-</b>", "Thông tin còn bỏ ngỏ, nghi vấn hoặc giải thích", "<i>Nobody knows <b>how</b> the system was hacked.</i>"],
@@ -663,7 +663,7 @@ const LESSON_THEORY = {
       {
         title: "II. Nguyên tắc Lùi thì Câu Tường thuật & Câu hỏi Lồng ghép",
         table: {
-          headers: ["Thì gốc", "Động từ lùi thì (khi V dẫn ở Quá khứ)", "Ví dụ thực chiến chuẩn sách"],
+          headers: ["Thì gốc", "Động từ lùi thì (khi V dẫn ở Quá khứ)", "Ví dụ chuẩn sách"],
           rows: [
             ["Hiện tại đơn", "→ <b>Quá khứ đơn (V2/ed)</b>", "<i>The CEO announced that profits <b>increased</b>.</i>"],
             ["Hiện tại tiếp diễn", "→ <b>Quá khứ tiếp diễn (was/were V-ing)</b>", "<i>She told me that the team <b>was working</b>.</i>"],
@@ -680,12 +680,12 @@ const LESSON_THEORY = {
   },
   20: {
     badge: "CHẶNG 3 • TRANG 88–90",
-    summary: "Câu Giả định (Subjunctive) và Đảo ngữ (Inversion) là hai vũ khí ngữ pháp nâng cao phá vỡ quy luật chia thì và trật tự từ thông thường, xuất hiện với tần suất cao ở phân khúc 800–990 và thư tín thương mại.",
+    summary: "Câu giả định (Subjunctive) và đảo ngữ (Inversion) là hai điểm ngữ pháp nâng cao, phá quy tắc chia thì và trật tự từ thông thường; xuất hiện nhiều ở mức 800–990 và trong thư tín thương mại.",
     blocks: [
       {
         title: "I. Câu Giả định (The Subjunctive) & Bẫy Thể Bị động 'be + V3/ed'",
         table: {
-          headers: ["Nhóm dấu hiệu kích hoạt", "Từ vựng bắt buộc nhớ", "Ví dụ chuẩn sách"],
+          headers: ["Nhóm dấu hiệu kích hoạt", "Từ vựng bắt buộc nhớ", "Ví dụ"],
           rows: [
             ["<b>Động từ yêu cầu, đề xuất</b>", "<i>suggest, recommend, require, request, mandate, ask, advise, insist</i>", "<i>The manager <b>requested that</b> Ms. Lan <b>submit</b> the report today.</i>"],
             ["<b>Tính từ cấp bách, quan trọng</b>", "<i>imperative, essential, important, necessary, crucial, vital</i>", "<i>It is <b>vital that</b> the machine <b>be inspected</b> regularly.</i>"]
@@ -699,7 +699,7 @@ const LESSON_THEORY = {
       {
         title: "II. Đảo ngữ Phủ định (Negative) & Đảo ngữ Vị trí (Locative Inversion)",
         table: {
-          headers: ["Loại Đảo ngữ", "Công thức chuẩn", "Ví dụ chuẩn sách"],
+          headers: ["Loại Đảo ngữ", "Công thức chuẩn", "Ví dụ"],
           rows: [
             ["<b>Not only</b> (Không những)", "<code>Not only + Trợ V + S + V, but ... also</code>", "<i><b>Not only did they finish</b> the project, but they also saved money.</i>"],
             ["<b>Hardly / Scarcely</b>", "<code>Hardly / Scarcely + had + S + V3 + when + V2</code>", "<i><b>Hardly had I arrived</b> at the office when the phone rang.</i>"],
@@ -712,7 +712,7 @@ const LESSON_THEORY = {
   },
   21: {
     badge: "CHẶNG 4 • TRANG 91–93 (KỸ NĂNG NGHE)",
-    summary: "ETS thiết kế phương án gây nhiễu dựa trên thói quen nghe từ đơn lẻ. Chiến thuật hiệu quả là chủ động loại trừ phương án sai cấu trúc/chủ thể/thì, kết hợp quy trình 3 bước Part 1 và nắm bắt 3 từ khóa trong 1.5 giây đầu của Part 2.",
+    summary: "ETS thường đặt phương án gây nhiễu dựa vào thói quen nghe từng từ riêng lẻ. Cách xử lý: chủ động loại phương án sai cấu trúc/chủ thể/thì, áp dụng quy trình 3 bước ở Part 1 và bắt 3 từ khóa trong 1,5 giây đầu của Part 2.",
     blocks: [
       {
         title: "I. Chiến thuật xử lý PART 1 (Photographs — 6 bức tranh)",
@@ -734,7 +734,7 @@ const LESSON_THEORY = {
   },
   22: {
     badge: "CHẶNG 4 • TRANG 94–96 (KỸ NĂNG NGHE)",
-    summary: "Part 3 (Hội thoại 2–3 người) và Part 4 (Bài nói độc thoại) là bài kiểm tra tốc độ Skimming, nghe theo trình tự thời gian và đặc biệt là khả năng nhận diện 4 kỹ thuật Paraphrase cùng 2 dạng câu hỏi nâng cao (Ngụ ý & Biểu đồ).",
+    summary: "Part 3 (hội thoại 2–3 người) và Part 4 (bài nói một người) đòi hỏi đọc lướt nhanh, nghe theo trình tự thời gian và nhận ra 4 dạng paraphrase, cùng 2 dạng câu hỏi nâng cao (ngụ ý và biểu đồ).",
     blocks: [
       {
         title: "I. Quy trình xử lý 3 Bước (Skimming & Nghe đồng thời)",
@@ -745,7 +745,7 @@ const LESSON_THEORY = {
         ]
       },
       {
-        title: "II. Kỹ năng cốt lõi: 4 Hình thức Nhận diện Paraphrase (Chuẩn sách Trang 95)",
+        title: "II. Kỹ năng cốt lõi: 4 Hình thức Nhận diện Paraphrase (Trang 95)",
         table: {
           headers: ["Hình thức Paraphrase", "Nội dung Audio nghe được", "Đáp án đúng trên đề thi"],
           rows: [
@@ -760,7 +760,7 @@ const LESSON_THEORY = {
         title: "III. Chiến thuật 2 Dạng Câu hỏi Đặc thù Nâng cao (Trang 96)",
         points: [
           "<b>1. Câu hỏi Ngụ ý / Trích dẫn (Implied Meaning Questions):</b> Trích 1 câu trong ngoặc kép thường mang nghĩa bóng hoặc từ chối/đồng ý gián tiếp.<br>• <b>Chiến thuật:</b> KHÔNG dịch nghĩa đen câu trích dẫn — tập trung nghe kỹ <b>câu thoại ngay trước và ngay sau</b> câu trích dẫn để giải mã mục đích thực sự của người nói.",
-          "<b>2. Câu hỏi Kết hợp Hình ảnh / Biểu đồ (Graphic Questions):</b> Đề cho hóa đơn, lịch trình, biểu đồ cột, sơ đồ phòng.<br>• <b>Chiến thuật cốt lõi:</b> Tuyệt đối <b>KHÔNG nhìn vào thông tin đã liệt kê sẵn trong 4 đáp án A/B/C/D</b>! Hãy nhìn sang <b>cột thông tin đối chiếu tương ứng</b> trên biểu đồ — băng nghe sẽ đọc thông tin ở cột đối chiếu đó để bạn gióng ngang sang suy ra đáp án đúng!"
+          "<b>2. Câu hỏi Kết hợp Hình ảnh / Biểu đồ (Graphic Questions):</b> Đề cho hóa đơn, lịch trình, biểu đồ cột, sơ đồ phòng.<br>• <b>Chiến thuật cốt lõi:</b> <b>KHÔNG nhìn vào thông tin đã liệt kê sẵn trong 4 đáp án A/B/C/D</b>! Hãy nhìn sang <b>cột thông tin đối chiếu tương ứng</b> trên biểu đồ — băng nghe sẽ đọc thông tin ở cột đối chiếu đó để bạn gióng ngang sang suy ra đáp án đúng!"
         ]
       }
     ]
@@ -1472,22 +1472,50 @@ function startMixedSet(setId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// ---- Trình bày lý thuyết: tách dòng/gạch đầu dòng, công thức, cảnh báo (nội dung giữ nguyên) ----
+function thMarks(h) {
+  return String(h)
+    .replace(/✅\s*/g, '<span class="th-mk th-ok" aria-label="Đúng">✓</span> ')
+    .replace(/❌\s*/g, '<span class="th-mk th-no" aria-label="Sai">✗</span> ')
+    .replace(/⚠️\s*|⚠\s*/g, "")
+    .replace(/\s{2,}/g, " ").trim();
+}
+// Tách 1 chuỗi HTML thành [dòng chính, ...dòng phụ]: cắt tại <br> và dấu " • " nội dòng
+function thLines(html) {
+  const out = [];
+  String(html).split(/<br\s*\/?>/i).forEach(seg => {
+    seg.split(/\s•\s|(?<=>)•\s*|^•\s*/).forEach(part => {
+      const t = part.replace(/^\s*•\s*/, "").trim();
+      if (t) out.push(t);
+    });
+  });
+  return out;
+}
+function thCell(html) {
+  const raw = String(html);
+  const lines = thLines(raw);
+  if (lines.length <= 1) return `<div class="th-cell">${thMarks(raw.replace(/^\s*•\s*/, ""))}</div>`;
+  const bulleted = /•/.test(raw);
+  return `<div class="th-cell">${lines.map((l, i) =>
+    `<div class="${bulleted && i > 0 || /^\s*•/.test(raw) ? "th-li" : "th-ln"}">${thMarks(l)}</div>`).join("")}</div>`;
+}
+function thPoint(html) {
+  const raw = String(html);
+  const warn = /^\s*<b>\s*(⚠️|⚠|🚨)/.test(raw) || /^\s*<b>\s*(Lưu ý|Mẹo|Bẫy|Chú ý)/i.test(raw);
+  const lines = thLines(raw);
+  const lead = lines.shift() || "";
+  const subs = lines.length ? `<ul class="th-sub">${lines.map(l => `<li>${thMarks(l)}</li>`).join("")}</ul>` : "";
+  return `<li class="th-item${warn ? " th-warn-item" : ""}"><div class="th-lead">${thMarks(lead)}</div>${subs}</li>`;
+}
+
 function renderTheoryTableHtml(tbl) {
   if (!tbl || !Array.isArray(tbl.headers) || !Array.isArray(tbl.rows)) return "";
   return `
-    <div class="overflow-x-auto rounded-xl border border-[#0A1526]/15 bg-white/80 my-2.5">
-      <table class="w-full min-w-[560px] text-left text-xs sm:text-[13px] border-collapse">
-        <thead>
-          <tr class="bg-[#11223D] text-[#F3D87F]">
-            ${tbl.headers.map(h => `<th class="px-3 py-2.5 font-display font-extrabold border border-[#D4AF37]/25">${escapeHtml(h)}</th>`).join("")}
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#0A1526]/10 text-[#0A1526]">
-          ${tbl.rows.map((r, rIdx) => `
-            <tr class="${rIdx % 2 === 1 ? "bg-[#EFECE1]/60" : "bg-white/90"}">
-              ${r.map(cell => `<td class="px-3 py-2.5 align-top leading-relaxed border border-[#0A1526]/10">${cell}</td>`).join("")}
-            </tr>
-          `).join("")}
+    <div class="th-table-wrap">
+      <table class="th-table">
+        <thead><tr>${tbl.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${tbl.rows.map(r => `<tr>${r.map((cell, ci) => `<td data-label="${escapeHtml(tbl.headers[ci] || "")}">${thCell(cell)}</td>`).join("")}</tr>`).join("")}
         </tbody>
       </table>
     </div>
@@ -1498,24 +1526,20 @@ function renderTheoryHtml(lessonId, qCount) {
   const th = LESSON_THEORY[lessonId];
   if (!th) return "";
   return `
-    <div class="parchment-card rounded-3xl p-6 sm:p-8 space-y-5">
+    <div class="parchment-card th-card rounded-3xl p-5 sm:p-8 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#0A1526]/15 pb-3">
         <span class="rounded-full bg-[#0A1526] px-3 py-1 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#F3D87F]">${escapeHtml(th.badge)}</span>
         <span class="text-xs font-bold text-[#8B6718]">Giáo trình From Zero to Hero (4th Edition)</span>
       </div>
-      <p class="text-sm sm:text-base font-semibold leading-relaxed text-[#0A1526]">${escapeHtml(th.summary)}</p>
-      ${th.html ? `<div class="theory-html rounded-2xl border border-[#0A1526]/12 bg-[#F8F5EC] p-4 sm:p-5 text-xs sm:text-sm leading-relaxed text-[#182F54]">${th.html}</div>` : ""}
+      <p class="th-summary">${escapeHtml(th.summary)}</p>
+      ${th.html ? `<div class="theory-html th-block">${th.html}</div>` : ""}
       <div class="space-y-4">
         ${(th.blocks || []).map(b => `
-          <div class="rounded-2xl border border-[#0A1526]/12 bg-[#F8F5EC] p-4 sm:p-5 space-y-2">
-            <h3 class="font-display text-sm sm:text-base font-black text-[#11223D]">${escapeHtml(b.title)}</h3>
+          <section class="th-block">
+            <h3 class="th-title">${escapeHtml(b.title)}</h3>
             ${b.table ? renderTheoryTableHtml(b.table) : ""}
-            ${Array.isArray(b.points) && b.points.length ? `
-              <ul class="list-disc list-inside space-y-1.5 text-xs sm:text-sm leading-relaxed text-[#182F54]">
-                ${b.points.map(pt => `<li>${pt}</li>`).join("")}
-              </ul>
-            ` : ""}
-          </div>
+            ${Array.isArray(b.points) && b.points.length ? `<ul class="th-list">${b.points.map(thPoint).join("")}</ul>` : ""}
+          </section>
         `).join("")}
       </div>
       ${qCount > 0 ? `
