@@ -12,12 +12,10 @@
 
 XP đợt 2 tuần (rank) = Σ `score × XP_RULES[activity_type]` trên `study_logs`. Tổng XP, XP hôm nay và chuỗi ngày được cộng qua `awardXPAndLog` (RPC `award_xp`, không giới hạn loại hoạt động → **không cần migration**).
 
-## Luồng Nghe chỉ cần gọi một hàm
-```js
-await recordListeningSession({ mode: "part",      part: 3, testId: "ETS-2024-T1", correct: 7, total: 10 }); // +28 XP
-await recordListeningSession({ mode: "dictation",           testId: "ETS-2024-T1", correct: 4, total: 5  }); // +20 XP
-```
-Hàm tự giới hạn `correct ≤ total`, bỏ qua lượt `total = 0`, ghi `topic` dạng `ETS-2024-T1 • Part 3`.
+## Nghe (js/listening.js)
+- **Luyện nghe theo Part** (`listening_part`): cộng `số câu đúng × 4` XP khi nộp bài Part; ghi lịch sử với `score = đúng`, `total = số câu`.
+- **Nghe chép từng câu/đoạn** (`listening_dictation`): +5 XP cố định khi hoàn thành cả Bước 1 + Bước 2 của câu/đoạn (mỗi câu/đoạn chỉ cộng một lần); ghi `score = số câu đúng ở Bước 1`, `total = số câu của đoạn`.
+- ⚠ Lưu ý Part 3–4: một đoạn có 3 câu nên XP đợt (rank) = `score × 5` có thể tới 15 trong khi tổng XP chỉ +5. Part 1–2 (1 câu/đoạn) khớp nhau.
 
 ## Bảng giảng viên
 - Lọc **kỹ năng** (Từ vựng / Ngữ pháp / Nghe) và trạng thái **💤 Lâu chưa học (≥ 7 ngày)**.

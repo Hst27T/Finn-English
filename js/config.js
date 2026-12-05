@@ -63,8 +63,8 @@ const ACTIVITY_META = {
   practice_easy:         { label: "📘 Bài tập Cơ bản",             short: "📘 Bài tập Cơ bản",   skill: "grammar" },
   practice_medium:       { label: "📘 Bài tập Trung bình",         short: "📘 Bài tập Trung bình", skill: "grammar" },
   practice_hard:         { label: "📘 Bài tập Nâng cao",           short: "📘 Bài tập Nâng cao", skill: "grammar" },
-  listening_part:        { label: "🎧 Luyện nghe theo Part",       short: "🎧 Nghe theo Part",   skill: "listening" },
-  listening_dictation:   { label: "🎧 Nghe chép thực chiến",       short: "🎧 Nghe chép",        skill: "listening" }
+  listening_part:        { label: "🎯 Luyện nghe theo Part",       short: "🎯 Luyện nghe theo Part", skill: "listening" },
+  listening_dictation:   { label: "🎧 Nghe chép thực chiến",       short: "🎧 Nghe chép từng câu",   skill: "listening" }
 };
 
 const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v5";
