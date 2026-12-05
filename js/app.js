@@ -11,6 +11,7 @@ function switchMainSection(section) {
   document.getElementById("account-view").classList.toggle("hidden", section !== "account");
   const listeningView = document.getElementById("listening-view");
   if (listeningView) listeningView.classList.toggle("hidden", section !== "listening");
+  if (section !== "listening" && typeof pauseListeningAudio === "function") pauseListeningAudio();
 
   document.querySelectorAll(".main-nav-btn").forEach(btn => {
     const active = btn.dataset.mnav === section;

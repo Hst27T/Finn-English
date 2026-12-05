@@ -1,0 +1,3 @@
+# pip install -r scripts/requirements-listening.txt
+boto3>=1.34
+PyMuPDF>=1.24

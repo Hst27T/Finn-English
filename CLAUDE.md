@@ -1,0 +1,48 @@
+# FINN TOEIC — ghi chú cho Claude
+
+Web tĩnh JS thuần (không build, không package.json). `index.html` + `js/*.js` nạp bằng `<script>` theo thứ tự
+config → state → utils → … → programs → listening → app. Tailwind qua CDN, màu navy/gold/cream trỏ vào CSS var
+trong `css/theme.css` (Sáng = Warm Alabaster, Tối = Deep Navy). Deploy Vercel (`vercel.json` chỉ đóng dấu `?v=`).
+
+- Không viết lại từ đầu, giữ nguyên tính năng cũ. File `js/*.js`, `css/theme.css` gốc dùng CRLF: giữ nguyên khi sửa.
+- Supabase: SQL nằm trong `supabase/migrations/`, người dùng tự chạy trong SQL Editor. Không tự chạy SQL trên DB thật.
+- Giao diện không dùng chữ "Pha 1/Pha 2"; dùng "Bước 1 · Nghe & chọn đáp án", "Bước 2 · Nghe chép từ khóa".
+
+## Module Nghe chép thực chiến
+
+- Frontend: `js/listening.js` + `css/listening.css` (tab Nghe, Quản lý đề Nghe trong Bảng điều khiển Giảng viên).
+- DB: `supabase/migrations/20261206_listening_segments_progress.sql` → bảng `listening_segments`, view
+  `listening_test_catalog`, bảng `listening_progress`. Đề mới mặc định `is_published = false`.
+- Thử giao diện không cần DB: gán `window.FINN_LISTENING_MOCK = [segment, …]` trước khi mở tab Nghe.
+
+## Quy trình "Đẩy bộ đề [Tên thư mục] lên web"
+
+Dữ liệu đề (MP3 đã cắt, `data.csv` đã có transcript + câu hỏi từ Whisper, file đề gốc .pdf/.docx) nằm trên máy
+Windows của người dùng, không có trong repo. Khi nhận lệnh này, chạy trọn gói trên máy người dùng (Remote Control,
+thư mục repo đã clone; nếu chưa có thì hỏi đường dẫn):
+
+**Tuyệt đối không chạy lại Whisper và không trích lại text/câu hỏi.** Chỉ tách ảnh và đẩy dữ liệu.
+
+```powershell
+# 0) Một lần đầu: cài thư viện, tạo .env từ .env.example (người dùng tự điền khóa, Claude không xin khóa)
+py -m pip install -r scripts/requirements-listening.txt
+
+# 1) Tách ảnh Part 1 + "Look at the graphic" từ đề gốc vào images/ và ghi image_url (tương đối) vào data.csv
+#    Bỏ qua bước này nếu thư mục Test đã có images/ đủ ảnh.
+py scripts/extract_test_images.py "D:\ETS\ETS 2021\Test 01" --dry-run
+py scripts/extract_test_images.py "D:\ETS\ETS 2021\Test 01"
+
+# 2) Xem trước (không upload, không ghi gì): kiểm tra test_set/test_id, link audio/ảnh, số segment
+py scripts/publish_listening_set.py "D:\ETS\ETS 2021\Test 01" --dry-run
+
+# 3) Đẩy thật: upload R2 (bỏ qua file đã có), gắn link vào data.csv, upsert Supabase
+py scripts/publish_listening_set.py "D:\ETS\ETS 2021\Test 01"
+```
+
+- Đường dẫn có thể là 1 Test (có `data.csv`) hoặc cả bộ đề (mọi thư mục con có `data.csv`).
+- `test_set` lấy từ cột CSV, hoặc `--test-set`, hoặc tên thư mục cha; `test_id` từ cột CSV, `--test-id`, hoặc tên thư mục.
+- Khóa an toàn: tổng MP3 + ảnh > 2 GB thì script tự dừng (exit 2). Khi đó đẩy từng Test, không tự tăng `--max-gb`.
+- Khóa R2: `<test_set>/<test_id>/<đường dẫn trong thư mục>`; link công khai `R2_PUBLIC_URL/...`.
+- Script không đổi `is_published`. Sau khi đẩy, nhắc người dùng vào Bảng điều khiển Giảng viên → Quản lý đề Nghe để công khai.
+- Báo lại: số file đã upload/bỏ qua, số segment đã upsert, các cảnh báo (thiếu ảnh, dòng chưa có audio/đáp án).
+- `data.csv.bak` là bản gốc trước lần sửa đầu tiên; không commit dữ liệu đề hay `.env` vào repo.
