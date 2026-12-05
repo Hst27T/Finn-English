@@ -14,7 +14,7 @@ const LS_PROGRESS_TABLE = "listening_progress";
 const LS_LOCAL_PROGRESS_KEY = "finn_listening_progress_v1";
 const LS_LOCAL_PART_KEY = "finn_listening_part_scores_v1";
 const LS_SEEK_SECONDS = 3;
-const LS_RATES = [0.8, 1.0, 1.2];
+const LS_RATES = [0.75, 1.0, 1.25];
 const LS_PART_INFO = {
   1: { name: "Mô tả tranh", unit: "câu", questions: 6 },
   2: { name: "Hỏi – Đáp", unit: "câu", questions: 25 },
@@ -39,7 +39,9 @@ const ls = {
   progress: {},          // segId -> { completed, c, t, k, p }
   partResult: null,      // { correct, total, at }
   reviewWrongOnly: false,
-  rate: 1.0
+  rate: 1.0,
+  loop: false,           // Lặp lại liên tục khi luyện nhại
+  noExtraCols: false     // DB chưa chạy migration 20261208 (chưa có vocab_notes / transcript_vi)
 };
 
 let lsAudio = null;
@@ -103,8 +105,25 @@ function lsNormalizeSegment(row) {
     image_url: row.image_url || "",
     questions,
     dictation_text: row.dictation_text || "",
+    transcript_vi: row.transcript_vi || "",
+    vocab_notes: lsNormalizeNotes(row.vocab_notes),
     is_published: row.is_published !== false
   };
+}
+
+function lsNormalizeNotes(v) {
+  let list = v;
+  if (typeof list === "string") {
+    try { list = JSON.parse(list); } catch (e) { list = []; }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map(n => (n && typeof n === "object") ? {
+    term: String(n.term || n.word || "").trim(),
+    ipa: String(n.ipa || n.phonetic || "").trim(),
+    pos: String(n.pos || n.type || "").trim(),
+    meaning: String(n.meaning_vi || n.meaning || "").trim(),
+    tip: String(n.tip || n.listening_tip || "").trim()
+  } : null).filter(n => n && n.term);
 }
 
 function lsOptionLetters(seg, q) {
@@ -173,8 +192,8 @@ async function lsLoadProgress(segments) {
 
 function lsIsDone(segId) { return Boolean(ls.progress[segId]?.completed); }
 
-async function lsCompleteSegment(seg, correct, total) {
-  const already = lsIsDone(seg.id);
+async function lsCompleteSegment(seg, correct, total, opts = {}) {
+  const already = lsIsDone(seg.id) || opts.noXp;
   ls.progress[seg.id] = {
     completed: true, c: correct, t: total,
     k: lsTestKey(seg.test_set, seg.test_id), p: seg.part
@@ -282,10 +301,16 @@ async function lsFetchSegments(test, part) {
       .map(lsNormalizeSegment)
       .sort((a, b) => a.segment_index - b.segment_index);
   }
-  const { data, error } = await supabaseClient.from(LS_TABLE)
-    .select("id,program,test_set,test_id,part,segment_index,question_numbers,audio_url,image_url,questions,dictation_text,is_published")
+  const base = "id,program,test_set,test_id,part,segment_index,question_numbers,audio_url,image_url,questions,dictation_text,is_published";
+  const run = cols => supabaseClient.from(LS_TABLE).select(cols)
     .eq("program", prog).eq("test_set", test.test_set).eq("test_id", test.test_id).eq("part", part)
     .order("segment_index", { ascending: true });
+  let { data, error } = await run(ls.noExtraCols ? base : `${base},transcript_vi,vocab_notes`);
+  // Chưa chạy migration 20261208: đọc lại không kèm cột dịch / giải thích
+  if (error && !ls.noExtraCols && /transcript_vi|vocab_notes|42703|column/i.test(`${error.code} ${error.message}`)) {
+    ls.noExtraCols = true;
+    ({ data, error } = await run(base));
+  }
   if (error) throw error;
   return (data || []).map(lsNormalizeSegment);
 }
@@ -600,6 +625,7 @@ function lsGetAudio() {
 
 function lsApplyRate(a) {
   a.playbackRate = ls.rate;
+  a.loop = ls.loop;
   try { a.preservesPitch = true; a.webkitPreservesPitch = true; a.mozPreservesPitch = true; } catch (e) {}
 }
 
@@ -659,6 +685,17 @@ function lsReplay(segId) {
   lsPlay(segId);
 }
 
+function lsRateLabel(r) { return `${r === 1 ? "1.0" : r}x`; }
+function lsRateButtonsHtml() {
+  return LS_RATES.map(r => `<button type="button" class="ls-rate-btn" data-rate="${r}" aria-pressed="${ls.rate === r}" onclick="lsSetRate(${r})">${lsRateLabel(r)}</button>`).join("");
+}
+
+function lsToggleLoop() {
+  ls.loop = !ls.loop;
+  if (lsAudio) lsAudio.loop = ls.loop;
+  document.querySelectorAll(".ls-loop-btn").forEach(b => b.setAttribute("aria-pressed", String(ls.loop)));
+}
+
 function lsSetRate(r) {
   ls.rate = r;
   if (lsAudio) lsApplyRate(lsAudio);
@@ -678,7 +715,7 @@ function lsActiveSegId() {
 function lsPlayerHtml(seg) {
   if (!seg.audio_url) return `<div class="ls-player is-empty">Câu này chưa có file nghe.</div>`;
   const id = lsAttr(seg.id);
-  const rates = LS_RATES.map(r => `<button type="button" class="ls-rate-btn" data-rate="${r}" aria-pressed="${ls.rate === r}" onclick="lsSetRate(${r})">${r.toFixed(1)}x</button>`).join("");
+  const rates = lsRateButtonsHtml();
   return `
     <div class="ls-player" data-ls-player="${id}">
       <div class="ls-player-main">
@@ -779,20 +816,100 @@ function lsDictationHtml(seg) {
 
   const okCount = d.status.filter(s => s === "ok").length;
   const statusLine = d.done
-    ? `<p class="ls-status ls-status-ok">✓ Chính xác toàn bộ ${blanks} chỗ trống.</p>`
+    ? (d.revealed
+      ? `<p class="ls-status">Đã hiện đáp án (đúng ${okCount}/${blanks} chỗ trống trước khi hiện).</p>`
+      : `<p class="ls-status ls-status-ok">✓ Chính xác toàn bộ ${blanks} chỗ trống.</p>`)
     : d.checked
       ? `<p class="ls-status ls-status-bad">Đúng ${okCount}/${blanks} chỗ trống. Nghe lại đoạn audio và sửa các ô màu đỏ.</p>`
       : `<p class="ls-status">Điền ${blanks} chỗ trống. Enter để kiểm tra · Ctrl+Space phát/dừng · Ctrl+←/→ tua ${LS_SEEK_SECONDS}s.</p>`;
 
   return `
+    ${lsShadowBarHtml(seg)}
     <div class="ls-dict-text">${body}</div>
     ${blanks ? statusLine : ""}
     <div class="ls-actions">
       ${blanks && !d.done ? `<button type="button" class="ls-btn ls-btn-gold" onclick="lsCheckDictation('${id}')">Kiểm tra chính tả</button>` : ""}
       ${!blanks && !d.done ? `<button type="button" class="ls-btn ls-btn-gold" onclick="lsDictationSkip('${id}')">Đã nghe hiểu ✓</button>` : ""}
-      <button type="button" class="ls-btn ls-btn-ghost" onclick="lsReplay('${id}')">↺ Nghe lại từ đầu</button>
       ${blanks && !d.done ? `<button type="button" class="ls-btn ls-btn-ghost" onclick="lsHint('${id}')">💡 Gợi ý chữ cái đầu</button>` : ""}
+      ${blanks && !d.done && d.checked ? `<button type="button" class="ls-btn ls-btn-ghost" onclick="lsRevealDictation('${id}')">👁 Hiện đáp án</button>` : ""}
+    </div>
+    ${d.done ? lsAfterDoneHtml(seg) : ""}`;
+}
+
+// Thanh "Nghe lại & Luyện nhại": mở ngay khi đã kiểm tra đáp án Bước 1
+function lsShadowBarHtml(seg) {
+  if (!seg.audio_url) return "";
+  const id = lsAttr(seg.id);
+  return `
+    <div class="ls-shadow" data-ls-player="${id}">
+      <span class="ls-shadow-title">🎧 Nghe lại &amp; Luyện nhại</span>
+      <div class="ls-shadow-ctrls">
+        <button type="button" class="ls-icon-btn" onclick="lsReplay('${id}')" title="Phát lại từ đầu" aria-label="Phát lại từ đầu">↺ Replay</button>
+        <button type="button" class="ls-icon-btn" onclick="lsSeek(-${LS_SEEK_SECONDS}, '${id}')" title="Lùi ${LS_SEEK_SECONDS} giây" aria-label="Lùi ${LS_SEEK_SECONDS} giây">−${LS_SEEK_SECONDS}s</button>
+        <button type="button" class="ls-play-btn ls-play-sm" onclick="lsToggle('${id}')" title="Phát / Dừng" aria-label="Phát hoặc dừng"><span class="ls-play-ico">▶</span></button>
+        <button type="button" class="ls-icon-btn ls-loop-btn" aria-pressed="${ls.loop}" onclick="lsToggleLoop()" title="Bật/tắt lặp lại liên tục">🔁 Loop</button>
+        <span class="ls-rates" role="group" aria-label="Tốc độ phát">${lsRateButtonsHtml()}</span>
+      </div>
     </div>`;
+}
+
+// Chỉ mở sau khi đã nộp Bước 1 và hoàn thành Bước 2
+function lsBothStepsDone(seg) {
+  const w = lsWork(seg.id);
+  const step1 = w.checked || (ls.screen === "part" && Boolean(ls.partResult));
+  return step1 && w.dict.done;
+}
+
+function lsFullTranscriptHtml(seg) {
+  const { parts } = lsParseDictation(seg.dictation_text);
+  return parts.map(pt => pt.type === "text" ? lsEsc(pt.value) : `<mark class="ls-key">${lsEsc(pt.answer)}</mark>`).join("");
+}
+
+function lsAfterDoneHtml(seg) {
+  if (!lsBothStepsDone(seg)) return "";
+  const notes = seg.vocab_notes || [];
+  const vocab = notes.length ? `
+    <div class="ls-vocab">
+      <p class="ls-panel-title">📘 Giải thích từ khóa &amp; Từ vựng TOEIC</p>
+      <ul class="ls-vocab-list">${notes.map(n => `
+        <li class="ls-vocab-item">
+          <div class="ls-vocab-head"><b>${lsEsc(n.term)}</b>${n.ipa ? `<span class="ls-vocab-ipa">${lsEsc(n.ipa)}</span>` : ""}${n.pos ? `<span class="ls-vocab-pos">${lsEsc(n.pos)}</span>` : ""}</div>
+          ${n.meaning ? `<p class="ls-vocab-mean">${lsEsc(n.meaning)}</p>` : ""}
+          ${n.tip ? `<p class="ls-vocab-tip">🎯 ${lsEsc(n.tip)}</p>` : ""}
+        </li>`).join("")}
+      </ul>
+    </div>` : "";
+  const vi = seg.transcript_vi ? `
+    <div class="ls-translate">
+      <p class="ls-panel-title">🇻🇳 Dịch nghĩa tiếng Việt toàn bài</p>
+      <div class="ls-translate-text">${lsEsc(seg.transcript_vi)}</div>
+    </div>` : "";
+  return `
+    <div class="ls-after">
+      <div class="ls-full">
+        <p class="ls-panel-title">📄 Transcript đầy đủ</p>
+        <div class="ls-full-text">${lsFullTranscriptHtml(seg)}</div>
+      </div>
+      ${vi}
+      ${vocab}
+      ${!vi && !vocab ? `<p class="text-xs text-slate-400">Bản dịch tiếng Việt và giải thích từ khóa cho đoạn này sẽ được cập nhật sớm.</p>` : ""}
+    </div>`;
+}
+
+// Hiện toàn bộ đáp án nghe chép: vẫn tính hoàn thành để mở câu tiếp theo nhưng không cộng XP
+function lsRevealDictation(segId) {
+  const seg = lsSegById(segId);
+  if (!seg) return;
+  const d = lsWork(segId).dict;
+  const { parts } = lsParseDictation(seg.dictation_text);
+  parts.filter(p => p.type === "blank" && d.status[p.i] !== "ok").forEach(p => {
+    d.values[p.i] = p.answer;
+    d.status[p.i] = "shown";
+  });
+  d.done = true;
+  d.revealed = true;
+  lsRefreshDictation(segId);
+  lsOnDictationDone(seg, { noXp: true });
 }
 
 function lsChoose(segId, qnum, letter) {
@@ -871,10 +988,10 @@ function lsRefreshDictation(segId) {
   if (seg && box) box.innerHTML = lsDictationHtml(seg);
 }
 
-async function lsOnDictationDone(seg) {
+async function lsOnDictationDone(seg, opts = {}) {
   const w = lsWork(seg.id);
   const total = seg.questions.length;
-  const awarded = await lsCompleteSegment(seg, w.correct, total);
+  const awarded = await lsCompleteSegment(seg, w.correct, total, opts);
   if (awarded) showToast(`Hoàn thành ${lsQuestionLabel(seg)} · +${(typeof XP_RULES !== "undefined" && XP_RULES.listening_dictation) || 5} XP`, "success");
   if (ls.screen === "segment") lsRefreshSegFooter();
   else if (ls.screen === "part") {

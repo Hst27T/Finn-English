@@ -26,6 +26,9 @@ we'll they'll he'll she'll it'll i'd you'd we'd they'd don't doesn't didn't isn'
 can't couldn't shouldn't wouldn't hasn't haven't hadn't
 """.split())
 
+# Từ đệm / danh xưng / thán từ: không bao giờ ẩn (Whisper hay ghi "Uh", "Hmm", "Mr." thành câu riêng)
+FILLERS = set("uh um oh hmm hm ah er mm huh okay ok hi hello mr mrs ms dr yes yeah no well".split())
+
 PARTICLES = set("up out off on in over down back away around through along ahead".split())
 # Cụm nối âm / dễ nghe nhầm hay gặp trong TOEIC
 LINKED_PHRASES = [
@@ -72,6 +75,8 @@ def _core(token: str) -> str:
 def _score(tok: str, prev: str | None, nxt: str | None, vocab: set[str], sentence_start: bool) -> float:
     w = _core(tok)
     if not w:
+        return -10
+    if w in FILLERS:
         return -10
     if re.search(r"\d", w) or w.startswith("$"):
         return 9  # số, giờ, giá tiền: đặc trưng TOEIC
@@ -130,7 +135,8 @@ def punch_sentence(sentence: str, rand, vocab: set[str], lo: float = 0.50, hi: f
             for k in range(start, min(n, start + len(phrase.split()))):
                 scores[k] = max(scores[k], 6.5)
 
-    order = sorted(range(n), key=lambda k: -scores[k])
+    order = [k for k in sorted(range(n), key=lambda k: -scores[k]) if scores[k] > -5]
+    target = min(target, len(order))
     hidden = set(order[:target])
 
     # tối đa 4 từ liền nhau trong 1 ô: tách cụm dài bằng cách giữ lại từ ít quan trọng nhất ở giữa
@@ -223,12 +229,22 @@ def punch_text(text: str, seed: str = "", lo: float = 0.50, hi: float = 0.65) ->
     out_lines = []
     for line in lines:
         pieces = re.split(r"(?<=[.!?])(\s+)", line)
-        out = []
+        # gộp mảnh quá ngắn (< 4 từ, vd "Mr.", "Hmm.", "Okay.") vào câu kế tiếp để đục lỗ theo ngữ cảnh
+        chunks, cur = [], ""
         for piece in pieces:
-            if not piece or piece.isspace():
-                out.append(piece)
-                continue
-            out.append(punch_sentence(piece, rand, vocab, lo, hi))
+            cur += piece
+            if piece and not piece.isspace() and len(WORD_RE.findall(cur)) >= 4:
+                chunks.append(cur)
+                cur = ""
+        if cur.strip():
+            if chunks and len(WORD_RE.findall(cur)) < 4:
+                chunks[-1] += cur
+            else:
+                chunks.append(cur)
+        out = []
+        for chunk in chunks:
+            lead = re.match(r"^\s*", chunk).group(0)
+            out.append(lead + punch_sentence(chunk[len(lead):], rand, vocab, lo, hi))
         out_lines.append("".join(out))
     return "\n".join(out_lines)
 

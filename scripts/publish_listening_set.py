@@ -236,6 +236,17 @@ def build_questions(row: dict) -> list[dict]:
     return out
 
 
+def load_json_file(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        return data if isinstance(data, dict) else {}
+    except ValueError:
+        print(f"  ! {path.name} không đọc được (JSON lỗi), bỏ qua.")
+        return {}
+
+
 # ---------------------------------------------------------------- R2 + Supabase
 def r2_client(env: dict):
     try:
@@ -268,8 +279,12 @@ def r2_existing(client, bucket: str, prefix: str) -> dict[str, int]:
 def supabase_upsert(env: dict, rows: list[dict]) -> None:
     url = env["SUPABASE_URL"].rstrip("/") + "/rest/v1/listening_segments?on_conflict=program,test_set,test_id,part,segment_index"
     key = env["SUPABASE_SERVICE_ROLE_KEY"]
-    for i in range(0, len(rows), 200):
-        chunk = rows[i:i + 200]
+    # PostgREST cần mọi dòng trong 1 lần gửi có cùng bộ cột -> gom theo bộ cột
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        groups.setdefault(tuple(sorted(r)), []).append(r)
+    chunks = [g[i:i + 200] for g in groups.values() for i in range(0, len(g), 200)]
+    for chunk in chunks:
         req = urllib.request.Request(url, data=json.dumps(chunk, ensure_ascii=False).encode("utf-8"), method="POST", headers={
             "apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json",
             "Prefer": "resolution=merge-duplicates,return=minimal",
@@ -348,6 +363,8 @@ def main() -> int:
         test_id = args.test_id or first_value(rows, "test_id") or (from_folder[1] if from_folder else test_dir.name)
         prefix = f"{test_set}/{test_id}/"
         files = plan[test_dir]
+        extra_opts = load_json_file(test_dir / "options.json")   # lựa chọn (A)–(D) Part 3–4 đọc từ đề PDF
+        notes = load_json_file(test_dir / "notes.json")           # transcript_vi + vocab_notes
         print(f"\n=== {test_set} / {test_id}  ({test_dir}) ===")
         print(f"  {len(rows)} dòng CSV · {len(files)} file media · khóa R2: {prefix}")
 
@@ -412,6 +429,10 @@ def main() -> int:
                 continue
             seg_counter[part] = seg_counter.get(part, 0) + 1
             questions = build_questions(row)
+            for q in questions:
+                o = extra_opts.get(str(q.get("number")))
+                if not q.get("options") and isinstance(o, dict) and sorted(o) == ["A", "B", "C", "D"]:
+                    q["options"] = o
             audio = (row.get("audio_url") or "").strip()
             image = (row.get("image_url") or "").strip()
             all_db_rows.append({
@@ -427,7 +448,21 @@ def main() -> int:
                 "dictation_text": (row.get("dictation_text") or "").strip() if args.keep_holes
                 else punch_text(row.get("dictation_text") or "", seed=f"{test_set}|{test_id}|{row.get('question_numbers')}") or None,
             })
+            # Chỉ gửi cột dịch/giải thích khi đã có, để không ghi đè dữ liệu cũ bằng giá trị rỗng
+            note = notes.get((row.get("question_numbers") or "").strip())
+            if isinstance(note, dict):
+                if note.get("transcript_vi"):
+                    all_db_rows[-1]["transcript_vi"] = note["transcript_vi"]
+                if isinstance(note.get("vocab_notes"), list):
+                    all_db_rows[-1]["vocab_notes"] = note["vocab_notes"]
         no_q = sum(1 for r in all_db_rows[start:] if not r["questions"])
+        p34 = [q for r in all_db_rows[start:] if r["part"] > 2 for q in r["questions"]]
+        if p34:
+            n_opt = sum(1 for q in p34 if q.get("options"))
+            print(f"  Part 3–4: {n_opt}/{len(p34)} câu có nội dung lựa chọn (A)–(D).")
+        n_notes = sum(1 for r in all_db_rows[start:] if "transcript_vi" in r or "vocab_notes" in r)
+        if n_notes:
+            print(f"  {n_notes} segment có bản dịch / giải thích từ khóa.")
         imgs = sum(1 for r in all_db_rows[start:] if r["image_url"])
         print(f"  {len(all_db_rows) - start} segment, {imgs} segment có ảnh.")
         if no_q:

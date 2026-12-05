@@ -35,6 +35,8 @@ py scripts/extract_test_images.py "D:\ETS\ETS 2021\Test 01"
 #    PDF gộp nhiều Test: --tests là mẫu có {n}, --count là số Test (tách theo trang "LISTENING TEST / PART 1").
 py scripts/crop_scanned_test_images.py --pdf "D:\...\2024 ETS Lis full.pdf" --tests "D:\...\OUTPUT_SPLIT\ETS_2024_Test_{n:02d}" --count 10
 #    Mỗi Test phải có 11 ảnh (part1_q01..06 + graphic_q62-64/65-67/68-70/95-97/98-100). Soát bằng mắt; ảnh thiếu/sai thì cắt tay.
+#    data.csv không có nội dung lựa chọn (A)–(D) Part 3–4 (in trên giấy, audio không đọc): đọc riêng từ PDF -> options.json.
+py scripts/ocr_part34_options.py --pdf "D:\...\2024 ETS Lis full.pdf" --tests "D:\...\OUTPUT_SPLIT\ETS_2024_Test_{n:02d}" --count 10
 
 # 2) Xem trước (không upload, không ghi gì): kiểm tra test_set/test_id, link audio/ảnh, số segment
 py scripts/publish_listening_set.py "D:\ETS\ETS 2021\Test 01" --dry-run
@@ -52,5 +54,10 @@ py scripts/publish_listening_set.py "D:\ETS\ETS 2021\Test 01"
 - `dictation_text` gửi lên DB được tự đục lỗ ~50–65% mỗi câu (`scripts/dictation_holes.py`, cố định theo seed đề/câu);
   `data.csv` giữ nguyên transcript gốc. `--keep-holes` để dùng nguyên lỗ có sẵn trong CSV.
 - Ảnh tự nhận theo tên `images/part1_qNN.jpg`, `images/graphic_qA-B.jpg` nếu cột `image_url` trống.
+- `options.json` (lựa chọn Part 3–4) và `notes.json` (`{"62-64": {"transcript_vi": "...", "vocab_notes": [...]}}`) trong thư mục
+  Test được gộp vào lúc upsert; cột dịch/giải thích chỉ gửi khi có, không ghi đè bằng rỗng. Nạp lại không upload: `--skip-upload`.
+- `20261208_listening_vocab_translation.sql`: cột `vocab_notes` (jsonb) + `transcript_vi`. Giao diện chỉ hiện transcript đầy đủ,
+  bản dịch, giải thích từ khóa sau khi xong cả 2 bước; thanh "Nghe lại & Luyện nhại" mở sau khi kiểm tra Bước 1.
+- Link `r2.dev` bị giới hạn tốc độ (429 khi gọi dồn): nên gắn Custom Domain cho bucket rồi đổi `R2_PUBLIC_URL`.
 - Quyền xem đề: chỉ học viên `status='approved'` + giảng viên (`20261207_listening_access_approved.sql`).
 - `data.csv.bak` là bản gốc trước lần sửa đầu tiên; không commit dữ liệu đề hay `.env` vào repo.

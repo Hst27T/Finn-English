@@ -241,3 +241,35 @@ html[data-theme="light"] .ls-blank.is-bad { color: #BE123C; background: #FFE4E6;
 .ls-switch em { font-style: normal; }
 .ls-switch:disabled { opacity: 0.5; }
 #td-pane-listening { min-width: 0; }
+
+/* Nghe lại & Luyện nhại (mở sau khi kiểm tra Bước 1) */
+.ls-shadow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem;
+  border-radius: 12px; padding: 0.55rem 0.7rem; border: 1px dashed var(--finn-border-gold-strong); background: var(--finn-surface-1);
+}
+.ls-shadow-title { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; color: var(--finn-gold-ink); }
+.ls-shadow-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+.ls-shadow .ls-icon-btn { width: auto; padding: 0 0.6rem; }
+.ls-play-btn.ls-play-sm { height: 2.1rem; width: 2.1rem; font-size: 0.8rem; }
+.ls-loop-btn[aria-pressed="true"] { color: #0F1E36; background: #D4AF37; border-color: #D4AF37; }
+.ls-blank.is-shown { border-bottom-color: #D4AF37; background: rgba(212, 175, 55, 0.14); color: var(--finn-ink-primary); }
+
+/* Sau khi xong cả 2 bước: transcript đầy đủ, bản dịch, giải thích từ khóa */
+.ls-after { display: grid; gap: 0.75rem; margin-top: 0.9rem; min-width: 0; }
+.ls-full, .ls-translate, .ls-vocab {
+  border-radius: 12px; padding: 0.75rem 0.85rem; border: 1px solid var(--finn-border-gold); background: var(--finn-surface-1); min-width: 0;
+}
+.ls-panel-title { font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--finn-gold-ink); margin-bottom: 0.45rem; }
+.ls-full-text, .ls-translate-text { font-size: 0.9rem; line-height: 1.75; color: var(--finn-ink-primary); white-space: pre-line; overflow-wrap: anywhere; }
+.ls-translate-text { color: var(--finn-ink-secondary); }
+mark.ls-key { color: inherit; background: rgba(212, 175, 55, 0.22); border-radius: 4px; padding: 0 0.15em; font-weight: 700; }
+.ls-vocab-list { display: grid; gap: 0.55rem; }
+@media (min-width: 768px) { .ls-vocab-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ls-vocab-item { border-radius: 10px; padding: 0.55rem 0.7rem; background: var(--finn-surface-inset); border: 1px solid var(--finn-border-gold); min-width: 0; }
+.ls-vocab-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; color: var(--finn-ink-primary); }
+.ls-vocab-ipa { font-size: 0.78rem; color: var(--finn-ink-muted); }
+.ls-vocab-pos { font-size: 0.68rem; font-weight: 800; border-radius: 999px; padding: 0.05rem 0.45rem; color: var(--finn-gold-ink); border: 1px solid var(--finn-border-gold-strong); }
+.ls-vocab-mean { font-size: 0.85rem; line-height: 1.55; color: var(--finn-ink-secondary); margin-top: 0.2rem; }
+.ls-vocab-tip { font-size: 0.78rem; line-height: 1.5; color: var(--finn-ink-muted); margin-top: 0.2rem; }
+html[data-theme="light"] .ls-loop-btn[aria-pressed="true"] { color: #FFFFFF; background: #0F1E36; border-color: #0F1E36; }
+html[data-theme="light"] mark.ls-key { background: rgba(212, 175, 55, 0.3); }
