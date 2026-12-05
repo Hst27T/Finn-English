@@ -144,6 +144,12 @@ function getXpPerCorrect(activityType) {
   return 5;
 }
 
+function getActivityMeta(activityType) {
+  const m = (typeof ACTIVITY_META !== "undefined" && ACTIVITY_META[activityType]) || null;
+  return m || { label: activityType || "Khác", short: activityType || "Khác", skill: "other" };
+}
+function getActivitySkill(activityType) { return getActivityMeta(activityType).skill; }
+
 /* ==================== BI-WEEKLY SEASON ENGINE (2 TUẦN RESET 1 LẦN) ==================== */
 function getSeasonInfo(offset = 0) {
   const [ay, am, ad] = (SEASON_ANCHOR_DATE || "2026-11-23").split("-").map(Number);

@@ -1324,7 +1324,8 @@ function lsSubmitPart() {
   scores[key] = { best: Math.max(prev?.best || 0, correct), last: correct, total, at: Date.now() };
   lsWriteLocal(LS_LOCAL_PART_KEY, scores);
   if (currentUser && typeof awardXPAndLog === "function") {
-    awardXPAndLog(0, "listening_part", `Nghe • ${t.test_set} ${t.test_id} • Part ${ls.selPart}`, correct, total);
+    // XP = số câu đúng × XP_RULES.listening_part (khớp với cách tính XP đợt/rank từ study_logs)
+    awardXPAndLog(correct * getXpPerCorrect("listening_part"), "listening_part", `Nghe • ${t.test_set} ${t.test_id} • Part ${ls.selPart}`, correct, total);
   }
   lsRender();
   lsScrollTop();
