@@ -178,9 +178,6 @@ async function saveAccountProfile() {
       full_name: newName || currentUser.email.split("@")[0],
       email: currentUser.email,
       class_code: newCode,
-      total_xp: studentProfile.total_xp || 0,
-      streak_days: studentProfile.streak_days || 0,
-      last_study_date: studentProfile.last_study_date,
       updated_at: new Date().toISOString()
     });
     if (error) throw error;

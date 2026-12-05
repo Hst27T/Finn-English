@@ -764,6 +764,7 @@ const LESSON_THEORY = {
 
 /* ==================== PHÂN QUYỀN HỌC THỬ BÀI 1 & BÀI 2 ==================== */
 function isFreeTrialPracticeLesson(lessonId) {
+  if (isStudentRevoked()) return false;
   return Number(lessonId) === 1 || Number(lessonId) === 2;
 }
 
@@ -952,13 +953,10 @@ async function renderPracticeLessonsGrid() {
     }
     actionBar.innerHTML = `
       <button onclick="openPracticeLesson('RANDOM')" class="gold-gradient-bg inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0A1526] shadow-lg transition hover:brightness-105 active:scale-95">
-        <span>🎲 Luyện ngẫu nhiên tổng hợp (${allPracticeQuestions.length} câu)</span>
-      </button>
-      <button onclick="refreshPracticeBank()" class="rounded-xl border border-gold-400/35 bg-navy-900 px-3.5 py-2.5 text-xs font-bold text-gold-200 transition hover:bg-navy-800 active:scale-95">
-        ↻ Đồng bộ câu hỏi mới
+        <span>🎲 Luyện ngẫu nhiên tổng hợp</span>
       </button>
       <span class="ml-auto text-xs font-semibold text-slate-400">
-        Thang thưởng: <strong class="text-emerald-300">+10 XP</strong> (Cơ bản) • <strong class="text-amber-300">+15 XP</strong> (Trung bình) • <strong class="text-rose-300">+20 XP</strong> (Nâng cao)
+        Thang thưởng: <strong class="text-emerald-300">+3 XP</strong> (Cơ bản) • <strong class="text-amber-300">+5 XP</strong> (Trung bình) • <strong class="text-rose-300">+8 XP</strong> (Nâng cao)
       </span>
     `;
   }
@@ -1038,6 +1036,7 @@ function formatPracticeExplanation(str) {
 }
 
 function openPracticeLesson(lessonId) {
+  if (isStudentRevoked()) { showRevokedNotice(); return; }
   const fullAccess = hasFullAccess();
   if (lessonId === "RANDOM") {
     if (!fullAccess) {
@@ -1126,7 +1125,7 @@ function renderPracticeWorkspace() {
     <div class="royal-card flex flex-col gap-3 rounded-2xl p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex flex-wrap items-center gap-3">
         <button onclick="renderPracticeLessonsGrid()" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-900/90 px-4 py-2 text-xs sm:text-sm font-bold text-gold-200 transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">
-          ← Danh sách 20 Bài
+          ← Danh sách bài
         </button>
         <div>
           <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-gold-200/80">Thực hành Ngữ pháp TOEIC</p>

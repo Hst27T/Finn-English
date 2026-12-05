@@ -309,9 +309,10 @@ function getFilteredTeacherData() {
   const filteredProfiles = teacherProfiles.filter(p => {
     if (selectedClass !== "ALL" && p.class_code !== selectedClass) return false;
     const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
-    const isApp = p.is_approved || isRowTeacher;
-    if (selectedStatus === "APPROVED" && !isApp) return false;
-    if (selectedStatus === "PENDING" && isApp) return false;
+    const st = isRowTeacher ? "approved" : getProfileStatus(p);
+    if (selectedStatus === "APPROVED" && st !== "approved") return false;
+    if (selectedStatus === "PENDING" && st !== "pending") return false;
+    if (selectedStatus === "REVOKED" && st !== "revoked") return false;
     if (searchQ) {
       const matchName = (p.full_name || "").toLowerCase().includes(searchQ);
       const matchEmail = (p.email || "").toLowerCase().includes(searchQ);
@@ -373,18 +374,25 @@ function loadMoreTeacherLogs() {
   renderTeacherDashboard();
 }
 
+// Cột `status` chỉ có sau khi chạy migration (supabase/migrations). Chưa có thì chỉ dùng is_approved như cũ.
+function teacherHasStatusColumn(target) {
+  return Boolean(target) && target.status !== undefined;
+}
+
 async function toggleStudentApproval(userId, currentStatus) {
   if (!supabaseClient || !isTeacherUser()) return;
   const nextStatus = !currentStatus;
+  const target = teacherProfiles.find(p => p.id === userId);
   try {
-    const { error } = await supabaseClient
-      .from("profiles")
-      .update({ is_approved: nextStatus, updated_at: new Date().toISOString() })
-      .eq("id", userId);
+    const payload = { is_approved: nextStatus, updated_at: new Date().toISOString() };
+    if (teacherHasStatusColumn(target)) payload.status = nextStatus ? "approved" : "pending";
+    const { error } = await supabaseClient.from("profiles").update(payload).eq("id", userId);
     if (error) throw error;
 
-    const target = teacherProfiles.find(p => p.id === userId);
-    if (target) target.is_approved = nextStatus;
+    if (target) {
+      target.is_approved = nextStatus;
+      if (payload.status) target.status = payload.status;
+    }
     renderTeacherDashboard();
     showToast(nextStatus ? "✅ Đã duyệt mở khóa toàn bộ tài nguyên cho học viên!" : "🔒 Đã khóa lại quyền truy cập của học viên.", nextStatus ? "success" : "info");
   } catch (err) {
@@ -393,14 +401,44 @@ async function toggleStudentApproval(userId, currentStatus) {
   }
 }
 
+// Hủy tư cách (status = 'revoked') hoặc khôi phục. Học viên bị hủy không vào được nội dung học và không cộng được XP.
+async function setStudentRevoked(userId, revoke) {
+  if (!supabaseClient || !isTeacherUser()) return;
+  const target = teacherProfiles.find(p => p.id === userId);
+  if (!target) return;
+  if (!teacherHasStatusColumn(target)) {
+    showToast("Cần chạy file SQL migration (thêm cột status vào profiles) trước khi dùng Hủy tư cách.", "error");
+    return;
+  }
+  const name = target.full_name || target.email || "học viên này";
+  if (revoke && !window.confirm(`Hủy tư cách học viên của "${name}"?\nTài khoản sẽ bị chặn truy cập nội dung học và không cộng được XP. Bạn có thể khôi phục lại bất cứ lúc nào.`)) return;
+  const nextStatus = revoke ? "revoked" : (target.is_approved ? "approved" : "pending");
+  try {
+    const { error } = await supabaseClient
+      .from("profiles")
+      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .eq("id", userId);
+    if (error) throw error;
+    target.status = nextStatus;
+    renderTeacherDashboard();
+    showToast(revoke ? "⛔ Đã hủy tư cách học viên." : "♻️ Đã khôi phục tư cách học viên.", revoke ? "info" : "success");
+  } catch (err) {
+    console.error("Revoke student error:", err);
+    showToast("Chưa cập nhật được trạng thái học viên. Hãy kiểm tra quyền Giảng viên trên Supabase.", "error");
+  }
+}
+
 function renderTeacherDashboard() {
   const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
 
   let pendingCount = 0;
   let approvedCount = 0;
+  let revokedCount = 0;
   filteredProfiles.forEach(p => {
     const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
-    if (p.is_approved || isRowTeacher) approvedCount++;
+    const st = isRowTeacher ? "approved" : getProfileStatus(p);
+    if (st === "approved") approvedCount++;
+    else if (st === "revoked") revokedCount++;
     else pendingCount++;
   });
 
@@ -413,7 +451,7 @@ function renderTeacherDashboard() {
   const avgAcc = totalQs > 0 ? Math.round((totalCorrect / totalQs) * 100) : 0;
 
   document.getElementById("td-kpi-students").textContent = filteredProfiles.length;
-  document.getElementById("td-kpi-approval").textContent = `${pendingCount} / ${approvedCount}`;
+  document.getElementById("td-kpi-approval").textContent = `${pendingCount} / ${approvedCount}${revokedCount ? ` • ${revokedCount} hủy` : ""}`;
   document.getElementById("td-kpi-sessions").textContent = filteredLogs.length.toLocaleString("vi-VN");
   document.getElementById("td-kpi-accuracy").textContent = `${avgAcc}%`;
 
@@ -459,11 +497,19 @@ function renderTeacherDashboard() {
       const { current: rankTier } = getRankFromSeasonXP(st.seasonXP);
       const countTooltip = `Bài kiểm tra/Gõ từ/Thực hành: ${st.realCount} lượt • Flashcard cũ: ${st.fcCount} lượt`;
 
-      const accessBtn = isRowTeacher
-        ? `<span class="inline-block rounded-lg border border-gold-400/40 bg-gold-400/15 px-2.5 py-1 text-[10px] font-extrabold text-gold-200">👑 Giảng viên</span>`
-        : p.is_approved
-          ? `<button onclick="event.stopPropagation(); toggleStudentApproval('${escapeHtml(p.id)}', true)" class="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 transition hover:bg-rose-500/20 hover:border-rose-400/40 hover:text-rose-200" title="Bấm để khóa lại quyền truy cập">✅ Đã duyệt</button>`
-          : `<button onclick="event.stopPropagation(); toggleStudentApproval('${escapeHtml(p.id)}', false)" class="gold-gradient-bg rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-[#0A1526] shadow-sm transition hover:brightness-105 active:scale-95" title="Bấm để mở khóa toàn bộ tài nguyên">⏳ Duyệt ngay</button>`;
+      const rowStatus = getProfileStatus(p);
+      const idAttr = escapeHtml(p.id);
+      const revokeBtn = `<button onclick="event.stopPropagation(); setStudentRevoked('${idAttr}', true)" class="rounded-lg border border-rose-400/35 bg-transparent px-2 py-1 text-[10px] font-bold text-rose-300 transition hover:bg-rose-500/15" title="Hủy tư cách học viên (chặn học & cộng XP)">⛔ Hủy tư cách</button>`;
+      let accessBtn;
+      if (isRowTeacher) {
+        accessBtn = `<span class="inline-block rounded-lg border border-gold-400/40 bg-gold-400/15 px-2.5 py-1 text-[10px] font-extrabold text-gold-200">👑 Giảng viên</span>`;
+      } else if (rowStatus === "revoked") {
+        accessBtn = `<div class="flex flex-col items-center gap-1"><span class="inline-block rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-[10px] font-extrabold text-rose-300">⛔ Đã hủy</span><button onclick="event.stopPropagation(); setStudentRevoked('${idAttr}', false)" class="gold-gradient-bg rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-[#0A1526] shadow-sm transition hover:brightness-105 active:scale-95" title="Khôi phục tư cách học viên">♻️ Khôi phục</button></div>`;
+      } else if (rowStatus === "approved") {
+        accessBtn = `<div class="flex flex-col items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', true)" class="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 transition hover:bg-rose-500/20 hover:border-rose-400/40 hover:text-rose-200" title="Bấm để khóa lại quyền truy cập">✅ Đã duyệt</button>${revokeBtn}</div>`;
+      } else {
+        accessBtn = `<div class="flex flex-col items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', false)" class="gold-gradient-bg rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-[#0A1526] shadow-sm transition hover:brightness-105 active:scale-95" title="Bấm để mở khóa toàn bộ tài nguyên">⏳ Duyệt ngay</button>${revokeBtn}</div>`;
+      }
 
       return `
         <tr onclick="filterLogsByStudent('${escapeHtml(p.id)}', '${escapeHtml(safeName)}')" class="cursor-pointer transition hover:bg-navy-800/70">
@@ -598,7 +644,7 @@ function exportTeacherCSV() {
         idx + 1,
         csvEscape(p.full_name || ""),
         csvEscape(p.class_code || ""),
-        csvEscape(p.is_approved ? "Da_duyet" : "Cho_duyet"),
+        csvEscape({ approved: "Da_duyet", pending: "Cho_duyet", revoked: "Da_huy" }[getProfileStatus(p)]),
         csvEscape(p.email || ""),
         st.seasonXP,
         csvEscape(tier.name),
@@ -623,4 +669,21 @@ function exportTeacherCSV() {
   a.remove();
   URL.revokeObjectURL(url);
   showToast("Đã tải file báo cáo Excel (CSV)!", "success");
+}
+
+/* ==================== ĐỒNG BỘ CÂU HỎI (CHỈ GIẢNG VIÊN — nằm trong Bảng điều khiển) ==================== */
+async function syncPracticeBankFromDashboard(btn) {
+  if (!isTeacherUser()) {
+    showToast("Tính năng này chỉ dành cho tài khoản Giảng viên.", "error");
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    await refreshPracticeBank();
+    showToast("Đã đồng bộ ngân hàng câu hỏi mới.", "success");
+  } catch (e) {
+    showToast("Không đồng bộ được câu hỏi. Vui lòng thử lại.", "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }

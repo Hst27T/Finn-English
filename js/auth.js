@@ -168,6 +168,8 @@ async function loadUserProfileAndLogs() {
         email: data.email || currentUser.email,
         class_code: (data.class_code || metaClass || "").trim().toUpperCase(),
         is_approved: Boolean(data.is_approved),
+        role: data.role,       // undefined nếu chưa chạy migration
+        status: data.status,   // undefined nếu chưa chạy migration
         total_xp: data.total_xp || 0,
         streak_days: data.streak_days || 0,
         last_study_date: data.last_study_date || null
@@ -199,6 +201,8 @@ async function loadUserProfileAndLogs() {
   renderAuthAndHero();
   renderTopicCardsGrid();
   if (mainSection === "account") renderAccountView();
+  if (isStudentRevoked()) showRevokedNotice();
+  else flushPendingXp();
 }
 
 async function fetchStudyLogs(showFeedback = false) {
@@ -237,10 +241,153 @@ async function fetchStudyLogs(showFeedback = false) {
   }
 }
 
-async function awardXPAndLog(xpDelta, activityType, topicName, score, totalQuestions) {
+/* ==================== GHI XP AN TOÀN (HÀNG ĐỢI + LÀM MỚI PHIÊN + CỘNG NGUYÊN TỬ) ==================== */
+// Mọi lần cộng XP đi qua 1 hàng đợi tuần tự trong tab: thao tác nhanh không ghi đè nhau.
+// Ưu tiên RPC `award_xp` (cộng nguyên tử trên Supabase); nếu chưa chạy migration thì đọc số dư
+// MỚI NHẤT từ server rồi cộng dồn (không dùng số dư cũ trong tab). Lỗi mạng/phiên được lưu để tự thử lại.
+let _finnXpQueue = Promise.resolve();
+let _finnAwardRpcMissing = false;
+const FINN_PENDING_XP_KEY = "finn_pending_xp_v1";
+
+function _pendingXpKey(uid) { return `${FINN_PENDING_XP_KEY}_${uid}`; }
+function _readPendingXp(uid) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(_pendingXpKey(uid)) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function _writePendingXp(uid, list) {
+  try {
+    if (list.length) localStorage.setItem(_pendingXpKey(uid), JSON.stringify(list.slice(-200)));
+    else localStorage.removeItem(_pendingXpKey(uid));
+  } catch (e) {}
+}
+
+async function ensureFreshSession() {
+  if (!supabaseClient) return null;
+  const { data } = await supabaseClient.auth.getSession();
+  let session = data?.session || null;
+  const expMs = (session?.expires_at || 0) * 1000;
+  if (!session || (expMs && expMs - Date.now() < 60 * 1000)) {
+    const res = await supabaseClient.auth.refreshSession();
+    session = res?.data?.session || null;
+  }
+  if (session?.user && (!currentUser || currentUser.id !== session.user.id)) currentUser = session.user;
+  return session;
+}
+
+function _xpRevokedError() { return Object.assign(new Error("account_revoked"), { code: "REVOKED" }); }
+
+async function _persistXpEntry(entry, session) {
+  const uid = session.user.id;
+  if (entry.uid && entry.uid !== uid) return; // phiên đã đổi sang tài khoản khác: bỏ qua
+
+  if (!_finnAwardRpcMissing) {
+    const { data, error } = await supabaseClient.rpc("award_xp", {
+      p_delta: entry.xp,
+      p_activity_type: entry.activityType,
+      p_topic: entry.topicName || "Tất cả chủ đề",
+      p_score: entry.score,
+      p_total_questions: entry.totalQuestions,
+      p_today: entry.today
+    });
+    if (!error) {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row && typeof row.total_xp === "number") {
+        studentProfile.total_xp = row.total_xp;
+        if (typeof row.streak_days === "number") studentProfile.streak_days = row.streak_days;
+        if (row.last_study_date) studentProfile.last_study_date = row.last_study_date;
+      }
+      return;
+    }
+    const msg = String(error.message || "");
+    if (/account_revoked/i.test(msg)) throw _xpRevokedError();
+    const missing = error.code === "PGRST202" || error.code === "42883" || /could not find the function|does not exist/i.test(msg);
+    if (!missing) throw error;
+    _finnAwardRpcMissing = true; // chưa chạy migration -> dùng đường dự phòng bên dưới
+  }
+
+  // Đường dự phòng: đọc số dư mới nhất trên server rồi cộng dồn
+  const { data: cur, error: readErr } = await supabaseClient
+    .from("profiles").select("*").eq("id", uid).maybeSingle();
+  if (readErr) throw readErr;
+  if (cur && cur.status === "revoked") throw _xpRevokedError();
+
+  const baseXp = Number(cur?.total_xp || 0);
+  let streak = Number(cur?.streak_days || 0);
+  const lastDay = cur?.last_study_date ? String(cur.last_study_date).slice(0, 10) : null;
+  if (lastDay !== entry.today) {
+    const y = new Date(entry.today + "T00:00:00");
+    y.setDate(y.getDate() - 1);
+    streak = lastDay === getLocalDateISO(y) ? streak + 1 : 1;
+  }
+  const newTotal = baseXp + (entry.xp || 0);
+
+  const { error: upErr } = await supabaseClient.from("profiles").upsert({
+    id: uid,
+    full_name: cur?.full_name || studentProfile.full_name || currentUser.email.split("@")[0],
+    email: currentUser.email,
+    class_code: cur?.class_code || studentProfile.class_code || "CHƯA PHÂN LỚP",
+    total_xp: newTotal,
+    streak_days: streak,
+    last_study_date: entry.today,
+    updated_at: new Date().toISOString()
+  });
+  if (upErr) throw upErr;
+
+  const { error: logErr } = await supabaseClient.from("study_logs").insert({
+    user_id: uid,
+    activity_type: entry.activityType,
+    topic: entry.topicName || "Tất cả chủ đề",
+    score: entry.score,
+    total_questions: entry.totalQuestions
+  });
+  if (logErr) throw logErr;
+
+  studentProfile.total_xp = newTotal;
+  studentProfile.streak_days = streak;
+  studentProfile.last_study_date = entry.today;
+}
+
+async function _processXpEntry(entry) {
+  const session = await ensureFreshSession();
+  if (!session) throw Object.assign(new Error("no_session"), { code: "NO_SESSION" });
+  await _persistXpEntry(entry, session);
+}
+
+async function flushPendingXp() {
+  if (!currentUser || !supabaseClient) return;
+  const uid = currentUser.id;
+  const list = _readPendingXp(uid);
+  if (!list.length) return;
+  let done = 0;
+  for (const entry of list) {
+    try {
+      await _processXpEntry(entry);
+      done++;
+    } catch (e) {
+      if (e && e.code === "REVOKED") { _writePendingXp(uid, []); return; }
+      break; // vẫn lỗi mạng/phiên: giữ lại phần còn lại, thử sau
+    }
+  }
+  _writePendingXp(uid, list.slice(done));
+  if (done > 0) {
+    renderAuthAndHero();
+    showToast(`Đã đồng bộ ${done} lượt XP chưa lưu trước đó.`, "success");
+  }
+}
+
+function awardXPAndLog(xpDelta, activityType, topicName, score, totalQuestions) {
+  if (isStudentRevoked()) {
+    showRevokedNotice();
+    return Promise.resolve();
+  }
   const today = getLocalDateISO();
-  studentProfile.total_xp = (studentProfile.total_xp || 0) + (xpDelta || 0);
-  localTodayXP += (xpDelta || 0);
+  const delta = xpDelta || 0;
+  const prevStreak = studentProfile.streak_days;
+  const prevLastDay = studentProfile.last_study_date;
+  studentProfile.total_xp = (studentProfile.total_xp || 0) + delta;
+  localTodayXP += delta;
 
   if (studentProfile.last_study_date !== today) {
     const yesterdayDate = new Date();
@@ -256,35 +403,47 @@ async function awardXPAndLog(xpDelta, activityType, topicName, score, totalQuest
 
   renderAuthAndHero();
 
-  if (!currentUser || !supabaseClient) return;
+  if (!currentUser || !supabaseClient) return Promise.resolve();
 
-  try {
-    const upsertPayload = {
-      id: currentUser.id,
-      full_name: studentProfile.full_name || currentUser.email.split("@")[0],
-      email: currentUser.email,
-      class_code: studentProfile.class_code || "CHƯA PHÂN LỚP",
-      total_xp: studentProfile.total_xp,
-      streak_days: studentProfile.streak_days,
-      last_study_date: studentProfile.last_study_date,
-      updated_at: new Date().toISOString()
-    };
-    await supabaseClient.from("profiles").upsert(upsertPayload);
+  const entry = {
+    xp: delta, activityType, topicName, score, totalQuestions,
+    today, uid: currentUser.id, ts: Date.now()
+  };
 
-    await supabaseClient.from("study_logs").insert({
-      user_id: currentUser.id,
-      activity_type: activityType,
-      topic: topicName || "Tất cả chủ đề",
-      score,
-      total_questions: totalQuestions
-    });
-
-    await fetchStudyLogs(false);
-    renderTopicCardsGrid();
-  } catch (err) {
-    console.error("Supabase sync error:", err);
-  }
+  _finnXpQueue = _finnXpQueue.then(async () => {
+    try {
+      await flushPendingXp();
+      await _processXpEntry(entry);
+      await fetchStudyLogs(false);
+      renderTopicCardsGrid();
+    } catch (err) {
+      console.error("Supabase XP sync error:", err);
+      if (err && err.code === "REVOKED") {
+        studentProfile.status = "revoked";
+        studentProfile.total_xp = Math.max(0, (studentProfile.total_xp || 0) - delta);
+        localTodayXP = Math.max(0, localTodayXP - delta);
+        studentProfile.streak_days = prevStreak;
+        studentProfile.last_study_date = prevLastDay;
+        renderAuthAndHero();
+        showRevokedNotice();
+        return;
+      }
+      const pending = _readPendingXp(entry.uid);
+      pending.push(entry);
+      _writePendingXp(entry.uid, pending);
+      const why = err && err.code === "NO_SESSION"
+        ? "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để lưu XP."
+        : "Chưa lưu được XP lên máy chủ (mạng chập chờn). Hệ thống sẽ tự thử lại.";
+      showToast(why, "error");
+    }
+  });
+  return _finnXpQueue;
 }
+
+window.addEventListener("online", () => { flushPendingXp(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && currentUser) flushPendingXp();
+});
 
 function renderAuthAndHero() {
   const openBtn = document.getElementById("auth-open-btn");

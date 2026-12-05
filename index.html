@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi" class="dark" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,11 +23,23 @@
   <link rel="manifest" href="manifest.json">
 
   <!-- Tải trước (Preload) gói Học liệu 0ms để học viên vào web có sẵn ngay tức thì -->
-  <link rel="preload" href="data/seed-bundle.js" as="script" />
+  <link rel="preload" href="data/seed-bundle.js?v=20261205a" as="script" />
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&subset=vietnamese&display=swap" rel="stylesheet" />
+
+  <!-- Áp dụng giao diện Sáng/Tối đã lưu trước khi vẽ trang (tránh nháy màu) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("finn_theme");
+        if (t !== "light" && t !== "dark") t = "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.classList.toggle("dark", t === "dark");
+      } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }
+    })();
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -42,9 +54,10 @@
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
           },
           colors: {
-            navy: { 950: '#07101E', 900: '#0A1526', 800: '#11223D', 700: '#182F54', 600: '#213E6B' },
-            gold: { 200: '#F3D87F', 400: '#D4AF37', 500: '#C59B27', 600: '#9F7A1C' },
-            cream: { 50: '#F8F5EC', 100: '#EFECE1', 200: '#E2DCC8' }
+            // Màu lấy từ CSS variables (css/theme.css) để đổi Sáng/Tối không cần sửa class
+            navy: { 950: 'rgb(var(--tw-navy-950) / <alpha-value>)', 900: 'rgb(var(--tw-navy-900) / <alpha-value>)', 800: 'rgb(var(--tw-navy-800) / <alpha-value>)', 700: 'rgb(var(--tw-navy-700) / <alpha-value>)', 600: 'rgb(var(--tw-navy-600) / <alpha-value>)' },
+            gold: { 200: 'rgb(var(--tw-gold-200) / <alpha-value>)', 400: 'rgb(var(--tw-gold-400) / <alpha-value>)', 500: 'rgb(var(--tw-gold-500) / <alpha-value>)', 600: 'rgb(var(--tw-gold-600) / <alpha-value>)' },
+            cream: { 50: 'rgb(var(--tw-cream-50) / <alpha-value>)', 100: 'rgb(var(--tw-cream-100) / <alpha-value>)', 200: 'rgb(var(--tw-cream-200) / <alpha-value>)' }
           }
         }
       }
@@ -55,7 +68,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Custom Theme CSS (Cố định) -->
-  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/theme.css?v=20261205a" />
 </head>
 <body class="min-h-screen flex flex-col paper-grain text-cream-50 antialiased selection:bg-gold-400/30 selection:text-gold-200">
 
@@ -155,7 +168,11 @@
         </button>
         <button onclick="switchMainSection('practice')" data-mnav="practice" class="main-nav-btn inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition">
           <span data-icon="pen" data-icon-class="h-4 w-4"></span>
-          <span>Bài tập thực hành</span>
+          <span>Lí thuyết + Bài tập</span>
+        </button>
+        <button onclick="switchMainSection('listening')" data-mnav="listening" class="main-nav-btn inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition">
+          <span data-icon="headphones" data-icon-class="h-4 w-4"></span>
+          <span>Nghe</span>
         </button>
       </nav>
 
@@ -168,9 +185,9 @@
         </button>
 
         <div id="student-nav-pill" class="hidden items-center gap-2">
-          <button id="teacher-dashboard-btn" onclick="openTeacherModal()" class="hidden gold-gradient-bg items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold text-[#0A1526] shadow-md shadow-gold-600/20 transition hover:brightness-105 active:scale-95" title="Quản lý lớp học">
+          <button id="teacher-dashboard-btn" onclick="openTeacherModal()" class="hidden gold-gradient-bg items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold text-[#0A1526] shadow-md shadow-gold-600/20 transition hover:brightness-105 active:scale-95" title="Quản lý Giảng viên">
             <span data-icon="chart" data-icon-class="h-4 w-4"></span>
-            <span class="hidden lg:inline">Quản lý lớp học</span>
+            <span class="hidden lg:inline">Quản lý Giảng viên</span>
           </button>
 
           <button onclick="openAccountView('overview')" class="flex items-center gap-2.5 rounded-xl border border-gold-400/30 bg-navy-800/90 px-3 py-1.5 text-left transition hover:border-gold-400 hover:bg-navy-700 active:scale-95" title="Mở trang Tài khoản & Phân tích điểm yếu">
@@ -204,8 +221,24 @@
       </button>
       <button onclick="switchMainSection('practice')" data-mnav="practice" class="main-nav-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition">
         <span data-icon="pen" data-icon-class="h-4 w-4"></span>
-        <span>Bài tập thực hành</span>
+        <span>Lí thuyết + Bài tập</span>
       </button>
+      <button onclick="switchMainSection('listening')" data-mnav="listening" class="main-nav-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition">
+        <span data-icon="headphones" data-icon-class="h-4 w-4"></span>
+        <span>Nghe</span>
+      </button>
+    </div>
+
+    <!-- Cấp 1: Chọn chương trình (TOEIC mặc định, VSTEP khoá bằng ENABLE_VSTEP trong js/config.js) -->
+    <div class="border-t border-gold-400/15 bg-navy-950/60">
+      <div id="program-switcher" class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 sm:px-6 lg:px-8" role="group" aria-label="Chọn chương trình">
+        <span class="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Chương trình</span>
+        <!-- Nút được vẽ bởi renderProgramSwitcher() trong js/programs.js -->
+        <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" class="theme-toggle-btn ml-auto shrink-0" aria-label="Chuyển giao diện Sáng/Tối" title="Chuyển giao diện Sáng/Tối (lưu cho lần sau)">
+          <span class="icon-sun" data-icon="sun" data-icon-class="h-4 w-4"></span>
+          <span class="icon-moon" data-icon="moon" data-icon-class="h-4 w-4"></span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -241,7 +274,7 @@
                   Mục tiêu luyện tập hôm nay
                 </span>
                 <span id="daily-xp-badge" class="inline-flex items-center gap-1.5 rounded-full border border-gold-400/40 bg-gold-400/15 px-3 py-0.5 text-xs font-extrabold text-gold-200">
-                  🎯 0 / 300 XP hôm nay
+                  🎯 0 / 150 XP hôm nay
                 </span>
               </div>
 
@@ -250,7 +283,7 @@
               </div>
 
               <div class="flex items-center justify-between text-[11px] font-semibold">
-                <span id="daily-xp-status" class="text-slate-300">Làm thêm 300 XP để hoàn thành mục tiêu hôm nay</span>
+                <span id="daily-xp-status" class="text-slate-300">Làm thêm 150 XP để hoàn thành mục tiêu hôm nay</span>
                 <span id="daily-xp-pct" class="font-display font-extrabold text-gold-200">0%</span>
               </div>
             </div>
@@ -365,7 +398,7 @@
               📘 GIÁO TRÌNH SÁCH CỨNG FINN TOEIC
             </div>
             <h2 class="font-display text-2xl sm:text-3xl font-black text-cream-50">
-              Lý thuyết &amp; Bài tập Thực hành (20 Bài)
+              Lý thuyết &amp; Bài tập Thực hành
             </h2>
             <p class="max-w-2xl text-xs sm:text-sm text-slate-300 leading-relaxed">
               Lộ trình 20 chuyên đề bám sát 100% mục lục giáo trình sách cứng Finn TOEIC. Nội dung lý thuyết trọng tâm và các dạng bài tập đa dạng theo từng điểm ngữ pháp đang được đội ngũ hoàn thiện để bổ sung dần.
@@ -378,6 +411,30 @@
       </section>
 
       <div id="practice-lessons-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+
+    <!-- VIEW E: LUYỆN NGHE (khung chờ — luồng nghe chọn đáp án + nghe chép sẽ dựng ở bước sau) -->
+    <div id="listening-view" class="hidden space-y-6" data-program="TOEIC">
+      <section class="royal-card rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 rounded-full border border-gold-400/35 bg-navy-900/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-200">
+              🎧 LUYỆN NGHE CHỦ ĐỘNG
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl font-black text-cream-50">
+              Nghe chép thực chiến
+            </h2>
+            <p class="max-w-2xl text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Nghe chọn đáp án, sau đó hoàn thành nghe chép từ khóa của từng câu/đoạn để mở khóa câu tiếp theo.
+            </p>
+          </div>
+          <span class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-2 text-xs font-extrabold text-amber-200">
+            🚧 Đang hoàn thiện
+          </span>
+        </div>
+      </section>
+
+      <div id="listening-content" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
     </div>
 
     <!-- VIEW D: STUDENT ACCOUNT & WEAKNESS ANALYTICS -->
@@ -522,7 +579,7 @@
               <span class="shrink-0" data-icon="keyboard" data-icon-class="h-6 w-6"></span>
               <div class="leading-tight">
                 <div class="text-xs sm:text-sm font-extrabold">Luyện gõ từ</div>
-                <div class="mt-0.5 text-[10px] opacity-80">+8 XP / từ chuẩn</div>
+                <div class="mt-0.5 text-[10px] opacity-80">+2 XP / từ chuẩn</div>
               </div>
             </button>
             <button onclick="switchStudyTab('flashcards')" data-stab="flashcards" class="study-tab flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98]">
@@ -536,7 +593,7 @@
               <span class="shrink-0" data-icon="zap" data-icon-class="h-6 w-6"></span>
               <div class="leading-tight">
                 <div class="text-xs sm:text-sm font-extrabold">Trắc nghiệm</div>
-                <div class="mt-0.5 text-[10px] opacity-80">+3 → +6 XP • 3 chế độ</div>
+                <div class="mt-0.5 text-[10px] opacity-80">+1 → +3 XP • 3 chế độ</div>
               </div>
             </button>
           </div>
@@ -956,7 +1013,7 @@
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gold-400/25 pb-4 shrink-0">
         <div>
           <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-gold-200">FINN TOEIC • BẢNG ĐIỀU KHIỂN GIẢNG VIÊN</span>
-          <h3 class="mt-0.5 font-display text-xl sm:text-2xl font-black text-cream-50">📊 Quản lý lớp học &amp; Duyệt tài khoản</h3>
+          <h3 class="mt-0.5 font-display text-xl sm:text-2xl font-black text-cream-50">📊 Quản lý Giảng viên</h3>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openAdminModal('sheets')" class="rounded-xl border border-gold-400/40 bg-gold-400/15 px-3.5 py-2 text-xs font-extrabold text-gold-200 transition hover:bg-gold-400/25 active:scale-95">⚙️ Quản trị tài nguyên</button>
@@ -985,8 +1042,33 @@
         </div>
       </div>
 
-      <div class="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between shrink-0">
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-5 flex-1">
+      <!-- Công cụ quản trị (chỉ giảng viên): đồng bộ ngân hàng câu hỏi + khu vực dành cho Nghe / VSTEP -->
+      <div id="td-admin-tools" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 shrink-0">
+        <button type="button" onclick="syncPracticeBankFromDashboard(this)" class="td-tool-card flex items-center gap-3 rounded-xl border border-gold-400/30 bg-navy-950/80 p-3.5 text-left transition hover:border-gold-400/70 active:scale-[0.98]">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold-400/35 text-gold-200" data-icon="refresh" data-icon-class="h-4 w-4"></span>
+          <span class="leading-tight">
+            <span class="block text-xs font-extrabold text-cream-50">Đồng bộ câu hỏi mới</span>
+            <span class="mt-0.5 block text-[11px] text-slate-400">Tải lại ngân hàng bài tập từ Google Sheets</span>
+          </span>
+        </button>
+        <div class="td-tool-card flex items-center gap-3 rounded-xl border border-dashed border-gold-400/25 bg-navy-950/50 p-3.5 opacity-80" aria-disabled="true">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold-400/25 text-gold-200" data-icon="headphones" data-icon-class="h-4 w-4"></span>
+          <span class="leading-tight">
+            <span class="block text-xs font-extrabold text-cream-50">Quản lý đề Nghe</span>
+            <span class="mt-0.5 block text-[11px] text-slate-400">Sắp có • duyệt &amp; mở bộ đề luyện nghe</span>
+          </span>
+        </div>
+        <div class="td-tool-card flex items-center gap-3 rounded-xl border border-dashed border-gold-400/25 bg-navy-950/50 p-3.5 opacity-80" aria-disabled="true">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold-400/25 text-gold-200" data-icon="lock" data-icon-class="h-4 w-4"></span>
+          <span class="leading-tight">
+            <span class="block text-xs font-extrabold text-cream-50">Quản lý VSTEP</span>
+            <span class="mt-0.5 block text-[11px] text-slate-400">Sắp có • bật chương trình khi có dữ liệu</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-3 shrink-0">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1.15fr_1fr_1.25fr_1fr_1.6fr]">
           <select id="teacher-filter-season" onchange="renderTeacherDashboard()" class="rounded-xl border border-emerald-400/40 bg-navy-950 px-3 py-2.5 text-xs font-extrabold text-emerald-300 focus:border-gold-400 focus:outline-none">
             <option value="CURRENT">🏆 Đợt hiện tại (2 tuần)</option>
             <option value="PREVIOUS">🎁 Đợt trước (Chốt thưởng)</option>
@@ -999,6 +1081,7 @@
             <option value="ALL">🔐 Tất cả trạng thái</option>
             <option value="PENDING">⏳ Chờ duyệt</option>
             <option value="APPROVED">✅ Đã duyệt</option>
+            <option value="REVOKED">⛔ Đã hủy tư cách</option>
           </select>
           <select id="teacher-filter-topic" onchange="renderTeacherDashboard()" class="rounded-xl border border-gold-400/25 bg-navy-950 px-3 py-2.5 text-xs font-bold text-cream-50 focus:border-gold-400 focus:outline-none">
             <option value="ALL">📚 Tất cả chủ đề</option>
@@ -1006,7 +1089,7 @@
           <input id="teacher-search-input" type="text" oninput="renderTeacherDashboard()" placeholder="Tìm theo tên hoặc email..." class="rounded-xl border border-gold-400/25 bg-navy-950 px-3 py-2.5 text-xs text-cream-50 placeholder-slate-500 focus:border-gold-400 focus:outline-none" />
         </div>
 
-        <div class="inline-flex rounded-xl border border-gold-400/25 bg-navy-950 p-1 shrink-0">
+        <div class="inline-flex self-start rounded-xl border border-gold-400/25 bg-navy-950 p-1 shrink-0">
           <button id="td-tab-students" onclick="switchTeacherTab('students')" class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition">🏆 Học viên &amp; Duyệt</button>
           <button id="td-tab-logs" onclick="switchTeacherTab('logs')" class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition">📝 Nhật ký làm bài</button>
         </div>
@@ -1063,23 +1146,24 @@
 
   <!-- ==================== MODULAR JAVASCRIPT FILES ==================== -->
   <!-- 1. Phần lõi cố định -->
-  <script src="js/config.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/storage-cache.js"></script>
-  <script src="js/icons.js"></script>
-  <script src="data/seed-bundle.js"></script>
+  <script src="js/config.js?v=20261205a"></script>
+  <script src="js/state.js?v=20261205a"></script>
+  <script src="js/utils.js?v=20261205a"></script>
+  <script src="js/storage-cache.js?v=20261205a"></script>
+  <script src="js/icons.js?v=20261205a"></script>
+  <script src="data/seed-bundle.js?v=20261205a"></script>
 
   <!-- 2. Các chức năng tách lẻ -->
-  <script src="js/vocab-loader.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/study-modes.js"></script>
-  <script src="js/practice.js"></script>
-  <script src="js/account.js"></script>
-  <script src="js/teacher.js"></script>
-  <script src="js/learning-aids.js"></script>
+  <script src="js/vocab-loader.js?v=20261205a"></script>
+  <script src="js/auth.js?v=20261205a"></script>
+  <script src="js/study-modes.js?v=20261205a"></script>
+  <script src="js/practice.js?v=20261205a"></script>
+  <script src="js/account.js?v=20261205a"></script>
+  <script src="js/teacher.js?v=20261205a"></script>
+  <script src="js/learning-aids.js?v=20261205a"></script>
+  <script src="js/programs.js?v=20261205a"></script>
 
   <!-- 3. Khởi động & Điều phối -->
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=20261205a"></script>
 </body>
 </html>

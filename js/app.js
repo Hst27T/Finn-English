@@ -9,6 +9,8 @@ function switchMainSection(section) {
   document.getElementById("study-view").classList.add("hidden");
   document.getElementById("practice-view").classList.toggle("hidden", section !== "practice");
   document.getElementById("account-view").classList.toggle("hidden", section !== "account");
+  const listeningView = document.getElementById("listening-view");
+  if (listeningView) listeningView.classList.toggle("hidden", section !== "listening");
 
   document.querySelectorAll(".main-nav-btn").forEach(btn => {
     const active = btn.dataset.mnav === section;
@@ -16,6 +18,7 @@ function switchMainSection(section) {
       ? "main-nav-btn inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition gold-gradient-bg text-[#0A1526] shadow-md"
       : "main-nav-btn inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition text-slate-300 hover:bg-navy-800/80 hover:text-gold-200";
   });
+  if (typeof syncProgramNavVisibility === "function") syncProgramNavVisibility();
 
   if (section === "vocab") {
     renderTopicCardsGrid();
@@ -23,6 +26,7 @@ function switchMainSection(section) {
   }
   if (section === "practice") renderPracticeLessonsGrid();
   if (section === "account") renderAccountView();
+  if (section === "listening" && typeof renderListeningView === "function") renderListeningView();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -108,6 +112,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  if (typeof renderProgramSwitcher === "function") renderProgramSwitcher();
   loadPersistedMasteredIds();
   setQuizMode("en-vi");
   renderAuthAndHero();
@@ -159,4 +164,4 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 
   await authInitPromise;
-});
+});

@@ -74,11 +74,28 @@ function csvEscape(val) {
 
 function isTeacherUser() {
   const email = (currentUser?.email || "").trim().toLowerCase();
-  return Boolean(email && TEACHER_EMAILS.map(e => e.toLowerCase()).includes(email));
+  if (email && TEACHER_EMAILS.map(e => e.toLowerCase()).includes(email)) return true;
+  // Quyền theo bảng profiles (cột role). Chưa có cột role thì studentProfile.role = undefined -> bỏ qua.
+  return Boolean(currentUser && ["admin", "teacher"].includes(studentProfile.role));
+}
+
+// Trạng thái học viên: 'pending' | 'approved' | 'revoked'. Chưa có cột status thì suy ra từ is_approved.
+function getProfileStatus(p) {
+  if (p && ["pending", "approved", "revoked"].includes(p.status)) return p.status;
+  return p && p.is_approved ? "approved" : "pending";
+}
+
+function isStudentRevoked() {
+  return Boolean(currentUser && !isTeacherUser() && getProfileStatus(studentProfile) === "revoked");
+}
+
+function showRevokedNotice() {
+  showToast("Tư cách học viên của bạn đã bị tạm dừng. Vui lòng liên hệ Giảng viên để được khôi phục.", "error");
 }
 
 function hasFullAccess() {
   if (isTeacherUser()) return true;
+  if (isStudentRevoked()) return false;
   return Boolean(currentUser && studentProfile.is_approved === true);
 }
 
@@ -110,6 +127,7 @@ function getOrderedParts(wordsArr) {
 }
 
 function isFreeTrialTopic(topicName) {
+  if (isStudentRevoked()) return false;
   if (!topicName || topicName === "ALL") return false;
   if (/^topic\s*[12]\b/i.test(topicName.trim())) return true;
   const firstFolder = allFolders[0]?.name || "";
@@ -240,12 +258,12 @@ let _finnAudioReqId = 0;
 let _finnPendingResolve = null;
 let _finnCachedVoices = [];
 
-const TOEIC_VOICE_PREFERENCES = {
-  us: ["Ava", "Andrew", "Emma", "Brian", "Jenny", "Aria", "Guy", "Christopher", "Google US English", "Samantha", "Alex"],
-  uk: ["Sonia", "Ryan", "Libby", "Thomas", "Google UK English Female", "Google UK English Male", "Daniel", "Serena", "Martha"],
-  au: ["Natasha", "William", "Annette", "Karen", "Catherine", "Gordon"],
-  ca: ["Clara", "Liam", "Linda", "Shelley"]
-};
+// Bộ lọc giọng đọc: loại giọng Google (hay robot/ngắt tiếng) và giọng vùng lạ; chỉ giữ en-US / en-GB / en-AU
+const TOEIC_VOICE_BLOCKLIST = /google|zira/i;
+const TOEIC_VOICE_BLOCKED_LANGS = /^en-(in|za|ie|sg)$/;
+const TOEIC_VOICE_ALLOWED_LANGS = /^en-(us|gb|au)$/;
+// Thứ tự ưu tiên chung (chỉ số nhỏ = ưu tiên cao); giọng "Natural" chuẩn Anh/Mỹ xếp ngay sau danh sách
+const TOEIC_VOICE_PRIORITY = ["Microsoft Aria", "Microsoft Jenny", "Microsoft Guy", "Microsoft Ryan", "Samantha", "Daniel", "Karen", "Alex"];
 
 function _persistAudioUrlCache() {
   clearTimeout(_audioCacheSaveTimer);
@@ -496,12 +514,16 @@ function _selectBestNeuralVoice(accentInfo) {
   if (!voices.length) return null;
   if (!_finnCachedVoices.length) _finnCachedVoices = voices;
 
-  const enVoices = voices.filter(v => /^en[-_]/i.test(v.lang || "") || /^en$/i.test(v.lang || ""));
+  const enVoices = voices.filter(v => {
+    const name = v.name || "";
+    const lang = (v.lang || "").replace("_", "-").toLowerCase();
+    return !TOEIC_VOICE_BLOCKLIST.test(name)
+      && !TOEIC_VOICE_BLOCKED_LANGS.test(lang)
+      && TOEIC_VOICE_ALLOWED_LANGS.test(lang);
+  });
   if (!enVoices.length) return null;
 
-  const prefNames = TOEIC_VOICE_PREFERENCES[accentInfo.code] || TOEIC_VOICE_PREFERENCES.us;
   const targetLangLower = accentInfo.lang.toLowerCase();
-
   let bestVoice = null;
   let bestScore = -Infinity;
 
@@ -514,14 +536,10 @@ function _selectBestNeuralVoice(accentInfo) {
     else if (accentInfo.code === "ca" && lang === "en-us") score += 22;
     else if (accentInfo.code === "au" && lang === "en-gb") score += 18;
 
-    if (/natural|neural/i.test(name)) score += 100;
-    else if (/^google\s/i.test(name)) score += 82;
-    else if (/premium|enhanced|siri/i.test(name)) score += 72;
-
-    const prefIdx = prefNames.findIndex(p => name.toLowerCase().includes(p.toLowerCase()));
-    if (prefIdx !== -1) {
-      score += Math.max(15, 48 - prefIdx * 3);
-    }
+    const prefIdx = TOEIC_VOICE_PRIORITY.findIndex(p => name.toLowerCase().includes(p.toLowerCase()));
+    if (prefIdx !== -1) score += 100 - prefIdx * 4;
+    else if (/natural/i.test(name)) score += 60;
+    else if (/premium|enhanced|siri/i.test(name)) score += 30;
 
     if (/espeak|festival|compact/i.test(name)) score -= 65;
 
