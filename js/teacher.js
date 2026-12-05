@@ -687,6 +687,41 @@ function renderTeacherDashboard() {
   }
 }
 
+// Sao lưu toàn bộ dữ liệu học tập về máy (JSON). Gói Supabase miễn phí không có sao lưu tự động.
+// File chứa thông tin cá nhân học viên: cất kỹ, không đưa lên GitHub.
+async function backupAllData(btn) {
+  if (!supabaseClient || !isTeacherUser()) return;
+  const tables = [
+    ["profiles", "id"], ["study_logs", "id"], ["assignments", "created_at"],
+    ["assignment_submissions", "submitted_at"], ["listening_progress", "id"]
+  ];
+  const original = btn ? btn.innerHTML : "";
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang sao lưu..."; }
+  const out = { app: "finn-toeic", exported_at: new Date().toISOString(), tables: {}, skipped: {} };
+  try {
+    for (const [t, orderCol] of tables) {
+      try {
+        out.tables[t] = await fetchAllTableRows(() => supabaseClient.from(t).select("*").order(orderCol, { ascending: true }));
+      } catch (err) {
+        out.skipped[t] = String(err?.message || err);   // bảng chưa tạo / không đủ quyền
+      }
+    }
+    const counts = Object.entries(out.tables).map(([t, rows]) => `${t}: ${rows.length}`).join(" · ");
+    const blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `finn-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast(`💾 Đã tải file sao lưu (${counts}). Hãy cất ở nơi an toàn.`, "success");
+  } catch (err) {
+    console.error("Backup error:", err);
+    showToast("Sao lưu chưa thành công: " + (err?.message || "lỗi không rõ"), "error");
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = original; }
+  }
+}
+
 function exportTeacherCSV() {
   const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
   const selectedClass = document.getElementById("teacher-filter-class").value;
