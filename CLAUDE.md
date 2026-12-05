@@ -31,6 +31,10 @@ py -m pip install -r scripts/requirements-listening.txt
 #    Bỏ qua bước này nếu thư mục Test đã có images/ đủ ảnh.
 py scripts/extract_test_images.py "D:\ETS\ETS 2021\Test 01" --dry-run
 py scripts/extract_test_images.py "D:\ETS\ETS 2021\Test 01"
+#    Đề PDF bản scan (mỗi trang là 1 ảnh, như bộ ETS 2021/2023/2024): dùng script cắt theo vùng ảnh, cần tesseract.
+#    PDF gộp nhiều Test: --tests là mẫu có {n}, --count là số Test (tách theo trang "LISTENING TEST / PART 1").
+py scripts/crop_scanned_test_images.py --pdf "D:\...\2024 ETS Lis full.pdf" --tests "D:\...\OUTPUT_SPLIT\ETS_2024_Test_{n:02d}" --count 10
+#    Mỗi Test phải có 11 ảnh (part1_q01..06 + graphic_q62-64/65-67/68-70/95-97/98-100). Soát bằng mắt; ảnh thiếu/sai thì cắt tay.
 
 # 2) Xem trước (không upload, không ghi gì): kiểm tra test_set/test_id, link audio/ảnh, số segment
 py scripts/publish_listening_set.py "D:\ETS\ETS 2021\Test 01" --dry-run
@@ -45,4 +49,8 @@ py scripts/publish_listening_set.py "D:\ETS\ETS 2021\Test 01"
 - Khóa R2: `<test_set>/<test_id>/<đường dẫn trong thư mục>`; link công khai `R2_PUBLIC_URL/...`.
 - Script không đổi `is_published`. Sau khi đẩy, nhắc người dùng vào Bảng điều khiển Giảng viên → Quản lý đề Nghe để công khai.
 - Báo lại: số file đã upload/bỏ qua, số segment đã upsert, các cảnh báo (thiếu ảnh, dòng chưa có audio/đáp án).
+- `dictation_text` gửi lên DB được tự đục lỗ ~50–65% mỗi câu (`scripts/dictation_holes.py`, cố định theo seed đề/câu);
+  `data.csv` giữ nguyên transcript gốc. `--keep-holes` để dùng nguyên lỗ có sẵn trong CSV.
+- Ảnh tự nhận theo tên `images/part1_qNN.jpg`, `images/graphic_qA-B.jpg` nếu cột `image_url` trống.
+- Quyền xem đề: chỉ học viên `status='approved'` + giảng viên (`20261207_listening_access_approved.sql`).
 - `data.csv.bak` là bản gốc trước lần sửa đầu tiên; không commit dữ liệu đề hay `.env` vào repo.

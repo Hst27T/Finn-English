@@ -290,10 +290,68 @@ async function lsFetchSegments(test, part) {
   return (data || []).map(lsNormalizeSegment);
 }
 
+/* ==================== QUYỀN TRUY CẬP ==================== */
+// Chỉ học viên đã duyệt (status = 'approved') và giảng viên/admin được luyện đề Nghe
+function lsAccessState() {
+  if (typeof isTeacherUser === "function" && isTeacherUser()) return "ok";
+  if (typeof currentUser === "undefined" || !currentUser) return "guest";
+  if (typeof isStudentRevoked === "function" && isStudentRevoked()) return "revoked";
+  return (typeof hasFullAccess === "function" && hasFullAccess()) ? "ok" : "pending";
+}
+
+function lsLockedHtml(state) {
+  if (state === "guest") {
+    return lsNoticeHtml("🔒", "Đăng nhập để luyện Nghe chép thực chiến",
+      "Kho đề Nghe ETS dành cho học viên đã được Giảng viên duyệt lớp. Đăng nhập hoặc đăng ký bằng đúng mã lớp để mở khóa.",
+      `<div class="ls-actions mt-4 justify-center">
+        <button type="button" class="ls-btn ls-btn-gold" onclick="openAuthModal('login')">Đăng nhập</button>
+        <button type="button" class="ls-btn ls-btn-ghost" onclick="openAuthModal('signup')">Đăng ký</button>
+      </div>`);
+  }
+  if (state === "revoked") {
+    return lsNoticeHtml("⛔", "Tư cách học viên đang tạm dừng",
+      "Bạn chưa thể luyện đề Nghe. Vui lòng liên hệ Giảng viên để được khôi phục.");
+  }
+  return lsNoticeHtml("⏳", "Tài khoản đang chờ Giảng viên duyệt",
+    "Kho đề Nghe sẽ mở ngay khi tài khoản của bạn được duyệt lớp. Trong lúc chờ, bạn có thể học thử phần Từ vựng và Bài 1, Bài 2 của Lý thuyết + Bài tập.");
+}
+
+let lsLastAccess = null;
+function lsOnAuthChange() {
+  const state = lsAccessState();
+  if (state === lsLastAccess) return;
+  lsLastAccess = state;
+  if (state !== "ok") {
+    pauseListeningAudio();
+    ls.screen = "catalog";
+  }
+  ls.catalogProgram = null; // tải lại danh mục theo quyền mới (giảng viên thấy cả đề chưa công khai)
+  ls.status = "idle";
+  const view = document.getElementById("listening-view");
+  if (view && !view.classList.contains("hidden")) renderListeningView();
+}
+
+// Gọi lại sau mỗi lần cập nhật trạng thái đăng nhập / hồ sơ
+if (typeof renderAuthAndHero === "function") {
+  const _lsOrigRenderAuthAndHero = renderAuthAndHero;
+  renderAuthAndHero = function (...args) {
+    const res = _lsOrigRenderAuthAndHero.apply(this, args);
+    try { lsOnAuthChange(); } catch (e) { console.warn(e); }
+    return res;
+  };
+}
+
 /* ==================== ĐIỂM VÀO TỪ TAB "NGHE" ==================== */
 function renderListeningView() {
   const view = document.getElementById("listening-view");
   if (view) view.dataset.program = lsProgramKey().toUpperCase();
+  lsLastAccess = lsAccessState();
+  if (lsLastAccess !== "ok") {
+    pauseListeningAudio();
+    const box = document.getElementById("listening-content");
+    if (box) box.innerHTML = lsLockedHtml(lsLastAccess);
+    return;
+  }
   if (ls.catalogProgram !== lsProgramKey()) {
     ls.screen = "catalog";
     lsEnsureCatalog(true);
@@ -306,6 +364,7 @@ function renderListeningView() {
 function lsRender() {
   const box = document.getElementById("listening-content");
   if (!box) return;
+  if (lsAccessState() !== "ok") { box.innerHTML = lsLockedHtml(lsAccessState()); return; }
   if (ls.screen === "segment") box.innerHTML = lsSegmentScreenHtml();
   else if (ls.screen === "part") box.innerHTML = lsPartScreenHtml();
   else if (ls.screen === "test") box.innerHTML = lsTestScreenHtml();
@@ -488,7 +547,7 @@ function lsTestScreenHtml() {
 function lsSelectPart(p) { ls.selPart = p; lsRender(); }
 
 async function lsStartMode(mode) {
-  if (typeof isStudentRevoked === "function" && isStudentRevoked()) { showRevokedNotice(); return; }
+  if (lsAccessState() !== "ok") { lsRender(); return; }
   const t = lsSelTest();
   if (!t || !ls.selPart) return;
   ls.mode = mode;
@@ -720,10 +779,10 @@ function lsDictationHtml(seg) {
 
   const okCount = d.status.filter(s => s === "ok").length;
   const statusLine = d.done
-    ? `<p class="ls-status ls-status-ok">✓ Chính xác toàn bộ ${blanks} từ khóa.</p>`
+    ? `<p class="ls-status ls-status-ok">✓ Chính xác toàn bộ ${blanks} chỗ trống.</p>`
     : d.checked
-      ? `<p class="ls-status ls-status-bad">Đúng ${okCount}/${blanks} từ khóa. Nghe lại đoạn audio và sửa các ô màu đỏ.</p>`
-      : `<p class="ls-status">Điền ${blanks} từ khóa còn thiếu. Enter để kiểm tra · Ctrl+Space phát/dừng · Ctrl+←/→ tua ${LS_SEEK_SECONDS}s.</p>`;
+      ? `<p class="ls-status ls-status-bad">Đúng ${okCount}/${blanks} chỗ trống. Nghe lại đoạn audio và sửa các ô màu đỏ.</p>`
+      : `<p class="ls-status">Điền ${blanks} chỗ trống. Enter để kiểm tra · Ctrl+Space phát/dừng · Ctrl+←/→ tua ${LS_SEEK_SECONDS}s.</p>`;
 
   return `
     <div class="ls-dict-text">${body}</div>

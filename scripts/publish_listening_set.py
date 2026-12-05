@@ -30,6 +30,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dictation_holes import punch_text  # noqa: E402
 from listening_common import (  # noqa: E402
     CSV_NAME, configure_stdout, find_test_dirs, load_env, natural_key, parse_json_maybe,
     question_numbers_list, read_csv, row_part, sort_rows, to_int, write_csv,
@@ -38,7 +39,7 @@ from listening_common import (  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 AUDIO_EXTS = {".mp3"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-AUDIO_COLS = ["audio_url", "audio_file", "audio_path", "audio", "mp3", "file_name", "filename"]
+AUDIO_COLS = ["audio_url", "audio_filename", "audio_file", "audio_path", "audio", "mp3", "file_name", "filename"]
 IMAGE_COLS = ["image_url", "image_file", "image_path", "image"]
 UPSERT_COLS = ["program", "test_set", "test_id", "part", "segment_index", "question_numbers",
                "audio_url", "image_url", "questions", "dictation_text"]
@@ -63,6 +64,45 @@ def media_files(test_dir: Path) -> list[Path]:
 
 def public_url(base: str, key: str) -> str:
     return f"{base.rstrip('/')}/{quote(key, safe='/')}"
+
+
+FOLDER_RE = re.compile(r"(ETS|TOEIC|VSTEP)[\s_-]*(\d{4})[\s_-]*Test[\s_-]*(\d+)", re.I)
+FILE_QNUM_RE = re.compile(r"P([1-4])_(\d{1,3})(?:_(\d{1,3}))?", re.I)
+
+
+def names_from_folder(name: str) -> tuple[str, str] | None:
+    """'ETS_2021_Test_01' -> ('ETS 2021', 'Test 01')."""
+    m = FOLDER_RE.search(name)
+    if not m:
+        return None
+    return f"{m.group(1).upper()} {m.group(2)}", f"Test {int(m.group(3)):02d}"
+
+
+def fill_question_numbers(row: dict) -> None:
+    """Bổ sung part / question_numbers (chỉ trong bộ nhớ) từ tên file 'P3_032_034.mp3' hoặc id."""
+    if (row.get("question_numbers") or "").strip():
+        return
+    for col in ("audio_filename", "id", "audio_url", "audio_file"):
+        m = FILE_QNUM_RE.search(row.get(col) or "")
+        if m:
+            a, b = int(m.group(2)), m.group(3)
+            row["question_numbers"] = f"{a}-{int(b)}" if b else str(a)
+            if not (row.get("part") or "").strip():
+                row["part"] = m.group(1)
+            return
+
+
+def guess_image(row: dict, index: "FileIndex") -> str | None:
+    """Ảnh do extract_test_images.py tạo: images/part1_q01.* hoặc images/graphic_q62-64.*"""
+    nums = question_numbers_list(row.get("question_numbers"))
+    if not nums:
+        return None
+    stems = [f"part1_q{nums[0]:02d}"] if row_part(row) == 1 else [f"graphic_q{nums[0]}-{nums[-1]}", f"graphic_q{nums[0]}"]
+    for stem in stems:
+        hits = [k for k in index.rel if k.lower().startswith("images/") and k.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower() == stem]
+        if len(hits) == 1:
+            return hits[0]
+    return None
 
 
 def first_value(rows: list[dict], col: str) -> str:
@@ -170,6 +210,12 @@ def build_questions(row: dict) -> list[dict]:
     if isinstance(data, list):
         return data
     nums = question_numbers_list(row.get("question_numbers"))
+    if row_part(row) in (1, 2):
+        # Part 1–2: lựa chọn chỉ có trong audio. Không đưa chữ lên màn hình để khỏi lộ transcript.
+        answer = (row.get("answer_1") or "").strip().upper()[:1]
+        if answer not in ("A", "B", "C", "D"):
+            return []
+        return [{"number": nums[0] if nums else 1, "question": "", "answer": answer}]
     out = []
     for k in (1, 2, 3):
         answer = (row.get(f"answer_{k}") or "").strip().upper()[:1]
@@ -252,6 +298,7 @@ def main() -> int:
     ap.add_argument("--skip-upload", action="store_true", help="Không upload R2 (chỉ cập nhật CSV/Supabase)")
     ap.add_argument("--skip-db", action="store_true", help="Không ghi Supabase")
     ap.add_argument("--dry-run", action="store_true", help="Chỉ in kế hoạch, không upload / không ghi CSV / không ghi Supabase")
+    ap.add_argument("--keep-holes", action="store_true", help="Giữ nguyên ô trống [..] trong data.csv, không đục lỗ lại 50–65%%")
     args = ap.parse_args()
 
     root = Path(args.path).resolve()
@@ -294,8 +341,11 @@ def main() -> int:
 
     for test_dir in tests:
         fieldnames, rows, delim = read_csv(test_dir / CSV_NAME)
-        test_set = args.test_set or first_value(rows, "test_set") or test_dir.parent.name
-        test_id = args.test_id or first_value(rows, "test_id") or test_dir.name
+        for row in rows:
+            fill_question_numbers(row)
+        from_folder = names_from_folder(test_dir.name)
+        test_set = args.test_set or first_value(rows, "test_set") or (from_folder[0] if from_folder else test_dir.parent.name)
+        test_id = args.test_id or first_value(rows, "test_id") or (from_folder[1] if from_folder else test_dir.name)
         prefix = f"{test_set}/{test_id}/"
         files = plan[test_dir]
         print(f"\n=== {test_set} / {test_id}  ({test_dir}) ===")
@@ -334,6 +384,7 @@ def main() -> int:
             elif not (row.get("audio_url") or "").startswith("http"):
                 unresolved.append(row)
             img = next((index.resolve(row.get(c, ""), base_url) for c in IMAGE_COLS if index.resolve(row.get(c, ""), base_url)), None)
+            img = img or (guess_image(row, index) if not (row.get("image_url") or "").startswith("http") else None)
             if img:
                 row["image_url"] = public_url(base_url, prefix + img)
         if unresolved and len(audio_keys) == len(ordered):
@@ -373,9 +424,12 @@ def main() -> int:
                 "audio_url": audio if audio.startswith("http") else None,
                 "image_url": image if image.startswith("http") else None,
                 "questions": questions,
-                "dictation_text": (row.get("dictation_text") or "").strip() or None,
+                "dictation_text": (row.get("dictation_text") or "").strip() if args.keep_holes
+                else punch_text(row.get("dictation_text") or "", seed=f"{test_set}|{test_id}|{row.get('question_numbers')}") or None,
             })
         no_q = sum(1 for r in all_db_rows[start:] if not r["questions"])
+        imgs = sum(1 for r in all_db_rows[start:] if r["image_url"])
+        print(f"  {len(all_db_rows) - start} segment, {imgs} segment có ảnh.")
         if no_q:
             print(f"  ! {no_q} segment chưa có đáp án (answer_1..3 trống).")
 
