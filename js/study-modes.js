@@ -23,7 +23,7 @@ function renderFolderTabsBar() {
     const isActive = f.name === activeFolder;
     const isEts = /ets|test/i.test(f.name);
     const icon = isEts ? "📝" : "📚";
-    const emptyHint = f.count === 0 ? " (Sắp ra mắt)" : ` (${f.count} từ)`;
+    const isSoon = f.count === 0; // Sắp ra mắt: chỉ hiện ổ khóa nhỏ + làm mờ nhẹ
     return `
       <button
         data-folder="${escapeHtml(f.name)}"
@@ -32,10 +32,10 @@ function renderFolderTabsBar() {
           isActive
             ? "gold-gradient-bg text-[#0A1526] shadow-lg shadow-gold-600/20"
             : "border border-gold-400/25 bg-navy-900/85 text-slate-300 hover:border-gold-400/60 hover:text-gold-200"
-        }">
+        } ${isSoon && !isActive ? "opacity-70" : ""}" ${isSoon ? 'title="Sắp ra mắt"' : ""}>
         <span>${icon}</span>
         <span>${escapeHtml(f.name)}</span>
-        <span class="text-[10px] opacity-80">${escapeHtml(emptyHint)}</span>
+        ${isSoon ? finnIcon("lock", "h-3 w-3 opacity-80") : ""}
       </button>
     `;
   }).join("");

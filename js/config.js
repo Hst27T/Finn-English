@@ -7,7 +7,7 @@ const DEFAULT_GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2
 const SUPABASE_URL = "https://xxclyrgleznppaoodrqz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_H9bubGB0OsRVV7gnKVSLKQ_U4C9dG2V";
 const TEACHER_EMAILS = ["thinhho004@gmail.com"];
-const DAILY_XP_GOAL = 300; // Mục tiêu luyện tập mỗi ngày
+const DAILY_XP_GOAL = 150; // Mục tiêu luyện tập mỗi ngày
 
 // ==================== CHƯƠNG TRÌNH HỌC (TOEIC / VSTEP) & FEATURE FLAG ====================
 // Bật VSTEP: đổi ENABLE_VSTEP = true và nạp dữ liệu có program = "VSTEP". Không cần sửa lõi.
@@ -25,23 +25,24 @@ const SEASON_LENGTH_DAYS = 14;
 
 const SEASON_RANKS = [
   { min: 0,    name: "Tân Binh",      icon: "🌱", color: "text-slate-300" },
-  { min: 400,  name: "Hạng Đồng",     icon: "🥉", color: "text-amber-600" },
-  { min: 1000, name: "Hạng Bạc",      icon: "🥈", color: "text-slate-200" },
-  { min: 1800, name: "Hạng Vàng",     icon: "🥇", color: "text-gold-200" },
-  { min: 2800, name: "Kim Cương",     icon: "💎", color: "text-sky-300" },
-  { min: 4000, name: "Thách Đấu 990", icon: "👑", color: "text-amber-300" }
+  { min: 150,  name: "Hạng Đồng",     icon: "🥉", color: "text-amber-600" },
+  { min: 350,  name: "Hạng Bạc",      icon: "🥈", color: "text-slate-200" },
+  { min: 650,  name: "Hạng Vàng",     icon: "🥇", color: "text-gold-200" },
+  { min: 1000, name: "Kim Cương",     icon: "💎", color: "text-sky-300" },
+  { min: 1400, name: "Thách Đấu 990", icon: "👑", color: "text-amber-300" }
 ];
 
 // Bảng quy đổi XP phân cấp: Từ vựng < Bài tập thực hành | Câu dễ < Câu phức tạp
 const XP_RULES = {
-  flashcard: 2,
-  "quiz_en-vi": 3,
-  "quiz_vi-en": 5,
-  quiz_listen: 6,
-  typing: 8,
-  practice_easy: 10,
-  practice_medium: 15,
-  practice_hard: 20
+  flashcard: 1,
+  "quiz_en-vi": 1,
+  "quiz_vi-en": 2,
+  quiz_listen: 3,
+  typing: 2,
+  practice_easy: 3,
+  practice_medium: 5,
+  practice_hard: 8,
+  listening_dictation: 5 // Nghe chép thực chiến: hoàn thành cả chọn đáp án + nghe chép của 1 câu/đoạn
 };
 
 const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v5";

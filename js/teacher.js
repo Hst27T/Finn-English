@@ -624,3 +624,20 @@ function exportTeacherCSV() {
   URL.revokeObjectURL(url);
   showToast("Đã tải file báo cáo Excel (CSV)!", "success");
 }
+
+/* ==================== ĐỒNG BỘ CÂU HỎI (CHỈ GIẢNG VIÊN — nằm trong Bảng điều khiển) ==================== */
+async function syncPracticeBankFromDashboard(btn) {
+  if (!isTeacherUser()) {
+    showToast("Tính năng này chỉ dành cho tài khoản Giảng viên.", "error");
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    await refreshPracticeBank();
+    showToast("Đã đồng bộ ngân hàng câu hỏi mới.", "success");
+  } catch (e) {
+    showToast("Không đồng bộ được câu hỏi. Vui lòng thử lại.", "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}

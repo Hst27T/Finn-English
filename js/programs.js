@@ -77,7 +77,7 @@ function switchProgram(programId) {
 }
 
 /* ==================== CẤP 2: MỤC NGHE (KHUNG CHỜ) ==================== */
-// Cấu trúc 1 segment nghe (khớp cột data.csv / Finn Listening Bank) — dùng cho bước dựng luồng 2 Pha
+// Cấu trúc 1 segment nghe (khớp cột data.csv / Finn Listening Bank) — dùng cho bước dựng luồng nghe chép
 const LISTENING_SEGMENT_FIELDS = [
   "program", "test_id", "part", "segment_index", "question_numbers",
   "audio_url", "image_url",
@@ -92,8 +92,8 @@ function renderListeningView() {
   const box = document.getElementById("listening-content");
   if (!box || box.dataset.ready === currentProgram) return;
   const steps = [
-    { icon: "headphones", title: "Pha 1 — Nghe như phòng thi", desc: "Nghe audio từng câu/đoạn, chọn A/B/C/D rồi nộp để chấm ngay." },
-    { icon: "keyboard", title: "Pha 2 — Nghe chép từ khoá", desc: "Mở khoá sau Pha 1: nghe lại, điền các từ còn thiếu trong transcript." }
+    { icon: "headphones", title: "Nghe chép từng câu / đoạn", desc: "Làm cuốn chiếu từng câu (Part 1–2) hoặc từng đoạn hội thoại (Part 3–4). Phải chọn đáp án và điền xong từ khóa nghe chép thì mới tính hoàn thành câu đó." },
+    { icon: "target", title: "Luyện nghe theo Part (Tính điểm riêng)", desc: "Làm trọn vẹn từng Part (Part 1, Part 2, Part 3 hoặc Part 4) và chấm điểm độc lập cho từng phần." }
   ];
   box.innerHTML = steps.map(s => `
     <div class="royal-card rounded-2xl p-5">
@@ -104,7 +104,7 @@ function renderListeningView() {
       <p class="mt-3 text-xs sm:text-sm leading-relaxed text-slate-300">${s.desc}</p>
     </div>`).join("") + `
     <div class="sm:col-span-2 rounded-2xl border border-dashed border-gold-400/30 bg-navy-950/50 p-6 text-center text-xs sm:text-sm text-slate-400">
-      Kho 25 đề ETS (2021, 2023, 2024) đang được nạp. Mục này sẽ mở ngay khi dữ liệu sẵn sàng.
+      Kho đề luyện nghe đang được cập nhật và sẽ mở trong thời gian tới.
     </div>`;
   box.dataset.ready = currentProgram;
 }
