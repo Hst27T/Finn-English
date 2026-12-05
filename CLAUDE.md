@@ -19,6 +19,8 @@ trong `css/theme.css` (Sáng = Warm Alabaster, Tối = Deep Navy). Deploy Vercel
 - dictation_text nhiều dòng: dòng lời dẫn (`Number 7.`, `Questions 32 through 34…`, câu hỏi đọc lại) không đục lỗ,
   hiện mờ nghiêng (`.ls-lead`); nhãn `Woman:`/`Man:` và `A.`–`D.` in đậm (`lsTextPartHtml`).
 
+**Quy trình chuẩn + lỗi đã gặp khi làm bộ đề mới: [`docs/QUY_TRINH_NAP_DE.md`](docs/QUY_TRINH_NAP_DE.md).**
+
 ## MỘT LỆNH nạp đề (xem `scripts/README.md`, bản trên máy là `finn-tools\README.md`)
 
 `py scripts/nap_de.py "<thư mục>" [--dry-run] [--force]` tự nhận: LUYEN_TAP_TUNG_PART (build_practice_part),
