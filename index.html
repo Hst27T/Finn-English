@@ -1021,6 +1021,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openAdminModal('sheets')" class="rounded-xl border border-gold-400/40 bg-gold-400/15 px-3.5 py-2 text-xs font-extrabold text-gold-200 transition hover:bg-gold-400/25 active:scale-95">⚙️ Quản trị tài nguyên</button>
           <button onclick="fetchTeacherData(true)" class="rounded-xl border border-gold-400/30 bg-navy-900 px-3.5 py-2 text-xs font-bold text-gold-200 transition hover:bg-navy-800 active:scale-95">🔄 Làm mới</button>
+          <button onclick="backupAllData(this)" title="Tải về toàn bộ dữ liệu học viên, lịch sử học, bài giao (JSON) để lưu dự phòng" class="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-extrabold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-95">💾 Sao lưu</button>
           <button onclick="exportTeacherCSV()" class="gold-gradient-bg rounded-xl px-4 py-2 text-xs font-extrabold text-[#0A1526] shadow-md transition hover:brightness-105 active:scale-95">⬇️ Xuất Excel (CSV)</button>
           <button onclick="closeTeacherModal()" class="rounded-xl border border-slate-700 bg-navy-950 px-3 py-2 text-xs font-bold text-slate-300 hover:text-cream-50">✕</button>
         </div>
