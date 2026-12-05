@@ -764,6 +764,7 @@ const LESSON_THEORY = {
 
 /* ==================== PHÂN QUYỀN HỌC THỬ BÀI 1 & BÀI 2 ==================== */
 function isFreeTrialPracticeLesson(lessonId) {
+  if (isStudentRevoked()) return false;
   return Number(lessonId) === 1 || Number(lessonId) === 2;
 }
 
@@ -1035,6 +1036,7 @@ function formatPracticeExplanation(str) {
 }
 
 function openPracticeLesson(lessonId) {
+  if (isStudentRevoked()) { showRevokedNotice(); return; }
   const fullAccess = hasFullAccess();
   if (lessonId === "RANDOM") {
     if (!fullAccess) {

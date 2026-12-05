@@ -74,11 +74,28 @@ function csvEscape(val) {
 
 function isTeacherUser() {
   const email = (currentUser?.email || "").trim().toLowerCase();
-  return Boolean(email && TEACHER_EMAILS.map(e => e.toLowerCase()).includes(email));
+  if (email && TEACHER_EMAILS.map(e => e.toLowerCase()).includes(email)) return true;
+  // Quyền theo bảng profiles (cột role). Chưa có cột role thì studentProfile.role = undefined -> bỏ qua.
+  return Boolean(currentUser && ["admin", "teacher"].includes(studentProfile.role));
+}
+
+// Trạng thái học viên: 'pending' | 'approved' | 'revoked'. Chưa có cột status thì suy ra từ is_approved.
+function getProfileStatus(p) {
+  if (p && ["pending", "approved", "revoked"].includes(p.status)) return p.status;
+  return p && p.is_approved ? "approved" : "pending";
+}
+
+function isStudentRevoked() {
+  return Boolean(currentUser && !isTeacherUser() && getProfileStatus(studentProfile) === "revoked");
+}
+
+function showRevokedNotice() {
+  showToast("Tư cách học viên của bạn đã bị tạm dừng. Vui lòng liên hệ Giảng viên để được khôi phục.", "error");
 }
 
 function hasFullAccess() {
   if (isTeacherUser()) return true;
+  if (isStudentRevoked()) return false;
   return Boolean(currentUser && studentProfile.is_approved === true);
 }
 
@@ -110,6 +127,7 @@ function getOrderedParts(wordsArr) {
 }
 
 function isFreeTrialTopic(topicName) {
+  if (isStudentRevoked()) return false;
   if (!topicName || topicName === "ALL") return false;
   if (/^topic\s*[12]\b/i.test(topicName.trim())) return true;
   const firstFolder = allFolders[0]?.name || "";

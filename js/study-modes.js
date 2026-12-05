@@ -246,6 +246,7 @@ function setStudyPartFilter(partKey) {
 }
 
 function openTopic(topic, scrollTop = true) {
+  if (isStudentRevoked()) { showRevokedNotice(); return; }
   if (!hasFullAccess() && !isFreeTrialTopic(topic)) {
     if (!currentUser) {
       openAuthModal("signup");
