@@ -35,13 +35,13 @@ PAD = 0.45
 
 def duration(p: Path) -> float:
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
-                         capture_output=True, text=True).stdout.strip()
+                         capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     return float(out or 0)
 
 
 def chunks(p: Path, dur: float, noise: str = "-35dB", sil: float = 0.25, merge: float = 0.8) -> list[list[float]]:
     log = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(p), "-af", f"silencedetect=noise={noise}:d={sil}",
-                          "-f", "null", "-"], capture_output=True, text=True).stderr
+                          "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     st = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", log)]
     en = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
     if len(en) < len(st):

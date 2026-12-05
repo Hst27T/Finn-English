@@ -39,7 +39,7 @@ def norm(w: str) -> str:
 
 def speech_chunks(audio: Path, t0: float, t1: float, noise: str = "-35dB", dur: float = 0.25) -> list[list[float]]:
     log = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{t0:.3f}", "-t", f"{t1 - t0:.3f}", "-i", str(audio),
-                          "-af", f"silencedetect=noise={noise}:d={dur}", "-f", "null", "-"], capture_output=True, text=True).stderr
+                          "-af", f"silencedetect=noise={noise}:d={dur}", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     st = [float(x) + t0 for x in re.findall(r"silence_start: (-?[\d.]+)", log)]
     en = [float(x) + t0 for x in re.findall(r"silence_end: ([\d.]+)", log)]
     if len(en) < len(st):

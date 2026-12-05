@@ -39,7 +39,7 @@ def ocr_text(img: np.ndarray) -> str:
         p = Path(td) / "c.png"
         cv2.imwrite(str(p), img)
         res = subprocess.run(["tesseract", str(p), "stdout", "--psm", "4", "-l", "eng"],
-                             capture_output=True, text=True, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     return res.stdout
 
 

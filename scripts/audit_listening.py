@@ -39,7 +39,7 @@ LEAD_RE = re.compile(r"\b(?:number|#)\s*(\d{1,3})\b|\bquestions?\s+(\d{1,3})\s+(
 def duration(path: Path) -> float | None:
     try:
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                             capture_output=True, text=True, timeout=30).stdout.strip()
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30).stdout.strip()
         return float(out)
     except (ValueError, OSError, subprocess.SubprocessError):
         return None

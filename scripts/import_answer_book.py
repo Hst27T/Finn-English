@@ -71,7 +71,7 @@ def tesseract(img, psm: str = "4", extra: list[str] | None = None) -> str:
     try:
         cv2.imwrite(fn, img)
         return subprocess.run(["tesseract", fn, "stdout", "--psm", psm, "-l", "eng"] + (extra or []),
-                              capture_output=True, text=True, env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
     finally:
         os.remove(fn)
 

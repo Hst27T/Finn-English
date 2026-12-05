@@ -50,7 +50,7 @@ def ocr_words(img: np.ndarray, psm: str = "3") -> list[dict]:
         p = Path(td) / "p.png"
         cv2.imwrite(str(p), img)
         res = subprocess.run(["tesseract", str(p), "stdout", "--psm", psm, "-l", "eng", "tsv"],
-                             capture_output=True, text=True, env={**__import__("os").environ, "OMP_THREAD_LIMIT": "1"})
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", env={**__import__("os").environ, "OMP_THREAD_LIMIT": "1"})
     words = []
     rows = csv.reader(io.StringIO(res.stdout), delimiter="\t", quoting=csv.QUOTE_NONE)
     next(rows, None)
