@@ -30,7 +30,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dictation_holes import punch_text  # noqa: E402
+from dictation_holes import format_lines, punch_text  # noqa: E402
 from listening_common import (  # noqa: E402
     CSV_NAME, configure_stdout, find_test_dirs, load_env, natural_key, parse_json_maybe,
     question_numbers_list, read_csv, row_part, sort_rows, to_int, write_csv,
@@ -62,8 +62,20 @@ def media_files(test_dir: Path) -> list[Path]:
     return sorted(set(files), key=lambda p: natural_key(p.relative_to(test_dir).as_posix()))
 
 
-def public_url(base: str, key: str) -> str:
-    return f"{base.rstrip('/')}/{quote(key, safe='/')}"
+def public_url(base: str, key: str, path: Path | None = None) -> str:
+    url = f"{base.rstrip('/')}/{quote(key, safe='/')}"
+    return f"{url}?v={file_version(path)}" if path is not None and path.is_file() else url
+
+
+_VERSIONS: dict[Path, str] = {}
+
+
+def file_version(path: Path) -> str:
+    """8 ký tự md5 nội dung file: link đổi khi file được cắt lại/ghi đè -> trình duyệt không dùng bản cũ trong cache."""
+    if path not in _VERSIONS:
+        import hashlib
+        _VERSIONS[path] = hashlib.md5(path.read_bytes()).hexdigest()[:8]
+    return _VERSIONS[path]
 
 
 FOLDER_RE = re.compile(r"(ETS|TOEIC|VSTEP)[\s_-]*(\d{4})[\s_-]*Test[\s_-]*(\d+)", re.I)
@@ -236,6 +248,28 @@ def build_questions(row: dict) -> list[dict]:
     return out
 
 
+def dictation_for(row: dict, part: int, transcripts: dict, keep_holes: bool, seed: str) -> str | None:
+    """transcript.json (nếu có câu này) > cột dictation_text. Ngắt dòng theo Part rồi đục lỗ (trừ --keep-holes)."""
+    raw = transcripts.get((row.get("question_numbers") or "").strip())
+    raw = raw if isinstance(raw, str) and raw.strip() else (row.get("dictation_text") or "")
+    text = format_lines(raw, part)
+    if not text:
+        return None
+    return text if keep_holes else (punch_text(text, seed=seed) or None)
+
+
+def apply_question_fix(q: dict, qfix: dict) -> None:
+    """questions_fix.json {"96": {"question": "...", "options": {"A": ...}}}: ghi đè phần có trong file."""
+    fx = qfix.get(str(q.get("number")))
+    if not isinstance(fx, dict):
+        return
+    if str(fx.get("question") or "").strip():
+        q["question"] = fx["question"].strip()
+    o = fx.get("options")
+    if isinstance(o, dict) and sorted(o) == ["A", "B", "C", "D"]:
+        q["options"] = {k: str(v).strip() for k, v in o.items()}
+
+
 def load_json_file(path: Path) -> dict:
     if not path.exists():
         return {}
@@ -365,6 +399,9 @@ def main() -> int:
         files = plan[test_dir]
         extra_opts = load_json_file(test_dir / "options.json")   # lựa chọn (A)–(D) Part 3–4 đọc từ đề PDF
         notes = load_json_file(test_dir / "notes.json")           # transcript_vi + vocab_notes
+        transcripts = load_json_file(test_dir / "transcript.json")  # transcript sạch thay cho dictation_text của CSV
+        answers = {str(k): str(v).strip().upper()[:1] for k, v in load_json_file(test_dir / "answers.json").items()}
+        qfix = load_json_file(test_dir / "questions_fix.json")  # câu hỏi/lựa chọn đọc tay từ đề in (ghi đè)
         print(f"\n=== {test_set} / {test_id}  ({test_dir}) ===")
         print(f"  {len(rows)} dòng CSV · {len(files)} file media · khóa R2: {prefix}")
 
@@ -397,18 +434,18 @@ def main() -> int:
             rel = next((index.resolve(row.get(c, ""), base_url) for c in AUDIO_COLS if index.resolve(row.get(c, ""), base_url)), None)
             rel = rel or guess_audio_by_number(row, audio_keys)
             if rel:
-                row["audio_url"] = public_url(base_url, prefix + rel)
+                row["audio_url"] = public_url(base_url, prefix + rel, index.rel[rel])
             elif not (row.get("audio_url") or "").startswith("http"):
                 unresolved.append(row)
             img = next((index.resolve(row.get(c, ""), base_url) for c in IMAGE_COLS if index.resolve(row.get(c, ""), base_url)), None)
             img = img or (guess_image(row, index) if not (row.get("image_url") or "").startswith("http") else None)
             if img:
-                row["image_url"] = public_url(base_url, prefix + img)
+                row["image_url"] = public_url(base_url, prefix + img, index.rel[img])
         if unresolved and len(audio_keys) == len(ordered):
             print(f"  ! {len(unresolved)} dòng không khớp được tên file mp3 -> ghép theo thứ tự (số file = số dòng).")
             for row, rel in zip(ordered, sorted(audio_keys, key=natural_key)):
                 if row in unresolved:
-                    row["audio_url"] = public_url(base_url, prefix + rel)
+                    row["audio_url"] = public_url(base_url, prefix + rel, index.rel[rel])
             unresolved = []
         if unresolved:
             nums = ", ".join(str(r.get("question_numbers") or r.get("segment_index")) for r in unresolved[:10])
@@ -428,11 +465,16 @@ def main() -> int:
             if part not in (1, 2, 3, 4):
                 continue
             seg_counter[part] = seg_counter.get(part, 0) + 1
+            if answers:  # answers.json (đáp án đọc từ sách) bù cho cột answer_k còn trống
+                for k, num in enumerate(question_numbers_list(row.get("question_numbers"))[:3], 1):
+                    if not (row.get(f"answer_{k}") or "").strip() and answers.get(str(num)) in ("A", "B", "C", "D"):
+                        row[f"answer_{k}"] = answers[str(num)]
             questions = build_questions(row)
             for q in questions:
                 o = extra_opts.get(str(q.get("number")))
                 if not q.get("options") and isinstance(o, dict) and sorted(o) == ["A", "B", "C", "D"]:
                     q["options"] = o
+                apply_question_fix(q, qfix)
             audio = (row.get("audio_url") or "").strip()
             image = (row.get("image_url") or "").strip()
             all_db_rows.append({
@@ -445,8 +487,7 @@ def main() -> int:
                 "audio_url": audio if audio.startswith("http") else None,
                 "image_url": image if image.startswith("http") else None,
                 "questions": questions,
-                "dictation_text": (row.get("dictation_text") or "").strip() if args.keep_holes
-                else punch_text(row.get("dictation_text") or "", seed=f"{test_set}|{test_id}|{row.get('question_numbers')}") or None,
+                "dictation_text": dictation_for(row, part, transcripts, args.keep_holes, f"{test_set}|{test_id}|{row.get('question_numbers')}"),
             })
             # Chỉ gửi cột dịch/giải thích khi đã có, để không ghi đè dữ liệu cũ bằng giá trị rỗng
             note = notes.get((row.get("question_numbers") or "").strip())

@@ -27,7 +27,7 @@ can't couldn't shouldn't wouldn't hasn't haven't hadn't
 """.split())
 
 # Từ đệm / danh xưng / thán từ: không bao giờ ẩn (Whisper hay ghi "Uh", "Hmm", "Mr." thành câu riêng)
-FILLERS = set("uh um oh hmm hm ah er mm huh okay ok hi hello mr mrs ms dr yes yeah no well".split())
+FILLERS = set("uh um oh hmm hm ah er mm huh okay ok hi hey hello mr mrs ms dr yes yeah no well".split())
 
 PARTICLES = set("up out off on in over down back away around through along ahead".split())
 # Cụm nối âm / dễ nghe nhầm hay gặp trong TOEIC
@@ -41,6 +41,12 @@ LINKED_PHRASES = [
 LABEL_RE = re.compile(r"^\(?[A-D][\).]$")
 WORD_RE = re.compile(r"[A-Za-z0-9$£€%][A-Za-z0-9'’$£€%.,:\-]*[A-Za-z0-9%]|[A-Za-z0-9$£€%]")
 SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+# Dòng lời dẫn đề (đọc số câu / giới thiệu đoạn / câu hỏi đọc lại): giữ nguyên, không đục lỗ
+LEAD_LINE_RE = re.compile(
+    r"^\s*(?:number\s+\w+\b|questions?\s+\d+\s+(?:through|to|and)\s+\d+|look\s+at\s+the\s+picture\s+marked|\d{1,3}\.\s+look\s+at)",
+    re.I)
+# Nhãn người nói đầu dòng (Man:, Woman 1:, W-Am:, Narrator:) giữ nguyên, chỉ đục phần lời
+SPEAKER_RE = re.compile(r"^(\s*(?:(?:Wo)?man(?:\s*\d)?|[MW]\d?|[MW]-(?:Am|Br|Au|Cn)|Speaker(?:\s*\d)?|Narrator)\s*:\s*)", re.I)
 
 _VOCAB: set[str] | None = None
 
@@ -228,6 +234,11 @@ def punch_text(text: str, seed: str = "", lo: float = 0.50, hi: float = 0.65) ->
     lines = raw.split("\n")
     out_lines = []
     for line in lines:
+        if LEAD_LINE_RE.match(line) or not line.strip():
+            out_lines.append(line)
+            continue
+        sp = SPEAKER_RE.match(line)
+        head, line = (sp.group(1), line[sp.end():]) if sp else ("", line)
         pieces = re.split(r"(?<=[.!?])(\s+)", line)
         # gộp mảnh quá ngắn (< 4 từ, vd "Mr.", "Hmm.", "Okay.") vào câu kế tiếp để đục lỗ theo ngữ cảnh
         chunks, cur = [], ""
@@ -245,8 +256,62 @@ def punch_text(text: str, seed: str = "", lo: float = 0.50, hi: float = 0.65) ->
         for chunk in chunks:
             lead = re.match(r"^\s*", chunk).group(0)
             out.append(lead + punch_sentence(chunk[len(lead):], rand, vocab, lo, hi))
-        out_lines.append("".join(out))
+        out_lines.append(head + "".join(out))
     return "\n".join(out_lines)
+
+
+ABBREV_RE = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|Inc|Co|Ltd|vs|etc|a\.m|p\.m|U\.S)\.$", re.I)
+TAG_NOISE_RE = re.compile(r"(?:^|(?<=\n))\s*[MWmw]{1,2}[-—~](?:Am|Br|Au|Cn|am|br|au|cn)\b\s*(?:[/|]\s*[MWmw][-—~]?\w{2}\s*)?")
+
+
+def _split_sentences(line: str) -> list[str]:
+    out, cur = [], ""
+    for piece in re.split(r"(?<=[.!?])\s+", line):
+        cur = f"{cur} {piece}".strip() if cur else piece
+        if ABBREV_RE.search(cur) or len(WORD_RE.findall(cur)) < 3:
+            continue  # "Mr." / "Okay." gộp với câu sau
+        out.append(cur)
+        cur = ""
+    if cur:
+        if out and len(WORD_RE.findall(cur)) < 3:
+            out[-1] += " " + cur
+        else:
+            out.append(cur)
+    return out
+
+
+def format_lines(text: str, part) -> str:
+    """Ngắt dòng transcript cho khung Nghe chép.
+
+    Part 1: (lời dẫn) rồi mỗi lựa chọn A–D một dòng. Part 2: câu hỏi một dòng, A–C mỗi lựa chọn một dòng.
+    Part 3–4: mỗi lượt lời (Man:/Woman:) hoặc mỗi câu hoàn chỉnh một dòng. Bỏ nhãn giọng đọc thừa (W-Am, M-Cn).
+    Văn bản đã có dòng thì giữ, chỉ bổ sung chỗ ngắt còn thiếu.
+    """
+    t = (text or "").replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n")
+    t = TAG_NOISE_RE.sub("", t)
+    try:
+        part = int(part)
+    except (TypeError, ValueError):
+        part = 0
+    if part in (1, 2):
+        t = re.sub(r"\s+(?=(?:\([A-D]\)|[A-D]\.)\s)", "\n", t)
+        if part == 1:  # lời dẫn "Number 1. Look at the picture ... test book." riêng 1 dòng
+            t = re.sub(r"(test\s?book\.)\s+", r"\1\n", t, flags=re.I)
+        else:
+            t = re.sub(r"^((?:Number\s+\w+|\d{1,2})\.)\s+", r"\1\n", t, flags=re.I)
+    elif part in (3, 4):
+        t = re.sub(r"\s+(?=(?:(?:Wo)?[Mm]an(?:\s*\d)?|Speaker(?:\s*\d)?|Narrator)\s*:)", "\n", t)
+        t = re.sub(r"\s+(?=(?:Number\s+\d+|Questions?\s+\d+\s+(?:through|to|and)\s+\d+)\b)", "\n", t)
+        lines = []
+        for ln in t.split("\n"):
+            sp = SPEAKER_RE.match(ln)
+            if sp or LEAD_LINE_RE.match(ln):
+                lines.append(ln.strip())
+                continue
+            lines.extend(_split_sentences(ln.strip()))
+        t = "\n".join(lines)
+    t = "\n".join(re.sub(r"[ \t]+", " ", ln).strip() for ln in t.split("\n"))
+    return re.sub(r"\n{2,}", "\n", t).strip()
 
 
 def hidden_ratio(punched: str) -> list[float]:

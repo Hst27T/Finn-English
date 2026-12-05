@@ -14,6 +14,8 @@ const LS_PROGRESS_TABLE = "listening_progress";
 const LS_LOCAL_PROGRESS_KEY = "finn_listening_progress_v1";
 const LS_LOCAL_PART_KEY = "finn_listening_part_scores_v1";
 const LS_SEEK_SECONDS = 3;
+// Bộ đề đặc biệt cho khu "Luyện tập theo từng Part" (nạp từ thư mục LUYEN_TAP_TUNG_PART\Part 1..4)
+const LS_PRACTICE_SET = "Luyện tập theo Part";
 const LS_RATES = [0.75, 1.0, 1.25];
 const LS_PART_INFO = {
   1: { name: "Mô tả tranh", unit: "câu", questions: 6 },
@@ -151,6 +153,32 @@ function lsParseDictation(text) {
   }
   if (last < src.length) parts.push({ type: "text", value: src.slice(last) });
   return { parts, blanks: blank };
+}
+
+// Tô nhẹ phần khung của transcript: dòng lời dẫn (Number 7… / Questions 32 through 34…), nhãn người nói, nhãn A–D
+const LS_LEAD_LINE_RE = /^(?:Number\s+\w+\b|Questions?\s+\d+\s+(?:through|to|and)\s+\d+|\d{1,3}\.\s+Look at the picture).*$/i;
+const LS_SPEAKER_RE = /^((?:Wo)?[Mm]an(?:\s*\d)?|Speaker(?:\s*\d)?|Narrator|[MW]\d?)\s*:/;
+const LS_OPT_RE = /^(\([A-D]\)|[A-D]\.)(?=\s)/;
+function lsTextPartHtml(value, atLineStart) {
+  return String(value).split("\n").map((line, i) => {
+    if (i === 0 && !atLineStart) return lsEsc(line);
+    if (LS_LEAD_LINE_RE.test(line)) return `<span class="ls-lead">${lsEsc(line)}</span>`;
+    let m = line.match(LS_SPEAKER_RE);
+    if (m) return `<b class="ls-spk">${lsEsc(m[0])}</b>${lsEsc(line.slice(m[0].length))}`;
+    m = line.match(LS_OPT_RE);
+    if (m) return `<b class="ls-opt">${lsEsc(m[0])}</b>${lsEsc(line.slice(m[0].length))}`;
+    return lsEsc(line);
+  }).join("\n");
+}
+// Duyệt các phần của transcript, biết phần chữ nào bắt đầu ở đầu dòng
+function lsMapParts(parts, fn) {
+  let atStart = true;
+  return parts.map(pt => {
+    const html = fn(pt, atStart);
+    const v = pt.type === "text" ? pt.value : pt.answer;
+    atStart = /\n\s*$/.test(v);
+    return html;
+  }).join("");
 }
 
 function lsNormWords(s) {
@@ -430,9 +458,11 @@ function lsCatalogHtml() {
         : "Giảng viên sẽ lần lượt mở từng đề luyện nghe. Bạn quay lại sau nhé!");
   }
 
-  const sets = [...new Set(ls.catalog.map(t => t.test_set))].sort(lsNatural);
+  const practice = ls.catalog.filter(lsIsPractice);
+  const regular = ls.catalog.filter(t => !lsIsPractice(t));
+  const sets = [...new Set(regular.map(t => t.test_set))].sort(lsNatural);
   if (ls.filterSet !== "ALL" && !sets.includes(ls.filterSet)) ls.filterSet = "ALL";
-  const tests = ls.catalog.filter(t => ls.filterSet === "ALL" || t.test_set === ls.filterSet);
+  const tests = regular.filter(t => ls.filterSet === "ALL" || t.test_set === ls.filterSet);
 
   const chips = ["ALL", ...sets].map(s => `
     <button type="button" class="ls-chip" aria-pressed="${ls.filterSet === s}" onclick="lsSetFilter('${lsAttr(s)}')">${s === "ALL" ? "Tất cả bộ đề" : lsEsc(s)}</button>`).join("");
@@ -464,9 +494,59 @@ function lsCatalogHtml() {
 
   return `
     <div class="space-y-4">
+      ${lsPracticeHtml(practice, staff)}
+      <h3 class="font-display text-base sm:text-lg font-black text-cream-50">📚 Đề thi thực chiến</h3>
       <div class="ls-chips">${chips}</div>
-      <div class="ls-grid">${cards}</div>
+      ${tests.length ? `<div class="ls-grid">${cards}</div>` : `<p class="text-xs text-slate-400">Chưa có đề nào được mở.</p>`}
     </div>`;
+}
+
+function lsIsPractice(t) { return Boolean(t) && t.test_set === LS_PRACTICE_SET; }
+
+// Khu "Luyện tập theo từng Part": 4 thẻ Luyện Part 1–4, mỗi thẻ mở thẳng Part tương ứng
+function lsPracticeHtml(practice, staff) {
+  const cards = [1, 2, 3, 4].map(p => {
+    const info = LS_PART_INFO[p];
+    const t = practice.find(x => x.parts[p]);
+    const pd = t && t.parts[p];
+    const segs = pd ? (staff ? pd.segments : (pd.published || pd.segments)) : 0;
+    if (!pd || !segs) {
+      return `<div class="ls-practice-card is-disabled" aria-disabled="true">
+        <span class="ls-practice-num">P${p}</span>
+        <span class="min-w-0"><span class="block font-display text-sm font-black">Luyện Part ${p}</span>
+        <span class="block text-[11px]">${info.name} · Đang cập nhật</span></span>
+      </div>`;
+    }
+    const done = lsCountDone(t.key, p);
+    const pct = segs ? Math.round((done / segs) * 100) : 0;
+    return `<button type="button" class="ls-practice-card topic-card" onclick="lsOpenPractice(${p})">
+        <span class="ls-practice-num">P${p}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-display text-sm font-black text-cream-50">Luyện Part ${p}</span>
+          <span class="block text-[11px] text-slate-300">${info.name} · ${pd.questions || segs} câu chọn lọc</span>
+          <span class="ls-bar mt-1.5"><span style="width:${pct}%"></span></span>
+          <span class="mt-0.5 block text-[10px] text-slate-400">Xong ${done}/${segs} ${info.unit}${staff && pd.published < pd.segments ? ` · <b class="text-gold-200">${pd.segments - pd.published} chưa công khai</b>` : ""}</span>
+        </span>
+      </button>`;
+  }).join("");
+  return `
+    <section class="ls-practice royal-card rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="font-display text-base sm:text-lg font-black text-cream-50">🎯 Luyện tập theo từng Part</h3>
+        <span class="text-[11px] text-slate-400">Bộ câu chọn lọc, luyện tập trung từng kỹ năng</span>
+      </div>
+      <div class="ls-practice-grid mt-3">${cards}</div>
+    </section>`;
+}
+
+function lsOpenPractice(p) {
+  const t = ls.catalog.find(x => lsIsPractice(x) && x.parts[p]);
+  if (!t) return;
+  ls.selTestKey = t.key;
+  ls.selPart = p;
+  ls.screen = "test";
+  lsRender();
+  lsScrollTop();
 }
 
 function lsCountDone(testKey, part = null) {
@@ -508,7 +588,8 @@ function lsTestScreenHtml() {
   const staff = typeof isTeacherUser === "function" && isTeacherUser();
   const scores = lsReadLocal(LS_LOCAL_PART_KEY);
 
-  const partBtns = [1, 2, 3, 4].map(p => {
+  const practice = lsIsPractice(t);
+  const partBtns = [1, 2, 3, 4].filter(p => !practice || t.parts[p]).map(p => {
     const info = LS_PART_INFO[p];
     const pd = t.parts[p];
     if (!pd) {
@@ -531,6 +612,7 @@ function lsTestScreenHtml() {
 
   const p = ls.selPart;
   const info = LS_PART_INFO[p] || LS_PART_INFO[1];
+  const nQuestions = (t.parts[p] && t.parts[p].questions) || info.questions;
   const modeCards = p ? `
     <div class="ls-grid ls-grid-2">
       <button type="button" class="ls-mode-card topic-card" onclick="lsStartMode('segment')">
@@ -544,7 +626,7 @@ function lsTestScreenHtml() {
         <span class="ls-mode-icon">${typeof finnIcon === "function" ? finnIcon("target", "h-5 w-5") : "🎯"}</span>
         <span class="min-w-0">
           <span class="block font-display text-base font-extrabold text-cream-50">Luyện nghe trọn Part ${p}</span>
-          <span class="mt-1 block text-xs leading-relaxed text-slate-300">Làm hết ${info.questions} câu như phòng thi, nộp bài để chấm điểm riêng Part ${p}. Xem lại và luyện nghe chép ngay những câu làm sai.</span>
+          <span class="mt-1 block text-xs leading-relaxed text-slate-300">Làm hết ${nQuestions} câu như phòng thi, nộp bài để chấm điểm riêng Part ${p}. Xem lại và luyện nghe chép ngay những câu làm sai.</span>
         </span>
       </button>
     </div>` : "";
@@ -801,8 +883,8 @@ function lsDictationHtml(seg) {
     return `<p class="text-xs text-slate-400">Đoạn này chưa có transcript nghe chép.</p>
       ${d.done ? "" : `<button type="button" class="ls-btn ls-btn-gold mt-3" onclick="lsDictationSkip('${id}')">Hoàn thành</button>`}`;
   }
-  const body = parts.map(pt => {
-    if (pt.type === "text") return `<span>${lsEsc(pt.value)}</span>`;
+  const body = lsMapParts(parts, (pt, atStart) => {
+    if (pt.type === "text") return `<span>${lsTextPartHtml(pt.value, atStart)}</span>`;
     const val = d.values[pt.i] || "";
     const st = d.status[pt.i] || "";
     const hintLevel = d.hints[pt.i] || 0;
@@ -812,7 +894,7 @@ function lsDictationHtml(seg) {
         size="${size}" style="width:${size * 0.62 + 1.2}em" placeholder="${lsAttr(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"
         ${d.done || st === "ok" ? "readonly" : ""} aria-label="Ô trống ${pt.i + 1}"
         oninput="lsDictInput('${id}', ${pt.i}, this)" onkeydown="lsDictKey(event, '${id}')" />`;
-  }).join("");
+  });
 
   const okCount = d.status.filter(s => s === "ok").length;
   const statusLine = d.done
@@ -862,7 +944,7 @@ function lsBothStepsDone(seg) {
 
 function lsFullTranscriptHtml(seg) {
   const { parts } = lsParseDictation(seg.dictation_text);
-  return parts.map(pt => pt.type === "text" ? lsEsc(pt.value) : `<mark class="ls-key">${lsEsc(pt.answer)}</mark>`).join("");
+  return lsMapParts(parts, (pt, atStart) => pt.type === "text" ? lsTextPartHtml(pt.value, atStart) : `<mark class="ls-key">${lsEsc(pt.answer)}</mark>`);
 }
 
 function lsAfterDoneHtml(seg) {

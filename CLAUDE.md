@@ -14,6 +14,21 @@ trong `css/theme.css` (Sáng = Warm Alabaster, Tối = Deep Navy). Deploy Vercel
 - DB: `supabase/migrations/20261206_listening_segments_progress.sql` → bảng `listening_segments`, view
   `listening_test_catalog`, bảng `listening_progress`. Đề mới mặc định `is_published = false`.
 - Thử giao diện không cần DB: gán `window.FINN_LISTENING_MOCK = [segment, …]` trước khi mở tab Nghe.
+- Khu "🎯 Luyện tập theo từng Part": các segment có `test_set = 'Luyện tập theo Part'`, `test_id = 'Part N'`
+  (hằng `LS_PRACTICE_SET`), hiện thành 4 thẻ ở đầu trang Nghe, không nằm trong danh sách đề/chip lọc.
+- dictation_text nhiều dòng: dòng lời dẫn (`Number 7.`, `Questions 32 through 34…`, câu hỏi đọc lại) không đục lỗ,
+  hiện mờ nghiêng (`.ls-lead`); nhãn `Woman:`/`Man:` và `A.`–`D.` in đậm (`lsTextPartHtml`).
+
+## MỘT LỆNH nạp đề (xem `scripts/README.md`, bản trên máy là `finn-tools\README.md`)
+
+`py scripts/nap_de.py "<thư mục>" [--dry-run] [--force]` tự nhận: LUYEN_TAP_TUNG_PART (build_practice_part),
+bộ MP3 tách sẵn + PDF (import_answer_book → crop_scanned_test_images → ocr_part34_options → asr_segments →
+build_split_test), hoặc Test đã có data.csv; rồi audit_listening (dừng nếu còn lỗi) → publish_listening_set.
+- ETS 2026: giữ nguyên MP3 tách sẵn (có lời dẫn), transcript/đáp án/câu hỏi từ TRANSCRIPT.pdf + LISTENING.pdf.
+- ETS 2023 Part 1 cắt lại bằng `recut_part1.py` (giữ lời dẫn "Number X", dừng ~0,45 s sau (D)); text Part 1 trong
+  `transcript.json`. Test 02 có `answers.json` (đáp án đọc từ sách). `questions_fix.json` = câu hỏi/lựa chọn sửa tay.
+- Xóa bộ đề: `supabase/manual/delete_ets_2021.sql` + `scripts/delete_r2_prefix.py` (mặc định chỉ xem trước).
+- Kiểm tra dữ liệu trên web: `py scripts/audit_listening.py --db` (54 đoạn/đề, đáp án, lựa chọn, ảnh, đuôi transcript).
 
 ## Quy trình "Đẩy bộ đề [Tên thư mục] lên web"
 
