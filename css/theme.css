@@ -353,6 +353,10 @@ html[data-theme="light"] .text-sky-300 { color: #0369A1; }
 html[data-theme="light"] .border-slate-700 { border-color: #D5CEC2; }
 /* Toast/nền tối cố định giữ chữ sáng */
 html[data-theme="light"] .bg-emerald-950\/95, html[data-theme="light"] .bg-rose-950\/95 { color: #fff; }
+/* Đáp án đúng/sai sau khi chọn (quiz ngữ pháp & từ vựng): chữ nhạt text-*-100 bị chìm trên nền sáng → dùng xanh/đỏ đậm.
+   Chỉ áp cho <button> nên không ảnh hưởng toast (div nền tối chữ trắng). */
+html[data-theme="light"] button.text-emerald-100 { color: #065F46; }
+html[data-theme="light"] button.text-rose-100 { color: #9F1239; }
 /* Thẻ gradient viết cứng (thẻ chủ đề, nút Học tiếp, mặt trước flashcard) */
 html[data-theme="light"] .from-\[\#1F3A66\],
 html[data-theme="light"] .from-\[\#1B3560\],
