@@ -202,23 +202,20 @@ function closeTeacherModal() {
 }
 
 function switchTeacherTab(tab) {
+  if (!["students", "logs", "listening"].includes(tab)) tab = "students";
   teacherActiveTab = tab;
-  const tStudents = document.getElementById("td-tab-students");
-  const tLogs = document.getElementById("td-tab-logs");
-  const pStudents = document.getElementById("td-pane-students");
-  const pLogs = document.getElementById("td-pane-logs");
-
-  if (tab === "logs") {
-    tLogs.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
-    tStudents.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold text-slate-400 hover:text-cream-50";
-    pLogs.classList.remove("hidden");
-    pStudents.classList.add("hidden");
-  } else {
-    tStudents.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
-    tLogs.className = "rounded-lg px-3.5 py-2 text-xs font-extrabold text-slate-400 hover:text-cream-50";
-    pStudents.classList.remove("hidden");
-    pLogs.classList.add("hidden");
-  }
+  const activeCls = "rounded-lg px-3.5 py-2 text-xs font-extrabold gold-gradient-bg text-[#0A1526]";
+  const idleCls = "rounded-lg px-3.5 py-2 text-xs font-extrabold text-slate-400 hover:text-cream-50";
+  ["students", "logs", "listening"].forEach(t => {
+    const btn = document.getElementById(`td-tab-${t}`);
+    const pane = document.getElementById(`td-pane-${t}`);
+    if (btn) btn.className = t === tab ? activeCls : idleCls;
+    if (pane) pane.classList.toggle("hidden", t !== tab);
+  });
+  // Bộ lọc lớp/đợt chỉ áp dụng cho Học viên & Nhật ký
+  const filters = document.getElementById("td-filters-row");
+  if (filters) filters.classList.toggle("hidden", tab === "listening");
+  if (tab === "listening" && typeof renderTeacherListeningPane === "function") renderTeacherListeningPane();
 }
 
 async function fetchTeacherData(showFeedback = false) {
@@ -550,6 +547,8 @@ function renderTeacherDashboard() {
     "quiz_en-vi": "⚡ Quiz Anh-Việt",
     "quiz_vi-en": "⚡ Quiz Việt-Anh",
     quiz_listen: "🎧 Quiz Nghe",
+    listening_dictation: "🎧 Nghe chép từng câu",
+    listening_part: "🎯 Luyện nghe theo Part",
     practice_easy: "📘 Bài tập Cơ bản",
     practice_medium: "📘 Bài tập Trung bình",
     practice_hard: "📘 Bài tập Nâng cao"

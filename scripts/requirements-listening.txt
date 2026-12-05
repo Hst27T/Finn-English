@@ -1,0 +1,8 @@
+# pip install -r scripts/requirements-listening.txt
+boto3>=1.34
+PyMuPDF>=1.24
+opencv-python-headless>=4.8
+numpy>=1.24
+wordfreq>=3.0
+# Tùy chọn: nhận giọng để soát chéo audio (asr_segments.py). Bỏ dòng dưới nếu máy yếu.
+faster-whisper>=1.0

@@ -115,6 +115,8 @@ function renderAccountView() {
     "quiz_en-vi": "⚡ Trắc nghiệm Anh → Việt",
     "quiz_vi-en": "⚡ Trắc nghiệm Việt → Anh",
     quiz_listen: "🎧 Trắc nghiệm Nghe → Từ",
+    listening_dictation: "🎧 Nghe chép thực chiến",
+    listening_part: "🎯 Luyện nghe theo Part",
     practice_easy: "📘 Bài tập Cơ bản",
     practice_medium: "📘 Bài tập Trung bình",
     practice_hard: "📘 Bài tập Nâng cao"
