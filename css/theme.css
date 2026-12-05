@@ -2,7 +2,8 @@
    FINN TOEIC — STUDIO DESIGN SYSTEM & ROYAL NAVY & GOLD
    ========================================================================= */
 :root,
-html[data-theme="dark"] {
+html[data-theme="dark"],
+html[data-theme="light"] header.sticky {
   color-scheme: dark;
   /* Kênh RGB cho Tailwind (navy / gold / cream) — Dark: nền #0B132B/#162B4D, chữ #F1F5F9, vàng #E5B84B */
   --tw-navy-950: 11 19 43;     /* #0B132B */
@@ -18,6 +19,10 @@ html[data-theme="dark"] {
   --tw-cream-100: 226 232 240;
   --tw-cream-200: 203 213 225;
 
+  --bg-main: #0B132B;
+  --bg-card: #162B4D;
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
   --finn-canvas: #0B132B;
   --finn-surface-1: #0F1E36;
   --finn-surface-2: #162B4D;
@@ -29,7 +34,7 @@ html[data-theme="dark"] {
   --finn-border-gold: rgba(212, 175, 55, 0.24);
   --finn-border-gold-strong: rgba(212, 175, 55, 0.58);
   --finn-focus-ring: rgba(229, 184, 75, 0.78);
-  --finn-header-bg: rgba(11, 19, 43, 0.92);
+  --finn-header-bg: #0F1E36;
   --finn-royal-shadow: 0 1px 2px rgba(3, 8, 18, 0.45), 0 18px 40px -18px rgba(3, 8, 18, 0.82);
   --finn-topic-shadow: 0 1px 2px rgba(3, 8, 18, 0.35), 0 10px 24px -12px rgba(3, 8, 18, 0.65);
   --finn-topic-shadow-hover: 0 20px 40px -16px rgba(3, 8, 18, 0.92);
@@ -50,7 +55,7 @@ html[data-theme="dark"] {
 /* ==================== LIGHT MODE: nền #F8FAFC/#FFFFFF, chữ navy #0F1E36, vàng #D4AF37 ==================== */
 html[data-theme="light"] {
   color-scheme: light;
-  --tw-navy-950: 248 250 252;  /* #F8FAFC */
+  --tw-navy-950: 248 250 252;  /* #F8FAFC (ô nhập/nền phụ trên thẻ trắng) */
   --tw-navy-900: 255 255 255;  /* #FFFFFF */
   --tw-navy-800: 241 245 249;  /* #F1F5F9 */
   --tw-navy-700: 226 232 240;  /* #E2E8F0 */
@@ -61,25 +66,30 @@ html[data-theme="light"] {
   --tw-gold-600: 139 103 24;
   --tw-cream-50: 15 30 54;     /* #0F1E36 */
   --tw-cream-100: 22 43 77;    /* #162B4D */
-  --tw-cream-200: 51 65 85;
+  --tw-cream-200: 71 85 105;
+  /* Alias theo yêu cầu */
+  --bg-main: #EEF2F6;
+  --bg-card: #FFFFFF;
+  --text-primary: #0F1E36;
+  --text-secondary: #475569;
 
-  --finn-canvas: #F8FAFC;
+  --finn-canvas: #EEF2F6;
   --finn-surface-1: #FFFFFF;
   --finn-surface-2: #F1F5F9;
   --finn-surface-inset: #EEF2F7;
   --finn-ink-primary: #0F1E36;
-  --finn-ink-secondary: #334155;
+  --finn-ink-secondary: #475569;
   --finn-ink-muted: #64748B;
   --finn-gold-ink: #8B6718;
-  --finn-border-gold: rgba(176, 138, 34, 0.30);
+  --finn-border-gold: #CBD5E1;
   --finn-border-gold-strong: rgba(176, 138, 34, 0.62);
   --finn-focus-ring: rgba(176, 138, 34, 0.85);
-  --finn-header-bg: rgba(255, 255, 255, 0.92);
-  --finn-royal-shadow: 0 1px 2px rgba(15, 30, 54, 0.06), 0 18px 40px -22px rgba(15, 30, 54, 0.22);
-  --finn-topic-shadow: 0 1px 2px rgba(15, 30, 54, 0.05), 0 10px 24px -14px rgba(15, 30, 54, 0.18);
-  --finn-topic-shadow-hover: 0 20px 40px -18px rgba(15, 30, 54, 0.28);
+  --finn-header-bg: #0F1E36;
+  --finn-royal-shadow: 0 4px 12px rgba(15, 30, 54, 0.06);
+  --finn-topic-shadow: 0 4px 12px rgba(15, 30, 54, 0.06);
+  --finn-topic-shadow-hover: 0 8px 20px rgba(15, 30, 54, 0.12);
   --finn-card-grad-a: #FFFFFF;
-  --finn-card-grad-b: #FBFCFE;
+  --finn-card-grad-b: #FFFFFF;
   --finn-card-alt-a: #FFFFFF;
   --finn-card-alt-b: #FDFBF4;
   --finn-card-alt-c: #F8F3E3;
@@ -314,8 +324,8 @@ select, option {
    ========================================================================= */
 html[data-theme="light"] header.sticky { background-color: var(--finn-header-bg) !important; }
 html[data-theme="light"] .text-slate-200 { color: #1E293B; }
-html[data-theme="light"] .text-slate-300 { color: #334155; }
-html[data-theme="light"] .text-slate-400 { color: #475569; }
+html[data-theme="light"] .text-slate-300 { color: var(--text-secondary); }
+html[data-theme="light"] .text-slate-400 { color: var(--text-secondary); }
 html[data-theme="light"] .text-slate-500 { color: #64748B; }
 html[data-theme="light"] .text-emerald-200,
 html[data-theme="light"] .text-emerald-300,
@@ -391,3 +401,57 @@ html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
   header .main-nav-btn { padding-left: 0.5rem !important; padding-right: 0.5rem !important; gap: 0.35rem !important; white-space: nowrap; }
 }
 html[data-theme="light"] #hero-resume-btn { box-shadow: 0 1px 2px rgba(15, 30, 54, 0.06), 0 14px 30px -18px rgba(15, 30, 54, 0.25); }
+
+/* ==================== LIGHT MODE: tinh chỉnh dịu mắt ==================== */
+/* Header navy cố định: trả lại màu chữ sáng cho các class bị đảo ở Light Mode */
+html[data-theme="light"] header.sticky { color: #FFFFFF; border-bottom-color: rgba(229, 184, 75, 0.28); }
+html[data-theme="light"] header .text-slate-200 { color: #E2E8F0; }
+html[data-theme="light"] header .text-slate-300 { color: #CBD5E1; }
+html[data-theme="light"] header .text-slate-400 { color: #94A3B8; }
+html[data-theme="light"] header .text-emerald-300 { color: #6EE7B7; }
+html[data-theme="light"] header .text-amber-300 { color: #FCD34D; }
+html[data-theme="light"] header .text-rose-200 { color: #FECDD3; }
+html[data-theme="light"] header .hover\:text-rose-200:hover { color: #FECDD3; }
+html[data-theme="light"] header .gold-gradient-text {
+  background: linear-gradient(135deg, #FFF0B8 0%, #F3D87F 45%, #D4AF37 100%);
+  -webkit-background-clip: text; background-clip: text;
+}
+html[data-theme="light"] header .program-pill { color: #CBD5E1; border-color: rgba(229, 184, 75, 0.3); }
+html[data-theme="light"] header .program-pill[aria-pressed="true"] { color: #0A1526; }
+html[data-theme="light"] header .theme-toggle-btn { background: rgba(255,255,255,0.06); border-color: rgba(229, 184, 75, 0.35); color: #E5B84B; }
+/* Thẻ nổi khối trên nền #EEF2F6: viền #CBD5E1 + bóng nhẹ */
+html[data-theme="light"] .royal-card,
+html[data-theme="light"] .topic-card { border-color: #CBD5E1; box-shadow: 0 4px 12px rgba(15, 30, 54, 0.06); }
+html[data-theme="light"] .topic-card:hover { border-color: #D4AF37; box-shadow: 0 8px 20px rgba(15, 30, 54, 0.12), 0 0 0 1px rgba(212, 175, 55, 0.4); }
+html[data-theme="light"] .border-gold-400\/20,
+html[data-theme="light"] .border-gold-400\/25,
+html[data-theme="light"] .border-gold-400\/30,
+html[data-theme="light"] .border-gold-400\/35 { border-color: #CBD5E1; }
+html[data-theme="light"] header .border-gold-400\/20,
+html[data-theme="light"] header .border-gold-400\/15 { border-color: rgba(229, 184, 75, 0.25); }
+/* Thanh tiến độ: rãnh xám xanh rõ nét trên thẻ trắng */
+html[data-theme="light"] .overflow-hidden.rounded-full.bg-navy-900,
+html[data-theme="light"] .overflow-hidden.rounded-full.bg-navy-950 { background-color: #E2E8F0; border-color: #CBD5E1; }
+
+/* ==================== MICRO-INTERACTIONS & BO GÓC ==================== */
+.royal-card, .topic-card { border-radius: 12px !important; }
+.study-tab, .main-nav-btn, .theme-toggle-btn, button.gold-gradient-bg { border-radius: 8px; }
+.study-tab {
+  transition: all 0.2s ease;
+}
+.study-tab:hover {
+  transform: translateY(-2px);
+  border-color: #D4AF37;
+  box-shadow: 0 6px 16px -6px rgba(212, 175, 55, 0.45);
+}
+.study-tab:active { transform: translateY(0); }
+.main-nav-btn, button.gold-gradient-bg, .theme-toggle-btn, .program-pill { transition: all 0.2s ease; }
+button.gold-gradient-bg:hover { transform: translateY(-1px); }
+/* Thanh tiến độ học tập rõ hơn */
+#daily-xp-bar { box-shadow: 0 0 10px rgba(212, 175, 55, 0.45); min-width: 6px; }
+#daily-xp-bar, .gold-gradient-bg[style*="width"] { height: 100%; }
+.program-pill .icon-lock, .program-pill svg { color: #E5B84B; }
+html[data-theme="light"] header .program-pill svg { color: #E5B84B; }
+@media (prefers-reduced-motion: reduce) {
+  .study-tab:hover, button.gold-gradient-bg:hover { transform: none; }
+}
