@@ -29,6 +29,8 @@ build_split_test), hoặc Test đã có data.csv; rồi audit_listening (dừng 
   `transcript.json`. Test 02 có `answers.json` (đáp án đọc từ sách). `questions_fix.json` = câu hỏi/lựa chọn sửa tay.
 - Rà đuôi mọi clip: `scripts/fix_tail_bleed.py` (dính "Number N" câu sau / cắt giữa câu; mặc định xem trước, `--apply` cắt,
   bản gốc `_backup_tail/`). Thư mục `_…` trong Test không được upload. `strip_next_lead` bỏ lời dẫn câu sau dính đuôi transcript.
+- Câu hỏi/lựa chọn Part 3–4 ETS 2023/2024: `merge_print_questions.py` (chữ in từ `ocr_print.json`, căn số bằng
+  `_cache/whisper_full`) → `questions_fix.json`; mục không có `"src"` là sửa tay, được giữ khi chạy lại.
 - Xóa bộ đề: `supabase/manual/delete_ets_2021.sql` + `scripts/delete_r2_prefix.py` (mặc định chỉ xem trước).
 - Kiểm tra dữ liệu trên web: `py scripts/audit_listening.py --db` (54 đoạn/đề, đáp án, lựa chọn, ảnh, đuôi transcript).
 

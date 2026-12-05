@@ -102,12 +102,12 @@ def _norm(s: str) -> str:
 
 
 def parse(lines: list[str], words: set[str], csv_q: dict[int, str] | None = None,
-          questions: dict[int, str] | None = None) -> dict[int, dict[str, str]]:
+          questions: dict[int, str] | None = None, seq: list | None = None) -> dict[int, dict[str, str]]:
     """Gom các khối (A)–(D) theo thứ tự xuất hiện, rồi căn số câu theo câu hỏi đứng trước khối
     (so với câu hỏi trong data.csv, hoặc số câu in đầu dòng); không khớp thì đánh số nối tiếp."""
     from difflib import SequenceMatcher
     groups: list[list] = []  # [số câu đọc được | None, câu hỏi đứng trước, {chữ: nội dung}]
-    pending_num, opt, qbuf = None, None, []
+    pending_num, opt, qbuf, num_queue, used_nums = None, None, [], [], set()
     for raw in lines:
         line = raw.strip()
         if not line:
@@ -117,15 +117,29 @@ def parse(lines: list[str], words: set[str], csv_q: dict[int, str] | None = None
             continue
         m = Q_RE.match(line)
         if m and 32 <= int(m.group(1)) <= 100:
-            # chỉ tin số câu khi có nội dung câu hỏi cùng dòng (OCR đôi khi gom "44. 45. 46." thành 1 khối)
-            pending_num = int(m.group(1)) if len(m.group(2)) > 8 else None
-            opt, qbuf = None, [m.group(2)]
+            if len(m.group(2)) > 8:
+                pending_num = int(m.group(1))
+                used_nums.add(pending_num)
+                num_queue = [k for k in num_queue if k != pending_num]
+                opt, qbuf = None, [m.group(2)]
+            else:
+                # số câu đứng riêng ("92." "93." "94." xếp dọc, hoặc "44. 45. 46." gom 1 dòng):
+                # xếp hàng để gán lần lượt cho các khối câu hỏi tiếp theo
+                # mỗi cụm là 3 câu liền (32-34, 35-37…): OCR hay mất số đầu ("44." thành "."), nên điền đủ cả cụm
+                for x in (int(v) for v in re.findall(r"\d{2,3}", line)):
+                    if 32 <= x <= 100:
+                        s0 = 32 + 3 * ((x - 32) // 3)
+                        num_queue += [k for k in range(s0, min(s0 + 3, 101)) if k not in num_queue and k not in used_nums]
+                opt = None
             continue
         m = OPT_RE.match(line)
         if m:
             letter = m.group(1)
             cur = groups[-1][2] if groups else None
             if cur is None or letter == "A" or letter in cur or letter < max(cur or "A"):
+                if pending_num is None and num_queue:
+                    pending_num = num_queue.pop(0)
+                    used_nums.add(pending_num)
                 groups.append([pending_num, " ".join(qbuf), {}])
                 pending_num, qbuf = None, []
             opt = letter
@@ -150,10 +164,14 @@ def parse(lines: list[str], words: set[str], csv_q: dict[int, str] | None = None
                         best, score = k, r
         if num is not None and q - 1 <= num <= q + 6:
             q = num  # số câu in cùng dòng với câu hỏi: tin nhất
-        elif best is not None and score >= 0.6:
+        elif best is not None and score >= 0.8:
             q = best
+        if seq is not None:  # mọi khối theo thứ tự in (kể cả số đọc lệch), để so chéo với audio
+            seq.append({"num": q, "question": fix_text(re.sub(r"\s+", " ", qtext).strip()[-300:], words),
+                        "options": {o: fix_text(v, words) for o, v in g.items()}})
         if q > 100:
-            break
+            q += 1
+            continue
         if q not in out:
             out[q] = {o: fix_text(v, words) for o, v in g.items()}
             qt = re.sub(r"\s+", " ", qtext).strip()
@@ -191,7 +209,8 @@ def main() -> int:
             for col in split_columns(render(doc[pg], OCR_DPI)):
                 lines += ocr_text(col).splitlines()
         qtexts: dict[int, str] = {}
-        opts = parse(lines, words, csv_questions(test_dir), qtexts)
+        seq: list = []
+        opts = parse(lines, words, csv_questions(test_dir), qtexts, seq)
         bad = [q for q in range(32, 101) if sorted(opts.get(q, {})) != ["A", "B", "C", "D"]
                or any(not v for v in opts[q].values())]
         bad_total += len(bad)
@@ -203,6 +222,8 @@ def main() -> int:
             # câu hỏi in trên đề (nguồn bù khi sách đáp án đọc thiếu; build_split_test.py dùng)
             (test_dir / "questions_print.json").write_text(
                 json.dumps({str(k): v for k, v in sorted(qtexts.items())}, ensure_ascii=False, indent=1), encoding="utf-8")
+            # toàn bộ khối câu hỏi + lựa chọn theo thứ tự in: merge_print_questions.py căn lại số câu bằng audio
+            (test_dir / "ocr_print.json").write_text(json.dumps(seq, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0 if bad_total == 0 else 3
 
 

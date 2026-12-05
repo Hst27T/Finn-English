@@ -68,9 +68,10 @@ Các file phụ tùy chọn trong thư mục Test. Mỗi file được gộp khi
 |---|---|
 | `options.json` | Lựa chọn (A)–(D) của Part 3–4 đọc từ đề in |
 | `questions_print.json` | Câu hỏi Part 3–4 in trên đề (chỉ `build_split_test.py` dùng) |
+| `ocr_print.json` | Mọi khối câu hỏi + (A)–(D) theo thứ tự in (`ocr_part34_options.py` ghi; `merge_print_questions.py` đọc) |
 | `transcript.json` | `{"1": "Number 1. …\nA. …"}`: transcript sạch thay cho cột `dictation_text` |
 | `answers.json` | `{"1": "B", …}`: bù đáp án còn trống |
-| `questions_fix.json` | `{"96": {"question": "...", "options": {"A": …}}}`: sửa tay câu hỏi hoặc lựa chọn |
+| `questions_fix.json` | `{"96": {"question": "...", "options": {"A": …}}}`: câu hỏi/lựa chọn ghi đè lúc upsert. Mục có `"src"` do `merge_print_questions.py` ghi (chạy lại sẽ làm mới); mục không có `"src"` là sửa tay, luôn giữ |
 | `notes.json` | `{"62-64": {"transcript_vi": "...", "vocab_notes": [...]}}`: bản dịch và từ vựng |
 
 ### 3. Luyện tập theo từng Part
@@ -109,6 +110,7 @@ Khi đẩy lên, script tự đục lỗ 50–65% từ khóa. Không đục lỗ
 | `py scripts\publish_listening_set.py "<thư mục>" --skip-upload` | Chỉ cập nhật Supabase (không upload lại MP3/ảnh) |
 | `py scripts\recut_part1.py --audio "<đề nguyên.mp3>" --words "<cache whisper_full.json>" --out "<Test>"` | Cắt lại Part 1 từ file nghe nguyên đề: giữ lời dẫn, cắt đuôi ngay sau (D). Bản cũ được giữ ở `_backup_part1\` |
 | `py scripts\fix_tail_bleed.py "<thư mục>"` | Rà đuôi TỪNG clip (đo khoảng lặng riêng mỗi file): clip dính lời dẫn câu sau ("Number 4") hoặc bị cắt giữa câu (phần cuối nằm ở đầu clip sau). Mặc định chỉ xem trước và ghi `tail_report.txt`; `--apply` để cắt (bản gốc ở `_backup_tail\`) |
+| `py scripts\merge_print_questions.py "<OUTPUT_SPLIT>"` | Câu hỏi + lựa chọn Part 3–4 lấy chữ IN trên đề (`ocr_print.json`), căn số câu bằng câu hỏi đọc trong audio (`_cache\whisper_full`), ghi `questions_fix.json`. Dùng cho đề có câu hỏi Whisper bị cụt/lệch (ETS 2023/2024). `--dry-run` để xem trước |
 | | Thư mục bắt đầu bằng `_` (`_backup_part1`, `_backup_tail`, `_fixed`…) không được upload và không được nhận làm audio |
 | `py scripts\delete_r2_prefix.py --test-set "<bộ đề>"` | Xem trước các file của một bộ đề trên R2. Thêm `--yes --confirm "<bộ đề>"` để xóa thật. Không bao giờ xóa được ETS 2023/2024/2026 |
 
