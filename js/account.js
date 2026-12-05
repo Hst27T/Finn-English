@@ -69,7 +69,7 @@ function renderAccountView() {
   const modeStats = {};
   studyLogs.forEach(l => {
     const t = l.topic || "Tất cả chủ đề";
-    if (!topicStats[t]) topicStats[t] = { score: 0, total: 0, count: 0 };
+    if (!topicStats[t]) topicStats[t] = { score: 0, total: 0, count: 0, skill: getActivitySkill(l.activity_type) };
     topicStats[t].score += Number(l.score || 0);
     topicStats[t].total += Number(l.total_questions || 0);
     topicStats[t].count++;
@@ -85,7 +85,8 @@ function renderAccountView() {
     .map(([topic, st]) => ({
       topic,
       acc: st.total > 0 ? Math.round((st.score / st.total) * 100) : 100,
-      count: st.count
+      count: st.count,
+      skill: st.skill
     }))
     .filter(item => item.acc < 75)
     .sort((a, b) => a.acc - b.acc);
@@ -102,23 +103,12 @@ function renderAccountView() {
           <p class="truncate text-sm font-bold text-cream-50">${escapeHtml(w.topic)}</p>
           <p class="text-[11px] text-slate-400">${w.count} lượt luyện • Độ chính xác: <strong class="text-rose-300">${w.acc}%</strong></p>
         </div>
-        <button data-topic="${escapeHtml(w.topic)}" onclick="openTopic(this.dataset.topic === 'Tất cả chủ đề' ? 'ALL' : this.dataset.topic)" class="shrink-0 rounded-xl border border-gold-400/40 bg-gold-400/15 px-3 py-1.5 text-xs font-extrabold text-gold-200 hover:bg-gold-400/25">
+        <button data-topic="${escapeHtml(w.topic)}" data-skill="${escapeHtml(w.skill)}" onclick="reviewWeakTopic(this)" class="shrink-0 rounded-xl border border-gold-400/40 bg-gold-400/15 px-3 py-1.5 text-xs font-extrabold text-gold-200 hover:bg-gold-400/25">
           Ôn lại →
         </button>
       </div>
     `).join("");
   }
-
-  const modeLabels = {
-    typing: "⌨️ Luyện gõ từ",
-    flashcard: "🃏 Flashcards 3D",
-    "quiz_en-vi": "⚡ Trắc nghiệm Anh → Việt",
-    "quiz_vi-en": "⚡ Trắc nghiệm Việt → Anh",
-    quiz_listen: "🎧 Trắc nghiệm Nghe → Từ",
-    practice_easy: "📘 Bài tập Cơ bản",
-    practice_medium: "📘 Bài tập Trung bình",
-    practice_hard: "📘 Bài tập Nâng cao"
-  };
 
   const modeEl = document.getElementById("acc-mode-breakdown");
   const modeEntries = Object.entries(modeStats);
@@ -131,7 +121,7 @@ function renderAccountView() {
       return `
         <div class="space-y-1.5 rounded-xl border border-gold-400/15 bg-navy-950/75 p-3.5">
           <div class="flex items-center justify-between text-xs font-bold">
-            <span class="text-cream-100">${escapeHtml(modeLabels[m] || m)}</span>
+            <span class="text-cream-100">${escapeHtml(getActivityMeta(m).label)}</span>
             <span class="${pct >= 75 ? "text-emerald-300" : "text-amber-200"}">${pct}% (${st.count} lượt)</span>
           </div>
           <div class="h-2 w-full overflow-hidden rounded-full bg-navy-900">
@@ -151,7 +141,7 @@ function renderAccountView() {
       return `
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-400/20 bg-navy-950/75 px-4 py-3.5">
           <div>
-            <p class="text-sm font-bold text-cream-50">${escapeHtml(modeLabels[log.activity_type] || log.activity_type)}</p>
+            <p class="text-sm font-bold text-cream-50">${escapeHtml(getActivityMeta(log.activity_type).label)}</p>
             <p class="mt-0.5 text-xs text-slate-400">Chủ đề: <span class="text-gold-200">${escapeHtml(log.topic || "Tất cả")}</span> • ${escapeHtml(formatShortDateTime(log.created_at))}</p>
           </div>
           <div class="flex items-center gap-2">
@@ -162,6 +152,14 @@ function renderAccountView() {
       `;
     }).join("");
   }
+}
+
+// "Ôn lại" ở danh sách điểm yếu: đưa học viên về đúng khu vực của kỹ năng đó.
+function reviewWeakTopic(btn) {
+  const skill = btn.dataset.skill;
+  if (skill === "listening") { switchMainSection("listening"); return; }
+  if (skill === "grammar") { switchMainSection("practice"); return; }
+  openTopic(btn.dataset.topic === "Tất cả chủ đề" ? "ALL" : btn.dataset.topic);
 }
 
 async function saveAccountProfile() {

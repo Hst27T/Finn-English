@@ -1068,7 +1068,7 @@
       </div>
 
       <div class="mt-4 flex flex-col gap-3 shrink-0">
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1.15fr_1fr_1.25fr_1fr_1.6fr]">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1.15fr_1fr_1.25fr_1fr_1fr_1.6fr]">
           <select id="teacher-filter-season" onchange="renderTeacherDashboard()" class="rounded-xl border border-emerald-400/40 bg-navy-950 px-3 py-2.5 text-xs font-extrabold text-emerald-300 focus:border-gold-400 focus:outline-none">
             <option value="CURRENT">🏆 Đợt hiện tại (2 tuần)</option>
             <option value="PREVIOUS">🎁 Đợt trước (Chốt thưởng)</option>
@@ -1082,6 +1082,13 @@
             <option value="PENDING">⏳ Chờ duyệt</option>
             <option value="APPROVED">✅ Đã duyệt</option>
             <option value="REVOKED">⛔ Đã hủy tư cách</option>
+            <option value="INACTIVE">💤 Lâu chưa học (≥ 7 ngày)</option>
+          </select>
+          <select id="teacher-filter-skill" onchange="renderTeacherDashboard()" class="rounded-xl border border-gold-400/25 bg-navy-950 px-3 py-2.5 text-xs font-bold text-cream-50 focus:border-gold-400 focus:outline-none">
+            <option value="ALL">🧭 Tất cả kỹ năng</option>
+            <option value="vocab">📖 Từ vựng</option>
+            <option value="grammar">✍️ Ngữ pháp</option>
+            <option value="listening">🎧 Nghe</option>
           </select>
           <select id="teacher-filter-topic" onchange="renderTeacherDashboard()" class="rounded-xl border border-gold-400/25 bg-navy-950 px-3 py-2.5 text-xs font-bold text-cream-50 focus:border-gold-400 focus:outline-none">
             <option value="ALL">📚 Tất cả chủ đề</option>

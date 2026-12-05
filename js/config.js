@@ -42,7 +42,29 @@ const XP_RULES = {
   practice_easy: 3,
   practice_medium: 5,
   practice_hard: 8,
-  listening_dictation: 5 // Nghe chép thực chiến: hoàn thành cả chọn đáp án + nghe chép của 1 câu/đoạn
+  listening_part: 4,      // Luyện nghe theo Part (1–4): mỗi câu chọn đúng
+  listening_dictation: 5  // Nghe chép thực chiến: hoàn thành cả chọn đáp án + nghe chép của 1 câu/đoạn
+};
+
+// DANH MỤC HOẠT ĐỘNG — nguồn duy nhất cho nhãn hiển thị & kỹ năng (lịch sử học viên, bảng giảng viên, CSV).
+// Thêm loại bài mới: khai báo ở đây + đặt XP trong XP_RULES ở trên. `score` trong study_logs = số câu đúng
+// (hoặc số câu/đoạn hoàn thành với listening_dictation); XP đợt = score × XP_RULES[type].
+const SKILLS = {
+  vocab:     { label: "Từ vựng",  icon: "📖" },
+  grammar:   { label: "Ngữ pháp", icon: "✍️" },
+  listening: { label: "Nghe",     icon: "🎧" }
+};
+const ACTIVITY_META = {
+  flashcard:             { label: "🃏 Flashcards 3D",              short: "🃏 Flashcards (cũ)", skill: "vocab" },
+  typing:                { label: "⌨️ Luyện gõ từ",                short: "⌨️ Gõ từ",           skill: "vocab" },
+  "quiz_en-vi":          { label: "⚡ Trắc nghiệm Anh → Việt",     short: "⚡ Quiz Anh-Việt",    skill: "vocab" },
+  "quiz_vi-en":          { label: "⚡ Trắc nghiệm Việt → Anh",     short: "⚡ Quiz Việt-Anh",    skill: "vocab" },
+  quiz_listen:           { label: "🎧 Trắc nghiệm Nghe → Từ",      short: "🎧 Quiz Nghe từ",     skill: "vocab" },
+  practice_easy:         { label: "📘 Bài tập Cơ bản",             short: "📘 Bài tập Cơ bản",   skill: "grammar" },
+  practice_medium:       { label: "📘 Bài tập Trung bình",         short: "📘 Bài tập Trung bình", skill: "grammar" },
+  practice_hard:         { label: "📘 Bài tập Nâng cao",           short: "📘 Bài tập Nâng cao", skill: "grammar" },
+  listening_part:        { label: "🎧 Luyện nghe theo Part",       short: "🎧 Nghe theo Part",   skill: "listening" },
+  listening_dictation:   { label: "🎧 Nghe chép thực chiến",       short: "🎧 Nghe chép",        skill: "listening" }
 };
 
 const CACHE_KEY_DATA = "finn_toeic_vocab_cache_v5";

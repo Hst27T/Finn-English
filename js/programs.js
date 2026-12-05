@@ -86,6 +86,25 @@ const LISTENING_SEGMENT_FIELDS = [
   "dictation_text"
 ];
 
+/* ==================== GHI XP + LỊCH SỬ CHO BÀI NGHE ====================
+   Luồng làm bài Nghe CHỈ cần gọi hàm này khi học viên kết thúc 1 lượt. Nó đi qua awardXPAndLog nên tự có:
+   cộng XP (tổng, hôm nay, chuỗi ngày), ghi study_logs (lịch sử học viên, bảng giảng viên, XP đợt/rank, CSV).
+     mode      "part"      → chấm riêng từng Part, mỗi câu đúng = XP_RULES.listening_part
+               "dictation" → nghe chép: mỗi câu/đoạn HOÀN THÀNH (chọn đáp án + điền từ khóa) = XP_RULES.listening_dictation
+     part      1..4 (tuỳ chọn)        testId  mã đề, vd "ETS-2024-T1" (tuỳ chọn)
+     correct   số câu đúng / số câu-đoạn hoàn thành      total   tổng số câu/đoạn của lượt
+   Trả về { xp, activityType, topic } hoặc null nếu dữ liệu không hợp lệ. */
+async function recordListeningSession({ mode = "part", part = null, testId = "", correct = 0, total = 0 } = {}) {
+  total = Math.max(0, Math.floor(Number(total) || 0));
+  correct = Math.min(total, Math.max(0, Math.floor(Number(correct) || 0)));
+  if (total === 0) return null;
+  const activityType = mode === "dictation" ? "listening_dictation" : "listening_part";
+  const topic = [testId ? String(testId) : "", part ? `Part ${part}` : ""].filter(Boolean).join(" • ") || "Luyện nghe";
+  const xp = correct * getXpPerCorrect(activityType);
+  await awardXPAndLog(xp, activityType, topic, correct, total);
+  return { xp, activityType, topic };
+}
+
 function renderListeningView() {
   const view = document.getElementById("listening-view");
   if (view) view.dataset.program = currentProgram;

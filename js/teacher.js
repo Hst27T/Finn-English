@@ -296,10 +296,39 @@ function populateTeacherFilterDropdowns() {
   }
 }
 
+const TEACHER_INACTIVE_DAYS = 7; // quá số ngày này không học → gắn cờ "lâu chưa học"
+
+function newTeacherStats() {
+  return { count: 0, realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0, lastAt: null, bySkill: { vocab: 0, grammar: 0, listening: 0 } };
+}
+function addLogToTeacherStats(st, l) {
+  st.count++;
+  if (l.activity_type === "flashcard") st.fcCount++; else st.realCount++;
+  const sk = getActivitySkill(l.activity_type);
+  if (l.activity_type !== "flashcard" && st.bySkill[sk] !== undefined) st.bySkill[sk]++;
+  st.score += Number(l.score || 0);
+  st.total += Number(l.total_questions || 0);
+  st.seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
+  if (!st.lastAt) st.lastAt = l.created_at;
+}
+// Số ngày kể từ lần học gần nhất (null = chưa từng học). Dùng ngày học lưu trên hồ sơ (không phụ thuộc bộ lọc đợt).
+function daysSinceLastStudy(p) {
+  const d = p.last_study_date ? new Date(String(p.last_study_date).slice(0, 10) + "T00:00:00") : null;
+  if (!d || isNaN(d.getTime())) return null;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+}
+function isInactiveStudent(p) {
+  if (TEACHER_EMAILS.includes((p.email || "").toLowerCase())) return false;
+  if (getProfileStatus(p) === "revoked") return false;
+  const d = daysSinceLastStudy(p);
+  return d === null || d >= TEACHER_INACTIVE_DAYS;
+}
+
 function getFilteredTeacherData() {
   const selectedClass = document.getElementById("teacher-filter-class").value;
   const selectedStatus = document.getElementById("teacher-filter-status").value;
   const selectedTopic = document.getElementById("teacher-filter-topic").value;
+  const selectedSkill = document.getElementById("teacher-filter-skill")?.value || "ALL";
   const selectedSeason = document.getElementById("teacher-filter-season")?.value || "CURRENT";
   const searchQ = (document.getElementById("teacher-search-input").value || "").trim().toLowerCase();
 
@@ -313,6 +342,7 @@ function getFilteredTeacherData() {
     if (selectedStatus === "APPROVED" && st !== "approved") return false;
     if (selectedStatus === "PENDING" && st !== "pending") return false;
     if (selectedStatus === "REVOKED" && st !== "revoked") return false;
+    if (selectedStatus === "INACTIVE" && !isInactiveStudent(p)) return false;
     if (searchQ) {
       const matchName = (p.full_name || "").toLowerCase().includes(searchQ);
       const matchEmail = (p.email || "").toLowerCase().includes(searchQ);
@@ -338,6 +368,7 @@ function getFilteredTeacherData() {
   const filteredLogs = teacherLogs.filter(l => {
     if (!allowedUserIds.has(l.user_id)) return false;
     if (selectedTopic !== "ALL" && l.topic !== selectedTopic) return false;
+    if (selectedSkill !== "ALL" && getActivitySkill(l.activity_type) !== selectedSkill) return false;
     if (teacherSelectedStudentId && l.user_id !== teacherSelectedStudentId) return false;
     if (selectedSeason !== "ALL_TIME" && l.created_at) {
       const t = new Date(l.created_at).getTime();
@@ -458,19 +489,8 @@ function renderTeacherDashboard() {
   // Tính đủ 100% XP Đợt 2 tuần & thống kê chi tiết (tách riêng lượt làm bài thật vs. flashcard cũ)
   const statsByUser = {};
   filteredLogs.forEach(l => {
-    if (!statsByUser[l.user_id]) {
-      statsByUser[l.user_id] = { count: 0, realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
-    }
-    statsByUser[l.user_id].count++;
-    if (l.activity_type === "flashcard") {
-      statsByUser[l.user_id].fcCount++;
-    } else {
-      statsByUser[l.user_id].realCount++;
-    }
-    statsByUser[l.user_id].score += Number(l.score || 0);
-    statsByUser[l.user_id].total += Number(l.total_questions || 0);
-    statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
-    if (!statsByUser[l.user_id].lastAt) statsByUser[l.user_id].lastAt = l.created_at;
+    if (!statsByUser[l.user_id]) statsByUser[l.user_id] = newTeacherStats();
+    addLogToTeacherStats(statsByUser[l.user_id], l);
   });
 
   const sortedProfiles = [...filteredProfiles].sort((a, b) => {
@@ -488,14 +508,17 @@ function renderTeacherDashboard() {
     sTbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">Không có học viên nào khớp với bộ lọc hiện tại.</td></tr>`;
   } else {
     sTbody.innerHTML = sortedProfiles.map((p, idx) => {
-      const st = statsByUser[p.id] || { count: 0, realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0, lastAt: null };
+      const st = statsByUser[p.id] || newTeacherStats();
       const userAcc = st.total > 0 ? Math.round((st.score / st.total) * 100) : null;
       const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
       const lastStr = st.lastAt ? formatShortDateTime(st.lastAt) : (p.last_study_date || "Chưa học");
+      const idleDays = daysSinceLastStudy(p);
+      const inactive = isInactiveStudent(p);
+      const skillLine = ["vocab", "grammar", "listening"].map(k => `${SKILLS[k].icon} ${st.bySkill[k]}`).join(" · ");
       const safeName = p.full_name || (p.email ? p.email.split("@")[0] : "Học viên");
       const isRowTeacher = TEACHER_EMAILS.includes((p.email || "").toLowerCase());
       const { current: rankTier } = getRankFromSeasonXP(st.seasonXP);
-      const countTooltip = `Bài kiểm tra/Gõ từ/Thực hành: ${st.realCount} lượt • Flashcard cũ: ${st.fcCount} lượt`;
+      const countTooltip = `Từ vựng ${st.bySkill.vocab} • Ngữ pháp ${st.bySkill.grammar} • Nghe ${st.bySkill.listening} • Flashcard cũ: ${st.fcCount} lượt`;
 
       const rowStatus = getProfileStatus(p);
       const idAttr = escapeHtml(p.id);
@@ -530,31 +553,24 @@ function renderTeacherDashboard() {
           <td class="px-4 py-3 text-center font-bold text-amber-300">🔥 ${p.streak_days || 0}</td>
           <td class="px-4 py-3 text-center" title="${escapeHtml(countTooltip)}">
             <div class="font-bold text-cream-50">${st.realCount}</div>
-            ${st.fcCount > 0 ? `<div class="text-[10px] text-slate-400">+${st.fcCount} thẻ cũ</div>` : ""}
+            <div class="text-[10px] text-slate-400 whitespace-nowrap">${skillLine}</div>
+            ${st.fcCount > 0 ? `<div class="text-[10px] text-slate-500">+${st.fcCount} thẻ cũ</div>` : ""}
           </td>
           <td class="px-4 py-3 text-center">
             ${userAcc !== null
               ? `<span class="rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${userAcc >= 75 ? "bg-emerald-500/20 text-emerald-300" : userAcc >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${userAcc}%</span>`
               : `<span class="text-xs text-slate-500">—</span>`}
           </td>
-          <td class="px-4 py-3 text-right text-xs text-slate-400">${escapeHtml(lastStr)}</td>
+          <td class="px-4 py-3 text-right text-xs ${inactive ? "text-rose-300" : "text-slate-400"}">
+            ${escapeHtml(lastStr)}
+            ${inactive ? `<div class="text-[10px] font-extrabold">⚠ ${idleDays === null ? "Chưa học" : `${idleDays} ngày chưa học`}</div>` : ""}
+          </td>
         </tr>
       `;
     }).join("");
   }
 
   const lTbody = document.getElementById("td-logs-tbody");
-  const modeLabels = {
-    typing: "⌨️ Gõ từ",
-    flashcard: "🃏 Flashcards (cũ)",
-    "quiz_en-vi": "⚡ Quiz Anh-Việt",
-    "quiz_vi-en": "⚡ Quiz Việt-Anh",
-    quiz_listen: "🎧 Quiz Nghe",
-    practice_easy: "📘 Bài tập Cơ bản",
-    practice_medium: "📘 Bài tập Trung bình",
-    practice_hard: "📘 Bài tập Nâng cao"
-  };
-
   if (!filteredLogs.length) {
     lTbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có lượt làm bài nào trong khoảng thời gian này.</td></tr>`;
   } else {
@@ -571,7 +587,7 @@ function renderTeacherDashboard() {
             <span class="rounded-md border border-gold-400/30 bg-gold-400/12 px-2 py-0.5 text-[10px] font-extrabold text-gold-200">${escapeHtml(prof.class_code || "CHƯA PHÂN LỚP")}</span>
           </td>
           <td class="px-4 py-3 text-xs font-semibold text-gold-200">${escapeHtml(l.topic || "Tất cả")}</td>
-          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(modeLabels[l.activity_type] || l.activity_type)}</td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(getActivityMeta(l.activity_type).short)}</td>
           <td class="px-4 py-3 text-center font-bold text-cream-50">${l.score}/${l.total_questions}</td>
           <td class="px-4 py-3 text-center">
             <span class="rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${pct >= 75 ? "bg-emerald-500/20 text-emerald-300" : pct >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${pct}%</span>
@@ -603,7 +619,7 @@ function exportTeacherCSV() {
   const lines = [];
 
   if (teacherActiveTab === "logs") {
-    lines.push(["Thoi_gian", "Ho_va_ten", "Email", "Ma_lop", "Chu_de", "Che_do", "So_cau_dung", "Tong_so_cau", "Do_chinh_xac_%"].join(","));
+    lines.push(["Thoi_gian", "Ho_va_ten", "Email", "Ma_lop", "Chu_de", "Che_do", "So_cau_dung", "Tong_so_cau", "Do_chinh_xac_%", "Ky_nang"].join(","));
     filteredLogs.forEach(l => {
       const p = profileMap[l.user_id] || {};
       const pct = l.total_questions > 0 ? Math.round((l.score / l.total_questions) * 100) : 100;
@@ -616,19 +632,16 @@ function exportTeacherCSV() {
         csvEscape(l.activity_type || ""),
         l.score,
         l.total_questions,
-        pct
+        pct,
+        csvEscape(SKILLS[getActivitySkill(l.activity_type)]?.label || "Khac")
       ].join(","));
     });
   } else {
-    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "XP_Dot_2_Tuan", "Rank_Dot", "Tong_XP_Tich_Luy", "Chuoi_ngay_hoc", "Luot_lam_bai_thuc_te", "Luot_flashcard_cu", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat"].join(","));
+    lines.push(["Hang", "Ho_va_ten", "Ma_lop", "Trang_thai", "Email", "XP_Dot_2_Tuan", "Rank_Dot", "Tong_XP_Tich_Luy", "Chuoi_ngay_hoc", "Luot_lam_bai_thuc_te", "Luot_flashcard_cu", "Do_chinh_xac_TB_%", "Ngay_hoc_gan_nhat", "Luot_Tu_vung", "Luot_Ngu_phap", "Luot_Nghe", "So_ngay_chua_hoc"].join(","));
     const statsByUser = {};
     filteredLogs.forEach(l => {
-      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = { realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0 };
-      if (l.activity_type === "flashcard") statsByUser[l.user_id].fcCount++;
-      else statsByUser[l.user_id].realCount++;
-      statsByUser[l.user_id].score += Number(l.score || 0);
-      statsByUser[l.user_id].total += Number(l.total_questions || 0);
-      statsByUser[l.user_id].seasonXP += Number(l.score || 0) * getXpPerCorrect(l.activity_type);
+      if (!statsByUser[l.user_id]) statsByUser[l.user_id] = newTeacherStats();
+      addLogToTeacherStats(statsByUser[l.user_id], l);
     });
 
     const sorted = [...filteredProfiles].sort((a, b) => {
@@ -637,7 +650,7 @@ function exportTeacherCSV() {
     });
 
     sorted.forEach((p, idx) => {
-      const st = statsByUser[p.id] || { realCount: 0, fcCount: 0, score: 0, total: 0, seasonXP: 0 };
+      const st = statsByUser[p.id] || newTeacherStats();
       const avg = st.total > 0 ? Math.round((st.score / st.total) * 100) : 0;
       const { current: tier } = getRankFromSeasonXP(st.seasonXP);
       lines.push([
@@ -653,7 +666,11 @@ function exportTeacherCSV() {
         st.realCount,
         st.fcCount,
         avg,
-        csvEscape(p.last_study_date || "")
+        csvEscape(p.last_study_date || ""),
+        st.bySkill.vocab,
+        st.bySkill.grammar,
+        st.bySkill.listening,
+        daysSinceLastStudy(p) ?? ""
       ].join(","));
     });
   }
