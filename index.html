@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi" class="dark" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -29,6 +29,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&subset=vietnamese&display=swap" rel="stylesheet" />
 
+  <!-- Áp dụng giao diện Sáng/Tối đã lưu trước khi vẽ trang (tránh nháy màu) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("finn_theme");
+        if (t !== "light" && t !== "dark") t = "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.classList.toggle("dark", t === "dark");
+      } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }
+    })();
+  </script>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -42,9 +54,10 @@
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
           },
           colors: {
-            navy: { 950: '#07101E', 900: '#0A1526', 800: '#11223D', 700: '#182F54', 600: '#213E6B' },
-            gold: { 200: '#F3D87F', 400: '#D4AF37', 500: '#C59B27', 600: '#9F7A1C' },
-            cream: { 50: '#F8F5EC', 100: '#EFECE1', 200: '#E2DCC8' }
+            // Màu lấy từ CSS variables (css/theme.css) để đổi Sáng/Tối không cần sửa class
+            navy: { 950: 'rgb(var(--tw-navy-950) / <alpha-value>)', 900: 'rgb(var(--tw-navy-900) / <alpha-value>)', 800: 'rgb(var(--tw-navy-800) / <alpha-value>)', 700: 'rgb(var(--tw-navy-700) / <alpha-value>)', 600: 'rgb(var(--tw-navy-600) / <alpha-value>)' },
+            gold: { 200: 'rgb(var(--tw-gold-200) / <alpha-value>)', 400: 'rgb(var(--tw-gold-400) / <alpha-value>)', 500: 'rgb(var(--tw-gold-500) / <alpha-value>)', 600: 'rgb(var(--tw-gold-600) / <alpha-value>)' },
+            cream: { 50: 'rgb(var(--tw-cream-50) / <alpha-value>)', 100: 'rgb(var(--tw-cream-100) / <alpha-value>)', 200: 'rgb(var(--tw-cream-200) / <alpha-value>)' }
           }
         }
       }
@@ -155,7 +168,11 @@
         </button>
         <button onclick="switchMainSection('practice')" data-mnav="practice" class="main-nav-btn inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition">
           <span data-icon="pen" data-icon-class="h-4 w-4"></span>
-          <span>Bài tập thực hành</span>
+          <span>Lí thuyết + Bài tập</span>
+        </button>
+        <button onclick="switchMainSection('listening')" data-mnav="listening" class="main-nav-btn inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition">
+          <span data-icon="headphones" data-icon-class="h-4 w-4"></span>
+          <span>Nghe</span>
         </button>
       </nav>
 
@@ -204,8 +221,24 @@
       </button>
       <button onclick="switchMainSection('practice')" data-mnav="practice" class="main-nav-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition">
         <span data-icon="pen" data-icon-class="h-4 w-4"></span>
-        <span>Bài tập thực hành</span>
+        <span>Lí thuyết + Bài tập</span>
       </button>
+      <button onclick="switchMainSection('listening')" data-mnav="listening" class="main-nav-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition">
+        <span data-icon="headphones" data-icon-class="h-4 w-4"></span>
+        <span>Nghe</span>
+      </button>
+    </div>
+
+    <!-- Cấp 1: Chọn chương trình (TOEIC mặc định, VSTEP khoá bằng ENABLE_VSTEP trong js/config.js) -->
+    <div class="border-t border-gold-400/15 bg-navy-950/60">
+      <div id="program-switcher" class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 sm:px-6 lg:px-8" role="group" aria-label="Chọn chương trình">
+        <span class="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Chương trình</span>
+        <!-- Nút được vẽ bởi renderProgramSwitcher() trong js/programs.js -->
+        <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" class="theme-toggle-btn ml-auto shrink-0" aria-label="Chuyển giao diện Sáng/Tối" title="Chuyển giao diện Sáng/Tối (lưu cho lần sau)">
+          <span class="icon-sun" data-icon="sun" data-icon-class="h-4 w-4"></span>
+          <span class="icon-moon" data-icon="moon" data-icon-class="h-4 w-4"></span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -378,6 +411,30 @@
       </section>
 
       <div id="practice-lessons-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+
+    <!-- VIEW E: LUYỆN NGHE ETS 2 PHA (khung chờ — luồng Pha 1/Pha 2 sẽ dựng ở bước sau) -->
+    <div id="listening-view" class="hidden space-y-6" data-program="TOEIC">
+      <section class="royal-card rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 rounded-full border border-gold-400/35 bg-navy-900/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-200">
+              🎧 LUYỆN NGHE ETS • NGHE TRƯỚC — CHÉP SAU
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl font-black text-cream-50">
+              Luyện nghe ETS 2 Pha
+            </h2>
+            <p class="max-w-2xl text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Pha 1: nghe và chọn A/B/C/D như phòng thi thật. Pha 2: mở khoá sau khi nộp, nghe lại và điền từ khoá còn thiếu trong transcript.
+            </p>
+          </div>
+          <span class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-2 text-xs font-extrabold text-amber-200">
+            🚧 Đang hoàn thiện
+          </span>
+        </div>
+      </section>
+
+      <div id="listening-content" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
     </div>
 
     <!-- VIEW D: STUDENT ACCOUNT & WEAKNESS ANALYTICS -->
@@ -1078,6 +1135,7 @@
   <script src="js/account.js"></script>
   <script src="js/teacher.js"></script>
   <script src="js/learning-aids.js"></script>
+  <script src="js/programs.js"></script>
 
   <!-- 3. Khởi động & Điều phối -->
   <script src="js/app.js"></script>

@@ -1,20 +1,94 @@
 /* =========================================================================
    FINN TOEIC — STUDIO DESIGN SYSTEM & ROYAL NAVY & GOLD
    ========================================================================= */
-:root {
+:root,
+html[data-theme="dark"] {
   color-scheme: dark;
-  --finn-canvas: #081221;
-  --finn-surface-1: #0E1E36;
-  --finn-surface-2: #142847;
-  --finn-surface-inset: #060E1B;
-  --finn-ink-primary: #F8F5EC;
+  /* Kênh RGB cho Tailwind (navy / gold / cream) — Dark: nền #0B132B/#162B4D, chữ #F1F5F9, vàng #E5B84B */
+  --tw-navy-950: 11 19 43;     /* #0B132B */
+  --tw-navy-900: 15 30 54;     /* #0F1E36 */
+  --tw-navy-800: 22 43 77;     /* #162B4D */
+  --tw-navy-700: 30 58 102;    /* #1E3A66 */
+  --tw-navy-600: 38 73 125;    /* #26497D */
+  --tw-gold-200: 229 184 75;   /* #E5B84B */
+  --tw-gold-400: 212 175 55;   /* #D4AF37 */
+  --tw-gold-500: 197 155 39;
+  --tw-gold-600: 159 122 28;
+  --tw-cream-50: 241 245 249;  /* #F1F5F9 */
+  --tw-cream-100: 226 232 240;
+  --tw-cream-200: 203 213 225;
+
+  --finn-canvas: #0B132B;
+  --finn-surface-1: #0F1E36;
+  --finn-surface-2: #162B4D;
+  --finn-surface-inset: #08101F;
+  --finn-ink-primary: #F1F5F9;
   --finn-ink-secondary: #CBD5E1;
   --finn-ink-muted: #94A3B8;
-  --finn-gold-ink: #F3D87F;
+  --finn-gold-ink: #E5B84B;
   --finn-border-gold: rgba(212, 175, 55, 0.24);
   --finn-border-gold-strong: rgba(212, 175, 55, 0.58);
-  --finn-focus-ring: rgba(243, 216, 127, 0.78);
+  --finn-focus-ring: rgba(229, 184, 75, 0.78);
+  --finn-header-bg: rgba(11, 19, 43, 0.92);
+  --finn-royal-shadow: 0 1px 2px rgba(3, 8, 18, 0.45), 0 18px 40px -18px rgba(3, 8, 18, 0.82);
+  --finn-topic-shadow: 0 1px 2px rgba(3, 8, 18, 0.35), 0 10px 24px -12px rgba(3, 8, 18, 0.65);
+  --finn-topic-shadow-hover: 0 20px 40px -16px rgba(3, 8, 18, 0.92);
+  --finn-card-grad-a: rgba(22, 43, 77, 0.93);
+  --finn-card-grad-b: rgba(15, 30, 54, 0.97);
+  --finn-card-alt-a: #1E3A66;
+  --finn-card-alt-b: #162B4D;
+  --finn-card-alt-c: #0F1E36;
+  --finn-body-glow-1: rgba(212, 175, 55, 0.09);
+  --finn-body-glow-2: rgba(24, 47, 84, 0.62);
+  --finn-body-glow-3: rgba(159, 122, 28, 0.11);
+  --finn-grain: rgba(239, 236, 225, 0.03);
+  --finn-select-bg: #0F1E36;
+  --finn-scroll-thumb: #1E3A66;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==================== LIGHT MODE: nền #F8FAFC/#FFFFFF, chữ navy #0F1E36, vàng #D4AF37 ==================== */
+html[data-theme="light"] {
+  color-scheme: light;
+  --tw-navy-950: 248 250 252;  /* #F8FAFC */
+  --tw-navy-900: 255 255 255;  /* #FFFFFF */
+  --tw-navy-800: 241 245 249;  /* #F1F5F9 */
+  --tw-navy-700: 226 232 240;  /* #E2E8F0 */
+  --tw-navy-600: 203 213 225;  /* #CBD5E1 */
+  --tw-gold-200: 139 103 24;   /* #8B6718 — vàng đậm đủ tương phản trên nền trắng */
+  --tw-gold-400: 212 175 55;   /* #D4AF37 */
+  --tw-gold-500: 176 138 34;
+  --tw-gold-600: 139 103 24;
+  --tw-cream-50: 15 30 54;     /* #0F1E36 */
+  --tw-cream-100: 22 43 77;    /* #162B4D */
+  --tw-cream-200: 51 65 85;
+
+  --finn-canvas: #F8FAFC;
+  --finn-surface-1: #FFFFFF;
+  --finn-surface-2: #F1F5F9;
+  --finn-surface-inset: #EEF2F7;
+  --finn-ink-primary: #0F1E36;
+  --finn-ink-secondary: #334155;
+  --finn-ink-muted: #64748B;
+  --finn-gold-ink: #8B6718;
+  --finn-border-gold: rgba(176, 138, 34, 0.30);
+  --finn-border-gold-strong: rgba(176, 138, 34, 0.62);
+  --finn-focus-ring: rgba(176, 138, 34, 0.85);
+  --finn-header-bg: rgba(255, 255, 255, 0.92);
+  --finn-royal-shadow: 0 1px 2px rgba(15, 30, 54, 0.06), 0 18px 40px -22px rgba(15, 30, 54, 0.22);
+  --finn-topic-shadow: 0 1px 2px rgba(15, 30, 54, 0.05), 0 10px 24px -14px rgba(15, 30, 54, 0.18);
+  --finn-topic-shadow-hover: 0 20px 40px -18px rgba(15, 30, 54, 0.28);
+  --finn-card-grad-a: #FFFFFF;
+  --finn-card-grad-b: #FBFCFE;
+  --finn-card-alt-a: #FFFFFF;
+  --finn-card-alt-b: #FDFBF4;
+  --finn-card-alt-c: #F8F3E3;
+  --finn-body-glow-1: rgba(212, 175, 55, 0.10);
+  --finn-body-glow-2: rgba(22, 43, 77, 0.05);
+  --finn-body-glow-3: rgba(212, 175, 55, 0.06);
+  --finn-grain: rgba(15, 30, 54, 0.025);
+  --finn-select-bg: #FFFFFF;
+  --finn-scroll-thumb: #CBD5E1;
 }
 
 html {
@@ -29,9 +103,9 @@ body {
   background-color: var(--finn-canvas);
   color: var(--finn-ink-primary);
   background-image:
-    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(212, 175, 55, 0.09), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 12%, rgba(24, 47, 84, 0.62), transparent 65%),
-    radial-gradient(circle at 50% 100%, rgba(159, 122, 28, 0.11), transparent 55%);
+    radial-gradient(ellipse 80% 45% at 15% 0%, var(--finn-body-glow-1), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 12%, var(--finn-body-glow-2), transparent 65%),
+    radial-gradient(circle at 50% 100%, var(--finn-body-glow-3), transparent 55%);
   overflow-x: hidden;
   transition: background-color 0.25s ease, color 0.2s ease;
 }
@@ -70,8 +144,8 @@ button, a, input, select, textarea, label, [role="button"] {
 }
 
 select, option {
-  background-color: #0A1526;
-  color: #F8F5EC;
+  background-color: var(--finn-select-bg);
+  color: var(--finn-ink-primary);
 }
 
 @media (max-width: 767px) {
@@ -89,7 +163,7 @@ select, option {
 
 /* ==================== SURFACE TEXTURES & ELEVATION CARDS ==================== */
 .paper-grain {
-  background-image: radial-gradient(rgba(239, 236, 225, 0.03) 1px, transparent 0);
+  background-image: radial-gradient(var(--finn-grain) 1px, transparent 0);
   background-size: 22px 22px;
 }
 
@@ -106,20 +180,18 @@ select, option {
 }
 
 .royal-card {
-  background: linear-gradient(180deg, rgba(22, 43, 77, 0.93) 0%, rgba(14, 29, 54, 0.97) 100%);
+  background: linear-gradient(180deg, var(--finn-card-grad-a) 0%, var(--finn-card-grad-b) 100%);
   border: 1px solid var(--finn-border-gold);
   box-shadow:
-    0 1px 2px rgba(3, 8, 18, 0.45),
-    0 18px 40px -18px rgba(3, 8, 18, 0.82),
+    var(--finn-royal-shadow),
     inset 0 1px 0 rgba(243, 216, 127, 0.09);
 }
 
 .topic-card {
-  background: linear-gradient(165deg, rgba(23, 45, 81, 0.94) 0%, rgba(13, 27, 50, 0.98) 100%);
-  border: 1px solid rgba(212, 175, 55, 0.24);
+  background: linear-gradient(165deg, var(--finn-card-grad-a) 0%, var(--finn-card-grad-b) 100%);
+  border: 1px solid var(--finn-border-gold);
   box-shadow:
-    0 1px 2px rgba(3, 8, 18, 0.35),
-    0 10px 24px -12px rgba(3, 8, 18, 0.65),
+    var(--finn-topic-shadow),
     inset 0 1px 0 rgba(243, 216, 127, 0.06);
   transition: transform 0.22s var(--ease-out-expo), border-color 0.2s ease, box-shadow 0.22s var(--ease-out-expo);
 }
@@ -128,7 +200,7 @@ select, option {
   transform: translateY(-3px);
   border-color: rgba(212, 175, 55, 0.66);
   box-shadow:
-    0 20px 40px -16px rgba(3, 8, 18, 0.92),
+    var(--finn-topic-shadow-hover),
     0 0 24px -10px rgba(212, 175, 55, 0.26);
 }
 
@@ -215,7 +287,7 @@ select, option {
 /* ==================== CUSTOM SCROLLBAR & TOAST ==================== */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--finn-canvas); }
-::-webkit-scrollbar-thumb { background: #182F54; border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.22); }
+::-webkit-scrollbar-thumb { background: var(--finn-scroll-thumb); border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.22); }
 ::-webkit-scrollbar-thumb:hover { background: #213E6B; }
 
 @keyframes slideUpToast {
@@ -236,3 +308,86 @@ select, option {
     scroll-behavior: auto !important;
   }
 }
+
+/* =========================================================================
+   LIGHT MODE — GHI ĐÈ CÁC MÀU VIẾT CỨNG (Tailwind slate/emerald/rose/amber, hex tuỳ ý)
+   ========================================================================= */
+html[data-theme="light"] header.sticky { background-color: var(--finn-header-bg) !important; }
+html[data-theme="light"] .text-slate-200 { color: #1E293B; }
+html[data-theme="light"] .text-slate-300 { color: #334155; }
+html[data-theme="light"] .text-slate-400 { color: #475569; }
+html[data-theme="light"] .text-slate-500 { color: #64748B; }
+html[data-theme="light"] .text-emerald-200,
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400 { color: #047857; }
+html[data-theme="light"] .text-rose-200,
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-rose-400,
+html[data-theme="light"] .hover\:text-rose-200:hover { color: #BE123C; }
+html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-300 { color: #B45309; }
+html[data-theme="light"] .text-sky-200,
+html[data-theme="light"] .text-sky-300 { color: #0369A1; }
+html[data-theme="light"] .border-slate-700 { border-color: #CBD5E1; }
+/* Toast/nền tối cố định giữ chữ sáng */
+html[data-theme="light"] .bg-emerald-950\/95, html[data-theme="light"] .bg-rose-950\/95 { color: #fff; }
+/* Thẻ gradient viết cứng (thẻ chủ đề, nút Học tiếp, mặt trước flashcard) */
+html[data-theme="light"] .from-\[\#1F3A66\],
+html[data-theme="light"] .from-\[\#1B3560\],
+html[data-theme="light"] .from-\[\#182F54\] {
+  --tw-gradient-from: var(--finn-card-alt-a) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: var(--finn-card-alt-c) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--finn-card-alt-b) var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+html[data-theme="light"] .shadow-2xl { --tw-shadow-color: rgba(15, 30, 54, 0.18); }
+html[data-theme="light"] .gold-gradient-text {
+  background: linear-gradient(135deg, #B8901F 0%, #9A721E 55%, #7A5A12 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+html[data-theme="light"] footer.bg-\[\#07101E\] { background-color: #EEF2F7; }
+html[data-theme="light"] #finn-splash-screen {
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F8FAFC 62%, #EEF2F7 100%);
+}
+
+/* ==================== NÚT CHUYỂN SÁNG / TỐI ==================== */
+.theme-toggle-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 2rem; width: 2rem; border-radius: 0.6rem;
+  border: 1px solid var(--finn-border-gold);
+  background: var(--finn-surface-1);
+  color: var(--finn-gold-ink);
+  transition: transform 0.2s var(--ease-out-expo), border-color 0.2s ease, background-color 0.25s ease;
+}
+.theme-toggle-btn:hover { border-color: var(--finn-border-gold-strong); }
+.theme-toggle-btn:active { transform: scale(0.94); }
+.theme-toggle-btn .icon-sun { display: none; }
+html[data-theme="dark"] .theme-toggle-btn .icon-sun { display: inline-flex; }
+html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
+
+/* ==================== THANH CHỌN CHƯƠNG TRÌNH (TOEIC / VSTEP) ==================== */
+.program-pill {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  border-radius: 999px; padding: 0.3rem 0.85rem; white-space: nowrap;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+  border: 1px solid var(--finn-border-gold);
+  color: var(--finn-ink-secondary);
+  background: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.program-pill[aria-pressed="true"] {
+  background: linear-gradient(135deg, #F6E08D 0%, #D8B23B 52%, #A67C23 100%);
+  color: #0A1526; border-color: transparent;
+}
+.program-pill[aria-disabled="true"] { opacity: 0.72; cursor: not-allowed; }
+.program-soon-badge {
+  border-radius: 999px; padding: 0.05rem 0.45rem; font-size: 0.6rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: none;
+  border: 1px solid var(--finn-border-gold-strong); color: var(--finn-gold-ink);
+}
+
+/* Thanh mục cấp 2 trên mobile: 3 nút gọn trên một hàng */
+@media (max-width: 767px) {
+  header .main-nav-btn { padding-left: 0.5rem !important; padding-right: 0.5rem !important; gap: 0.35rem !important; white-space: nowrap; }
+}
+html[data-theme="light"] #hero-resume-btn { box-shadow: 0 1px 2px rgba(15, 30, 54, 0.06), 0 14px 30px -18px rgba(15, 30, 54, 0.25); }

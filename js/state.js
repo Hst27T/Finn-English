@@ -1,7 +1,8 @@
 /* =========================================================================
    APPLICATION STATE (BIẾN TRẠNG THÁI DÙNG CHUNG)
    ========================================================================= */
-let mainSection = "vocab"; // "vocab" | "practice" | "account"
+let mainSection = "vocab"; // "vocab" | "practice" | "listening" | "account"
+let currentProgram = DEFAULT_PROGRAM; // "TOEIC" | "VSTEP" (xem PROGRAMS trong config.js)
 let accountActiveTab = "overview"; // "overview" | "history" | "profile"
 
 let allVocab = [];
@@ -56,4 +57,4 @@ let quizCorrect = 0;
 let quizAnswered = false;
 
 // Admin HTML -> CSV Converter State
-let convertedRows = [];
+let convertedRows = [];

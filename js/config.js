@@ -9,6 +9,16 @@ const SUPABASE_ANON_KEY = "sb_publishable_H9bubGB0OsRVV7gnKVSLKQ_U4C9dG2V";
 const TEACHER_EMAILS = ["thinhho004@gmail.com"];
 const DAILY_XP_GOAL = 300; // Mục tiêu luyện tập mỗi ngày
 
+// ==================== CHƯƠNG TRÌNH HỌC (TOEIC / VSTEP) & FEATURE FLAG ====================
+// Bật VSTEP: đổi ENABLE_VSTEP = true và nạp dữ liệu có program = "VSTEP". Không cần sửa lõi.
+const ENABLE_VSTEP = false;
+const DEFAULT_PROGRAM = "TOEIC";
+// sections: các mục cấp 2 (id trùng với switchMainSection) theo thứ tự hiển thị
+const PROGRAMS = {
+  TOEIC: { id: "TOEIC", label: "TOEIC", enabled: true, sections: ["vocab", "practice", "listening"] },
+  VSTEP: { id: "VSTEP", label: "VSTEP", enabled: ENABLE_VSTEP, comingSoonLabel: "Sắp ra mắt", sections: ["listening"] }
+};
+
 // CẤU HÌNH MÙA ĐUA RANK 2 TUẦN (14 NGÀY TỰ ĐỘNG RESET)
 const SEASON_ANCHOR_DATE = "2026-11-23";
 const SEASON_LENGTH_DAYS = 14;
