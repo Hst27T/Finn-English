@@ -494,6 +494,41 @@ async function setStudentRevoked(userId, revoke) {
   }
 }
 
+// Xóa hẳn học viên (tài khoản + hồ sơ + lịch sử) qua hàm SQL admin_delete_student. Không thể khôi phục.
+async function deleteStudentAccount(userId) {
+  if (!supabaseClient || !isTeacherUser()) return;
+  const target = teacherProfiles.find(p => p.id === userId);
+  if (!target) return;
+  if (TEACHER_EMAILS.includes((target.email || "").toLowerCase())) { showToast("Không thể xóa tài khoản Giảng viên.", "error"); return; }
+  const name = target.full_name || target.email || "học viên này";
+  const typed = window.prompt(
+    `XÓA HẲN học viên "${name}" (${target.email || "không có email"})?\n\n` +
+    `Tài khoản đăng nhập, hồ sơ, XP và toàn bộ lịch sử học sẽ bị xóa vĩnh viễn, KHÔNG khôi phục được. ` +
+    `Email này có thể đăng ký lại như người mới.\n\nGõ lại đúng email để xác nhận:`
+  );
+  if (typed === null) return;
+  if (typed.trim().toLowerCase() !== (target.email || "").trim().toLowerCase()) {
+    showToast("Email gõ lại không khớp, đã hủy xóa.", "info");
+    return;
+  }
+  try {
+    const { error } = await supabaseClient.rpc("admin_delete_student", { p_user_id: userId });
+    if (error) throw error;
+    teacherProfiles = teacherProfiles.filter(p => p.id !== userId);
+    teacherLogs = teacherLogs.filter(l => l.user_id !== userId);
+    if (teacherSelectedStudentId === userId) clearTeacherStudentFilter();
+    populateTeacherFilterDropdowns();
+    renderTeacherDashboard();
+    showToast(`🗑 Đã xóa học viên ${name} khỏi hệ thống.`, "success");
+  } catch (err) {
+    console.error("Delete student error:", err);
+    const missing = /admin_delete_student|function|schema cache/i.test(String(err?.message || ""));
+    showToast(missing
+      ? "Chưa có hàm xóa trên Supabase. Hãy chạy file supabase/migrations/20261211_admin_delete_student.sql."
+      : "Không xóa được học viên: " + (err?.message || "lỗi không rõ"), "error");
+  }
+}
+
 function renderTeacherDashboard() {
   renderTeacherStatusChips();
   const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
@@ -572,6 +607,7 @@ function renderTeacherDashboard() {
         accessBtn = `<div class="flex items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', false)" class="${pill} gold-gradient-bg text-[#0A1526] shadow-sm hover:brightness-105 active:scale-95" title="Bấm để mở khóa toàn bộ tài nguyên">⏳ Duyệt ngay</button>${revokeBtn}</div>`;
       }
 
+      const deleteBtn = isRowTeacher ? "" : `<button onclick="event.stopPropagation(); deleteStudentAccount('${idAttr}')" class="${iconBtn} border-slate-500/40 text-slate-400 hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-300" title="Xóa học viên khỏi hệ thống (không khôi phục được)">🗑</button>`;
       const idleText = idleDays === null ? "Chưa học" : idleDays === 0 ? "Hôm nay" : `${idleDays} ngày trước`;
       return `
         <tr onclick="filterLogsByStudent('${escapeHtml(p.id)}', '${escapeHtml(safeName)}')" class="cursor-pointer transition hover:bg-navy-800/70" title="Bấm để xem nhật ký của học viên này">
@@ -583,7 +619,7 @@ function renderTeacherDashboard() {
           <td class="px-3 py-2 whitespace-nowrap">
             <span class="inline-block rounded-lg border border-gold-400/35 bg-gold-400/15 px-2 py-0.5 text-[11px] font-extrabold text-gold-200">${escapeHtml(p.class_code)}</span>
           </td>
-          <td class="px-3 py-2">${accessBtn}</td>
+          <td class="px-3 py-2"><div class="flex items-center gap-1">${accessBtn}${deleteBtn}</div></td>
           <td class="px-3 py-2 text-right whitespace-nowrap">
             <div class="font-display font-black text-emerald-300">${st.seasonXP.toLocaleString("vi-VN")}</div>
             <div class="text-[10px] font-semibold ${rankTier.color}">${rankTier.icon} ${rankTier.name}</div>
