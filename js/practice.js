@@ -1118,7 +1118,7 @@ async function renderPracticeLessonsGrid() {
         ? `<span class="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">✨ Học thử</span>`
         : `<span class="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">🔒 Cần duyệt</span>`;
     } else if (qCount > 0) {
-      badge = `<span class="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">✓ ${qCount} câu</span>`;
+      badge = `<span class="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">✓ Có bài tập</span>`;
     } else if (hasTheory) {
       badge = `<span class="rounded-full border border-sky-400/35 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold text-sky-200">📖 Có lý thuyết</span>`;
     } else {
@@ -1140,10 +1140,10 @@ async function renderPracticeLessonsGrid() {
         </div>
         <div class="mt-5 flex items-center justify-between border-t border-gold-400/15 pt-3.5 text-xs">
           <span class="text-slate-300 font-semibold">
-            ${hasTheory ? "📖 Lý thuyết" : "📘 Giáo trình"} • ✍️ ${qCount} câu
+            ${hasTheory ? "📖 Lý thuyết" : "📘 Giáo trình"}${qCount > 0 ? " • ✍️ Bài tập" : ""}
           </span>
           <span class="font-display font-extrabold ${unlocked && ready ? "text-gold-200 group-hover:translate-x-1 transition-transform" : "text-slate-400"}">
-            ${!unlocked ? "🔒 Đã khóa" : (qCount > 0 ? "Luyện ngay →" : (ready ? "Xem lý thuyết →" : "Sắp mở"))}
+            ${!unlocked ? "🔒 Đã khóa" : (qCount > 0 ? (hasTheory ? "Học & luyện →" : "Luyện ngay →") : (ready ? "Xem lý thuyết →" : "Sắp mở"))}
           </span>
         </div>
       </button>
@@ -1219,9 +1219,8 @@ function openPracticeLesson(lessonId) {
     const lessonMeta = lessonId === "RANDOM" ? null : BOOK_CURRICULUM.find(b => b.id === Number(lessonId));
     saveLastStudyActivity({ type: "practice", lessonId, title: lessonId === "RANDOM" ? "Bài tập Ngẫu nhiên Tổng hợp" : (lessonMeta ? `Bài ${lessonMeta.id}: ${lessonMeta.title.replace(/^BÀI\s*\d+:\s*/i, "")}` : `Bài ${lessonId}`) });
   }
-  activePracticeTab = (lessonId !== "RANDOM" && LESSON_THEORY[lessonId] && allPracticeQuestions.filter(q => Number(q.lesson_id) === Number(lessonId)).length === 0)
-    ? "theory"
-    : "quiz";
+  // Có lý thuyết thì mở lý thuyết trước để học viên ôn lại rồi mới làm bài
+  activePracticeTab = (lessonId !== "RANDOM" && LESSON_THEORY[lessonId]) ? "theory" : "quiz";
 
   const view = document.getElementById("practice-view");
   const headerSec = view.querySelector("section.royal-card");
@@ -1287,7 +1286,7 @@ function renderPracticeWorkspace() {
           </button>
         ` : ""}
         <button onclick="switchPracticeSubTab('quiz')" class="rounded-xl px-4 py-2 text-xs font-extrabold transition ${activePracticeTab === "quiz" ? "gold-gradient-bg text-[#0A1526] shadow" : "border border-gold-400/30 bg-navy-950 text-slate-300 hover:text-gold-200"}">
-          ✍️ Luyện trắc nghiệm (${basePool.length} câu)
+          ✍️ Luyện trắc nghiệm
         </button>
       </div>
     </div>
@@ -1443,7 +1442,7 @@ function openMixedPractice() {
               ${b ? `<span class="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">Tốt nhất ${b.correct}/${b.total}</span>` : ""}
             </div>
             <div class="mt-5 flex items-center justify-between border-t border-gold-400/15 pt-3.5 text-xs">
-              <span class="font-semibold text-slate-300">✍️ ${set.questions.length} câu • nhiều chủ điểm</span>
+              <span class="font-semibold text-slate-300">✍️ Nhiều chủ điểm</span>
               <span class="font-display font-extrabold text-gold-200 transition-transform group-hover:translate-x-1">Làm bài →</span>
             </div>
           </button>`;
@@ -1464,7 +1463,7 @@ function startMixedSet(setId) {
   ws.innerHTML = `
     <div class="royal-card flex flex-wrap items-center gap-3 rounded-2xl p-4 sm:p-5">
       <button onclick="${setId === "WRONG" ? "renderPracticeLessonsGrid()" : "openMixedPractice()"}" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-900/90 px-4 py-2 text-xs sm:text-sm font-bold text-gold-200 transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">${setId === "WRONG" ? "← Danh sách bài" : "← Danh sách bộ"}</button>
-      <h2 class="font-display text-base sm:text-xl font-black text-cream-50">${setId === "WRONG" ? "🔁 Ôn câu đã sai" : "🧩 " + escapeHtml(setId)} • ${set.questions.length} câu</h2>
+      <h2 class="font-display text-base sm:text-xl font-black text-cream-50">${setId === "WRONG" ? "🔁 Ôn câu đã sai" : "🧩 " + escapeHtml(setId)}</h2>
     </div>
     <div class="royal-card rounded-3xl p-5 sm:p-7"><div id="pquiz-body"></div></div>
   `;
@@ -1545,7 +1544,7 @@ function renderTheoryHtml(lessonId, qCount) {
       ${qCount > 0 ? `
         <div class="pt-2 text-center">
           <button onclick="switchPracticeSubTab('quiz')" class="gold-gradient-bg rounded-xl px-6 py-3 text-sm font-extrabold text-[#0A1526] shadow-lg transition hover:brightness-105 active:scale-95">
-            ✍️ Bắt đầu làm bài tập ngay (${qCount} câu) →
+            ✍️ Đã xem xong, làm bài tập →
           </button>
         </div>
       ` : ""}
