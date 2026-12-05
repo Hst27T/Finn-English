@@ -411,6 +411,8 @@
         </div>
       </section>
 
+      <div id="practice-assignments" class="hidden"></div>
+
       <div id="practice-lessons-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
     </div>
 
@@ -1100,6 +1102,7 @@
         <div class="inline-flex flex-wrap self-start rounded-xl border border-gold-400/25 bg-navy-950 p-1 shrink-0">
           <button id="td-tab-students" onclick="switchTeacherTab('students')" class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition">🏆 Học viên &amp; Duyệt</button>
           <button id="td-tab-logs" onclick="switchTeacherTab('logs')" class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition">📝 Nhật ký làm bài</button>
+          <button id="td-tab-assign" onclick="switchTeacherTab('assign')" class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition">📌 Giao bài <span id="td-assign-badge" class="ml-1 hidden rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] text-white"></span></button>
           <button id="td-tab-listening" onclick="switchTeacherTab('listening')" class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition">🎧 Đề Nghe</button>
         </div>
       </div>
@@ -1131,6 +1134,7 @@
         </div>
 
         <div id="td-pane-listening" class="hidden"></div>
+        <div id="td-pane-assign" class="hidden"></div>
 
         <div id="td-pane-logs" class="hidden min-w-[780px]">
           <table class="w-full text-left text-xs sm:text-sm">
@@ -1171,6 +1175,7 @@
   <script src="js/practice.js?v=20261205a"></script>
   <script src="js/account.js?v=20261205a"></script>
   <script src="js/teacher.js?v=20261205a"></script>
+  <script src="js/assignments.js?v=20261205a"></script>
   <script src="js/learning-aids.js?v=20261205a"></script>
   <script src="js/programs.js?v=20261205a"></script>
   <script src="js/listening.js?v=20261205a"></script>
