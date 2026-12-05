@@ -5,6 +5,11 @@ on:
     # Tự động kiểm tra và cập nhật gói học liệu tĩnh mỗi 6 tiếng
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      force_sync:
+        description: "Ép ghi đè dù dữ liệu có dấu hiệu bất thường (chỉ dùng khi chủ ý)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,6 +27,8 @@ jobs:
           node-version: "22"
 
       - name: Fetch latest Vocabulary & Practice Questions from Google Sheets
+        env:
+          FINN_SYNC_FORCE: ${{ inputs.force_sync && '1' || '0' }}
         run: node scripts/sync-sheets-seed.mjs
 
       - name: Commit updated seed bundle if changed

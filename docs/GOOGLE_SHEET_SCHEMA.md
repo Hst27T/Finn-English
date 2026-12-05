@@ -32,3 +32,10 @@ Source Apps Script không nằm trong repo. Dán `apps-script/extension.gs` vào
 
 ## 5. Kiểm tra sau khi nạp
 Chạy Actions → *Sync Google Sheets Seed Data* (hoặc `node scripts/sync-sheets-seed.mjs`): log in số câu từng bài (✓ = 200), số bộ hỗn hợp, và cảnh báo dòng lỗi (answer sai, thiếu option, lesson_id ngoài 1–20, câu trùng, bộ ≠ 20 câu).
+
+## 6. Công cụ kiểm tra (đã thêm vào Sheet)
+- Tab **`_Data_Check`**: đếm số câu từng Bài 1–20 (và easy/medium/hard), cột `kiem_tra_200` báo `OK` / `LECH n` / `CHUA CO`. *Lưu ý: Sheet dùng locale Việt Nam nên công thức phải dùng dấu `;` thay cho `,`.*
+- **Data validation (cảnh báo, không chặn dán dữ liệu)** trên `_Practice_Questions` và `_Mixed_Practice`: `lesson_id` 1–20 (chỉ `_Practice_Questions`), `difficulty` ∈ {easy, medium, hard}, `answer` ∈ {A, B, C, D}. Ô sai hiện dấu cảnh báo.
+
+## 7. Chốt chặn khi sync
+Script **không ghi đè** `data/seed-bundle.js` (và workflow báo đỏ) nếu: một bài đang có ≥ 20 câu bỗng giảm > 20%, tổng câu giảm > 10%, từ vựng giảm > 10%, hoặc > 5% dòng câu hỏi bị lỗi. Chủ ý thay đổi lớn → chạy workflow thủ công với `force_sync = true`. Báo cáo chi tiết hiện ở trang kết quả của lần chạy (Actions → Summary).

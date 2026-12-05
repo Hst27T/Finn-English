@@ -80,6 +80,20 @@ function summarizeByKey(items, keyFn) {
   return counts;
 }
 
+/** Ghi báo cáo vào trang kết quả của GitHub Actions (nếu có). */
+async function writeStepSummary({ lines, theoryIds, mixedCounts, warnings, blockers, bundle }) {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  const md = [
+    "## Báo cáo đồng bộ Google Sheets",
+    `- Từ vựng: **${bundle.vocab.length}** • Câu hỏi: **${bundle.questions.length}** • Bộ hỗn hợp: **${mixedCounts.size}** • Lý thuyết từ Sheet: **${theoryIds.length}** bài`,
+    blockers.length ? "\n### ⛔ Bị chặn\n" + blockers.map((b) => `- ${b}`).join("\n") : "\n✅ Không có dấu hiệu bất thường.",
+    "\n### Số câu theo bài\n```\n" + lines.join("\n") + "\n```",
+    warnings.length ? `\n### ⚠ ${warnings.length} cảnh báo (tối đa 30)\n` + warnings.slice(0, 30).map((w) => `- ${w}`).join("\n") : "",
+  ].join("\n");
+  await fs.appendFile(file, md + "\n", "utf8");
+}
+
 async function main() {
   await fs.mkdir(DATA_DIR, { recursive: true });
 
@@ -121,6 +135,7 @@ async function main() {
   console.log("Phân bổ câu hỏi theo bài (✓ = đủ 200, ≠ = lệch, — = chưa có):\n" + lines.join("\n"));
 
   const warnings = validateQuestions(bundle.questions);
+  const practiceWarnCount = warnings.length;
   const mixedCounts = summarizeByKey(bundle.mixed, (q) => String(q.set_id ?? q.lesson_id ?? "").toUpperCase());
   mixedCounts.forEach((n, code) => {
     if (n !== MIXED_SET_SIZE) warnings.push(`bộ ${code}: có ${n} câu, kỳ vọng ${MIXED_SET_SIZE}`);
@@ -130,6 +145,30 @@ async function main() {
   console.log(`Lý thuyết từ Sheet: ${theoryIds.length} bài (${theoryIds.join(", ") || "không có"}) • Bộ hỗn hợp: ${mixedCounts.size} bộ`);
   if (warnings.length) {
     console.warn(`⚠ ${warnings.length} cảnh báo dữ liệu (hiển thị tối đa 30):\n` + warnings.slice(0, 30).map((w) => "  - " + w).join("\n"));
+  }
+
+  // ---- Chốt chặn: không ghi đè bundle nếu dữ liệu mới có vẻ bị hỏng/mất (ép ghi: FINN_SYNC_FORCE=1) ----
+  const blockers = [];
+  if (prev?.questions?.length) {
+    const prevPer = summarizeByKey(prev.questions, (q) => Number(q.lesson_id));
+    prevPer.forEach((before, id) => {
+      const now = perLesson.get(id) || 0;
+      if (before >= 20 && now < before * 0.8) blockers.push(`Bài ${id}: ${before} → ${now} câu (giảm hơn 20%)`);
+    });
+    if (bundle.questions.length < prev.questions.length * 0.9)
+      blockers.push(`Tổng câu: ${prev.questions.length} → ${bundle.questions.length} (giảm hơn 10%)`);
+  }
+  if (bundle.questions.length > 0 && practiceWarnCount / bundle.questions.length > 0.05)
+    blockers.push(`${practiceWarnCount} cảnh báo trên ${bundle.questions.length} câu (hơn 5% dòng lỗi)`);
+  if (prev?.vocab?.length && bundle.vocab.length < prev.vocab.length * 0.9)
+    blockers.push(`Từ vựng: ${prev.vocab.length} → ${bundle.vocab.length} (giảm hơn 10%)`);
+
+  await writeStepSummary({ lines, theoryIds, mixedCounts, warnings, blockers, bundle });
+
+  if (blockers.length && process.env.FINN_SYNC_FORCE !== "1") {
+    console.error("✗ DỪNG SYNC — dữ liệu mới có dấu hiệu bất thường, KHÔNG ghi đè seed-bundle.js:\n" + blockers.map((b) => "  - " + b).join("\n") +
+      "\nNếu thay đổi này là chủ ý, chạy lại workflow với force_sync=true (hoặc FINN_SYNC_FORCE=1).");
+    process.exit(1);
   }
 
   const bundleJsPath = path.join(DATA_DIR, "seed-bundle.js");

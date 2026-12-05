@@ -15,6 +15,7 @@ let practiceSessionSize = 15;      // 10 | 15 | 20
 let mixedPracticeSets = [];        // [{ id: "MIX-01", questions: [...] }]
 let activeMixedSetId = null;       // "MIX-01" khi đang ở chế độ Luyện tập hỗn hợp
 const MIXED_BEST_KEY = "finn_toeic_mixed_best_v1";
+const WRONG_KEY = "finn_toeic_wrong_v1";   // { [questionId]: timestamp } — câu làm sai, còn cần ôn
 
 let pQuizList = [];
 let pQuizIdx = 0;
@@ -1043,6 +1044,7 @@ async function renderPracticeLessonsGrid() {
       actionBar.className = "mt-4 flex flex-wrap items-center gap-2.5 border-t border-gold-400/15 pt-4";
       headerSec.appendChild(actionBar);
     }
+    const wrongCount = getWrongQuestions().length;
     actionBar.innerHTML = `
       <button onclick="openPracticeLesson('RANDOM')" class="gold-gradient-bg inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0A1526] shadow-lg transition hover:brightness-105 active:scale-95">
         <span>🎲 Luyện ngẫu nhiên tổng hợp</span>
@@ -1050,6 +1052,7 @@ async function renderPracticeLessonsGrid() {
       <button onclick="openMixedPractice()" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/45 bg-navy-900/90 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-gold-200 shadow transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">
         <span>🧩 Luyện tập hỗn hợp (20 câu/bộ)</span>
       </button>
+      ${wrongCount > 0 ? `<button onclick="openWrongReview()" class="inline-flex items-center gap-2 rounded-xl border border-rose-400/45 bg-rose-500/10 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-rose-200 shadow transition hover:bg-rose-500/20 active:scale-95"><span>🔁 Ôn câu đã sai (${wrongCount})</span></button>` : ""}
       <span class="ml-auto text-xs font-semibold text-slate-400">
         Thang thưởng: <strong class="text-emerald-300">+3 XP</strong> (Cơ bản) • <strong class="text-amber-300">+5 XP</strong> (Trung bình) • <strong class="text-rose-300">+8 XP</strong> (Nâng cao)
       </span>
@@ -1301,6 +1304,51 @@ function saveMixedBest(setId, correct, total) {
   } catch (e) {}
 }
 
+/* ==================== ÔN CÂU ĐÃ SAI ==================== */
+function getWrongMap() {
+  try { return JSON.parse(localStorage.getItem(WRONG_KEY) || "{}"); } catch (e) { return {}; }
+}
+function recordPracticeResult(q, isRight) {
+  if (!q || !q.id) return;
+  try {
+    const map = getWrongMap();
+    if (isRight) delete map[q.id]; else map[q.id] = Date.now();
+    localStorage.setItem(WRONG_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+function getWrongQuestions() {
+  const map = getWrongMap();
+  const byId = new Map();
+  allPracticeQuestions.forEach(q => byId.set(q.id, q));
+  mixedPracticeSets.forEach(set => set.questions.forEach(q => byId.set(q.id, q)));
+  return Object.keys(map).sort((a, b) => map[b] - map[a]).map(id => byId.get(id)).filter(Boolean);
+}
+function getMixedSetById(id) {
+  if (id === "WRONG") return { id, questions: getWrongQuestions() };
+  return mixedPracticeSets.find(x => x.id === id);
+}
+function openWrongReview() {
+  if (isStudentRevoked()) { showRevokedNotice(); return; }
+  if (!getWrongQuestions().length) {
+    showToast("Bạn chưa có câu nào cần ôn lại. Hãy làm thêm bài tập nhé!", "info");
+    return;
+  }
+  const view = document.getElementById("practice-view");
+  const headerSec = view.querySelector("section.royal-card");
+  const grid = document.getElementById("practice-lessons-grid");
+  if (headerSec) headerSec.classList.add("hidden");
+  if (grid) grid.classList.add("hidden");
+  let ws = document.getElementById("practice-workspace");
+  if (!ws) {
+    ws = document.createElement("div");
+    ws.id = "practice-workspace";
+    ws.className = "space-y-6";
+    view.appendChild(ws);
+  }
+  ws.classList.remove("hidden");
+  startMixedSet("WRONG");
+}
+
 function openMixedPractice() {
   if (isStudentRevoked()) { showRevokedNotice(); return; }
   if (!hasFullAccess()) {
@@ -1358,17 +1406,17 @@ function openMixedPractice() {
 }
 
 function startMixedSet(setId) {
-  const set = mixedPracticeSets.find(x => x.id === setId);
+  const set = getMixedSetById(setId);
   if (!set) return;
   activeMixedSetId = setId;
   activePracticeLessonId = "MIXED";
   practiceDiffFilter = "ALL";
-  saveLastStudyActivity({ type: "practice", lessonId: "MIXED", title: `Luyện tập hỗn hợp ${setId}` });
+  if (setId !== "WRONG") saveLastStudyActivity({ type: "practice", lessonId: "MIXED", title: `Luyện tập hỗn hợp ${setId}` });
   const ws = document.getElementById("practice-workspace");
   ws.innerHTML = `
     <div class="royal-card flex flex-wrap items-center gap-3 rounded-2xl p-4 sm:p-5">
-      <button onclick="openMixedPractice()" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-900/90 px-4 py-2 text-xs sm:text-sm font-bold text-gold-200 transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">← Danh sách bộ</button>
-      <h2 class="font-display text-base sm:text-xl font-black text-cream-50">🧩 ${escapeHtml(setId)} • ${set.questions.length} câu</h2>
+      <button onclick="${setId === "WRONG" ? "renderPracticeLessonsGrid()" : "openMixedPractice()"}" class="inline-flex items-center gap-2 rounded-xl border border-gold-400/35 bg-navy-900/90 px-4 py-2 text-xs sm:text-sm font-bold text-gold-200 transition hover:border-gold-400 hover:bg-navy-800 active:scale-95">${setId === "WRONG" ? "← Danh sách bài" : "← Danh sách bộ"}</button>
+      <h2 class="font-display text-base sm:text-xl font-black text-cream-50">${setId === "WRONG" ? "🔁 Ôn câu đã sai" : "🧩 " + escapeHtml(setId)} • ${set.questions.length} câu</h2>
     </div>
     <div class="royal-card rounded-3xl p-5 sm:p-7"><div id="pquiz-body"></div></div>
   `;
@@ -1498,12 +1546,12 @@ function startPracticeQuizSession() {
   if (!body) return;
 
   if (activeMixedSetId) {
-    const set = mixedPracticeSets.find(x => x.id === activeMixedSetId);
+    const set = getMixedSetById(activeMixedSetId);
     if (!set || !set.questions.length) {
       body.innerHTML = `<div class="rounded-2xl border border-gold-400/20 bg-navy-950/75 p-10 text-center text-sm text-slate-400">Bộ câu hỏi này chưa có dữ liệu.</div>`;
       return;
     }
-    pQuizList = shuffleArr(set.questions).map(shufflePracticeQuestionOptions);
+    pQuizList = shuffleArr(set.questions).slice(0, activeMixedSetId === "WRONG" ? 20 : undefined).map(shufflePracticeQuestionOptions);
     pQuizIdx = 0; pQuizCorrect = 0; pQuizXpEarned = 0; pQuizAnswered = false;
     renderPracticeQuestion();
     return;
@@ -1586,6 +1634,7 @@ function handlePracticeChoice(btn) {
   const chosen = btn.dataset.letter;
   const isRight = chosen === q.answer;
   const xpGain = getXpPerCorrect(`practice_${q.difficulty}`);
+  recordPracticeResult(q, isRight);
 
   if (isRight) {
     pQuizCorrect++;
@@ -1637,7 +1686,9 @@ async function finishPracticeQuiz() {
   const body = document.getElementById("pquiz-body");
 
   const lessonObj = BOOK_CURRICULUM.find(b => b.id === Number(activePracticeLessonId));
-  const label = activeMixedSetId
+  const label = activeMixedSetId === "WRONG"
+    ? "Ôn câu đã sai"
+    : activeMixedSetId
     ? `Luyện tập hỗn hợp ${activeMixedSetId}`
     : activePracticeLessonId === "RANDOM"
     ? "Bài tập Ngẫu nhiên Tổng hợp"
@@ -1645,7 +1696,7 @@ async function finishPracticeQuiz() {
 
   const actType = practiceDiffFilter === "easy" ? "practice_easy" : (practiceDiffFilter === "hard" ? "practice_hard" : "practice_medium");
   await awardXPAndLog(pQuizXpEarned, actType, label, pQuizCorrect, total);
-  if (activeMixedSetId) saveMixedBest(activeMixedSetId, pQuizCorrect, total);
+  if (activeMixedSetId && activeMixedSetId !== "WRONG") saveMixedBest(activeMixedSetId, pQuizCorrect, total);
 
   body.innerHTML = `
     <div class="mx-auto max-w-xl rounded-3xl border border-gold-400/35 bg-navy-950/90 p-7 text-center space-y-6">
@@ -1671,11 +1722,12 @@ async function finishPracticeQuiz() {
         </div>
       </div>
       <div class="flex flex-wrap justify-center gap-3">
+        ${activeMixedSetId !== "WRONG" && getWrongQuestions().length ? `<button onclick="openWrongReview()" class="rounded-xl border border-rose-400/45 bg-rose-500/10 px-6 py-3 text-sm font-extrabold text-rose-200 hover:bg-rose-500/20">🔁 Ôn câu đã sai (${getWrongQuestions().length})</button>` : ""}
         <button onclick="startPracticeQuizSession()" class="gold-gradient-bg rounded-xl px-6 py-3 text-sm font-extrabold text-[#0A1526] transition hover:brightness-105">
-          ${activeMixedSetId ? "🔁 Làm lại bộ này" : "🔀 Luyện bộ câu hỏi mới (Không lặp)"}
+          ${activeMixedSetId === "WRONG" ? "🔁 Ôn tiếp câu còn sai" : activeMixedSetId ? "🔁 Làm lại bộ này" : "🔀 Luyện bộ câu hỏi mới (Không lặp)"}
         </button>
-        <button onclick="${activeMixedSetId ? "openMixedPractice()" : "renderPracticeLessonsGrid()"}" class="rounded-xl border border-gold-400/30 bg-navy-900 px-6 py-3 text-sm font-bold text-gold-200 hover:bg-navy-800">
-          ${activeMixedSetId ? "← Chọn bộ khác" : "← Chọn bài khác"}
+        <button onclick="${activeMixedSetId && activeMixedSetId !== "WRONG" ? "openMixedPractice()" : "renderPracticeLessonsGrid()"}" class="rounded-xl border border-gold-400/30 bg-navy-900 px-6 py-3 text-sm font-bold text-gold-200 hover:bg-navy-800">
+          ${activeMixedSetId && activeMixedSetId !== "WRONG" ? "← Chọn bộ khác" : "← Chọn bài khác"}
         </button>
       </div>
     </div>
