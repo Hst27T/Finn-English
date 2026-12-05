@@ -213,9 +213,14 @@ function switchTeacherTab(tab) {
     if (btn) btn.className = t === tab ? activeCls : idleCls;
     if (pane) pane.classList.toggle("hidden", t !== tab);
   });
-  // Bộ lọc lớp/đợt chỉ áp dụng cho Học viên & Nhật ký
-  const filters = document.getElementById("td-filters-row");
-  if (filters) filters.classList.toggle("hidden", tab === "listening" || tab === "assign");
+  // Bộ lọc & số liệu nhanh: chỉ hiện ô liên quan tới tab đang xem
+  const noFilter = tab === "listening" || tab === "assign";
+  document.getElementById("td-filters-row")?.classList.toggle("hidden", noFilter);
+  document.getElementById("td-kpi-row")?.classList.toggle("hidden", noFilter);
+  document.querySelectorAll("#td-filters-row [data-scope]").forEach(el => {
+    el.classList.toggle("hidden", !el.dataset.scope.split(" ").includes(tab));
+  });
+  if (!noFilter) renderTeacherDashboard();
   if (tab === "assign" && typeof renderTeacherAssignPane === "function") renderTeacherAssignPane();
   if (tab === "listening" && typeof renderTeacherListeningPane === "function") renderTeacherListeningPane();
 }
@@ -366,8 +371,10 @@ function getFilteredTeacherData() {
 
   const filteredLogs = teacherLogs.filter(l => {
     if (!allowedUserIds.has(l.user_id)) return false;
-    if (selectedTopic !== "ALL" && l.topic !== selectedTopic) return false;
-    if (selectedSkill !== "ALL" && getActivitySkill(l.activity_type) !== selectedSkill) return false;
+    if (teacherActiveTab === "logs") {   // lọc chủ đề/kỹ năng chỉ dành cho Nhật ký, không làm lệch XP ở tab Học viên
+      if (selectedTopic !== "ALL" && l.topic !== selectedTopic) return false;
+      if (selectedSkill !== "ALL" && getActivitySkill(l.activity_type) !== selectedSkill) return false;
+    }
     if (teacherSelectedStudentId && l.user_id !== teacherSelectedStudentId) return false;
     if (selectedSeason !== "ALL_TIME" && l.created_at) {
       const t = new Date(l.created_at).getTime();
@@ -397,6 +404,35 @@ function clearTeacherStudentFilter() {
   banner.classList.add("hidden");
   banner.classList.remove("flex");
   renderTeacherDashboard();
+}
+
+function setTeacherStatusChip(v) {
+  const sel = document.getElementById("teacher-filter-status");
+  if (sel) sel.value = v;
+  renderTeacherDashboard();
+}
+function renderTeacherStatusChips() {
+  const box = document.getElementById("td-status-chips");
+  if (!box) return;
+  const people = teacherProfiles.filter(p => !TEACHER_EMAILS.includes((p.email || "").toLowerCase()));
+  const n = { PENDING: 0, INACTIVE: 0, REVOKED: 0 };
+  people.forEach(p => {
+    const st = getProfileStatus(p);
+    if (st === "pending") n.PENDING++;
+    if (st === "revoked") n.REVOKED++;
+    if (isInactiveStudent(p)) n.INACTIVE++;
+  });
+  const cur = document.getElementById("teacher-filter-status")?.value || "ALL";
+  const chip = (v, label, cnt, warn) => {
+    const on = cur === v;
+    const cls = on ? "gold-gradient-bg text-[#0A1526]"
+      : (warn && cnt ? "border border-amber-400/50 bg-amber-500/15 text-amber-200" : "border border-gold-400/25 bg-navy-950 text-slate-300 hover:text-cream-50");
+    return `<button type="button" onclick="setTeacherStatusChip('${v}')" class="rounded-full px-3 py-1 text-[11px] font-extrabold transition ${cls}">${label}${cnt === null ? "" : ` (${cnt})`}</button>`;
+  };
+  box.innerHTML = chip("ALL", "Tất cả", people.length) + chip("PENDING", "⏳ Chờ duyệt", n.PENDING, true)
+    + chip("APPROVED", "✅ Đã duyệt", people.length - n.PENDING - n.REVOKED)
+    + chip("INACTIVE", `💤 Lâu chưa học (≥ ${TEACHER_INACTIVE_DAYS} ngày)`, n.INACTIVE, true)
+    + (n.REVOKED ? chip("REVOKED", "⛔ Đã hủy", n.REVOKED) : "");
 }
 
 function loadMoreTeacherLogs() {
@@ -459,6 +495,7 @@ async function setStudentRevoked(userId, revoke) {
 }
 
 function renderTeacherDashboard() {
+  renderTeacherStatusChips();
   const { filteredProfiles, filteredLogs, profileMap, selectedSeason } = getFilteredTeacherData();
 
   let pendingCount = 0;
@@ -521,48 +558,50 @@ function renderTeacherDashboard() {
 
       const rowStatus = getProfileStatus(p);
       const idAttr = escapeHtml(p.id);
-      const revokeBtn = `<button onclick="event.stopPropagation(); setStudentRevoked('${idAttr}', true)" class="rounded-lg border border-rose-400/35 bg-transparent px-2 py-1 text-[10px] font-bold text-rose-300 transition hover:bg-rose-500/15" title="Hủy tư cách học viên (chặn học & cộng XP)">⛔ Hủy tư cách</button>`;
+      const pill = "inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition";
+      const iconBtn = "rounded-lg border px-1.5 py-1 text-[11px] leading-none transition";
+      const revokeBtn = `<button onclick="event.stopPropagation(); setStudentRevoked('${idAttr}', true)" class="${iconBtn} border-rose-400/35 text-rose-300 hover:bg-rose-500/15" title="Hủy tư cách (chặn học & cộng XP)">⛔</button>`;
       let accessBtn;
       if (isRowTeacher) {
-        accessBtn = `<span class="inline-block rounded-lg border border-gold-400/40 bg-gold-400/15 px-2.5 py-1 text-[10px] font-extrabold text-gold-200">👑 Giảng viên</span>`;
+        accessBtn = `<span class="${pill} border border-gold-400/40 bg-gold-400/15 text-gold-200">👑 Giảng viên</span>`;
       } else if (rowStatus === "revoked") {
-        accessBtn = `<div class="flex flex-col items-center gap-1"><span class="inline-block rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-[10px] font-extrabold text-rose-300">⛔ Đã hủy</span><button onclick="event.stopPropagation(); setStudentRevoked('${idAttr}', false)" class="gold-gradient-bg rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-[#0A1526] shadow-sm transition hover:brightness-105 active:scale-95" title="Khôi phục tư cách học viên">♻️ Khôi phục</button></div>`;
+        accessBtn = `<div class="flex items-center gap-1"><span class="${pill} border border-rose-400/40 bg-rose-500/15 text-rose-300">⛔ Đã hủy</span><button onclick="event.stopPropagation(); setStudentRevoked('${idAttr}', false)" class="${iconBtn} border-gold-400/40 text-gold-200 hover:bg-gold-400/15" title="Khôi phục tư cách">♻️</button></div>`;
       } else if (rowStatus === "approved") {
-        accessBtn = `<div class="flex flex-col items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', true)" class="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 transition hover:bg-rose-500/20 hover:border-rose-400/40 hover:text-rose-200" title="Bấm để khóa lại quyền truy cập">✅ Đã duyệt</button>${revokeBtn}</div>`;
+        accessBtn = `<div class="flex items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', true)" class="${pill} border border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:bg-rose-500/20 hover:border-rose-400/40 hover:text-rose-200" title="Bấm để khóa lại quyền truy cập">✅ Đã duyệt</button>${revokeBtn}</div>`;
       } else {
-        accessBtn = `<div class="flex flex-col items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', false)" class="gold-gradient-bg rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-[#0A1526] shadow-sm transition hover:brightness-105 active:scale-95" title="Bấm để mở khóa toàn bộ tài nguyên">⏳ Duyệt ngay</button>${revokeBtn}</div>`;
+        accessBtn = `<div class="flex items-center gap-1"><button onclick="event.stopPropagation(); toggleStudentApproval('${idAttr}', false)" class="${pill} gold-gradient-bg text-[#0A1526] shadow-sm hover:brightness-105 active:scale-95" title="Bấm để mở khóa toàn bộ tài nguyên">⏳ Duyệt ngay</button>${revokeBtn}</div>`;
       }
 
+      const idleText = idleDays === null ? "Chưa học" : idleDays === 0 ? "Hôm nay" : `${idleDays} ngày trước`;
       return `
-        <tr onclick="filterLogsByStudent('${escapeHtml(p.id)}', '${escapeHtml(safeName)}')" class="cursor-pointer transition hover:bg-navy-800/70">
-          <td class="px-4 py-3 text-center font-display font-extrabold text-gold-200">${rankIcon}</td>
-          <td class="px-4 py-3">
-            <div class="font-bold text-cream-50">${escapeHtml(safeName)}</div>
-            <div class="text-[11px] text-slate-400">${escapeHtml(p.email || "")}</div>
+        <tr onclick="filterLogsByStudent('${escapeHtml(p.id)}', '${escapeHtml(safeName)}')" class="cursor-pointer transition hover:bg-navy-800/70" title="Bấm để xem nhật ký của học viên này">
+          <td class="px-3 py-2 text-center font-display font-extrabold text-gold-200">${rankIcon}</td>
+          <td class="px-3 py-2">
+            <div class="max-w-[230px] truncate font-bold text-cream-50">${escapeHtml(safeName)}</div>
+            <div class="max-w-[230px] truncate text-[11px] text-slate-400">${escapeHtml(p.email || "")}</div>
           </td>
-          <td class="px-4 py-3">
-            <span class="inline-block rounded-lg border border-gold-400/35 bg-gold-400/15 px-2.5 py-0.5 text-[11px] font-extrabold text-gold-200">${escapeHtml(p.class_code)}</span>
+          <td class="px-3 py-2 whitespace-nowrap">
+            <span class="inline-block rounded-lg border border-gold-400/35 bg-gold-400/15 px-2 py-0.5 text-[11px] font-extrabold text-gold-200">${escapeHtml(p.class_code)}</span>
           </td>
-          <td class="px-4 py-3 text-center">${accessBtn}</td>
-          <td class="px-4 py-3 text-right">
-            <div class="font-display font-black text-emerald-300">${st.seasonXP} XP</div>
+          <td class="px-3 py-2">${accessBtn}</td>
+          <td class="px-3 py-2 text-right whitespace-nowrap">
+            <div class="font-display font-black text-emerald-300">${st.seasonXP.toLocaleString("vi-VN")}</div>
             <div class="text-[10px] font-semibold ${rankTier.color}">${rankTier.icon} ${rankTier.name}</div>
           </td>
-          <td class="px-4 py-3 text-right font-display font-black text-gold-200">${p.total_xp || 0} XP</td>
-          <td class="px-4 py-3 text-center font-bold text-amber-300">🔥 ${p.streak_days || 0}</td>
-          <td class="px-4 py-3 text-center" title="${escapeHtml(countTooltip)}">
+          <td class="px-3 py-2 text-right whitespace-nowrap font-display font-black text-gold-200">${(p.total_xp || 0).toLocaleString("vi-VN")}</td>
+          <td class="px-3 py-2 text-center whitespace-nowrap font-bold text-amber-300">${p.streak_days || 0}</td>
+          <td class="px-3 py-2 text-center whitespace-nowrap" title="${escapeHtml(countTooltip)}">
             <div class="font-bold text-cream-50">${st.realCount}</div>
-            <div class="text-[10px] text-slate-400 whitespace-nowrap">${skillLine}</div>
-            ${st.fcCount > 0 ? `<div class="text-[10px] text-slate-500">+${st.fcCount} thẻ cũ</div>` : ""}
+            <div class="text-[10px] text-slate-400">${skillLine}</div>
           </td>
-          <td class="px-4 py-3 text-center">
+          <td class="px-3 py-2 text-center whitespace-nowrap">
             ${userAcc !== null
-              ? `<span class="rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${userAcc >= 75 ? "bg-emerald-500/20 text-emerald-300" : userAcc >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${userAcc}%</span>`
+              ? `<span class="rounded-lg px-2 py-0.5 text-xs font-extrabold ${userAcc >= 75 ? "bg-emerald-500/20 text-emerald-300" : userAcc >= 50 ? "bg-amber-500/20 text-amber-200" : "bg-rose-500/20 text-rose-300"}">${userAcc}%</span>`
               : `<span class="text-xs text-slate-500">—</span>`}
           </td>
-          <td class="px-4 py-3 text-right text-xs ${inactive ? "text-rose-300" : "text-slate-400"}">
-            ${escapeHtml(lastStr)}
-            ${inactive ? `<div class="text-[10px] font-extrabold">⚠ ${idleDays === null ? "Chưa học" : `${idleDays} ngày chưa học`}</div>` : ""}
+          <td class="px-3 py-2 text-right whitespace-nowrap text-[11px] ${inactive ? "text-rose-300" : "text-slate-400"}">
+            <div>${escapeHtml(lastStr)}</div>
+            <div class="${inactive ? "font-extrabold" : "text-slate-500"}">${inactive ? "⚠ " : ""}${idleText}</div>
           </td>
         </tr>
       `;
