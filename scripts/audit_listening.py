@@ -26,7 +26,7 @@ from dictation_holes import format_lines, strip_holes  # noqa: E402
 from listening_common import CSV_NAME, configure_stdout, find_test_dirs, load_env, natural_key, question_numbers_list, read_csv, row_part  # noqa: E402
 from publish_listening_set import (  # noqa: E402
     AUDIO_COLS, REPO_ROOT, FileIndex, apply_question_fix, build_questions, fill_question_numbers, guess_audio_by_number, guess_image,
-    load_json_file, media_files, names_from_folder, first_value,
+    load_json_file, media_files, names_from_folder, first_value, strip_next_lead,
 )
 
 EXPECT = {1: 6, 2: 25, 3: 13, 4: 10}
@@ -155,7 +155,7 @@ def local_tests(root: Path, with_dur: bool):
                          "audio": rel or ((r.get("audio_url") or "").startswith("http") and r["audio_url"]),
                          "dur": duration(test_dir / rel) if (with_dur and rel) else None,
                          "image": img or ((r.get("image_url") or "").startswith("http") and r["image_url"]),
-                         "text": format_lines(raw, part), "questions": qs})
+                         "text": format_lines(strip_next_lead(raw, qn), part), "questions": qs})
         yield f"{test_set} / {test_id}", segs
 
 

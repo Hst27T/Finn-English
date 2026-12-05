@@ -108,6 +108,8 @@ Khi đẩy lên, script tự đục lỗ 50–65% từ khóa. Không đục lỗ
 | `py scripts\audit_listening.py --db` | Kiểm tra dữ liệu đang có trên web (Supabase) |
 | `py scripts\publish_listening_set.py "<thư mục>" --skip-upload` | Chỉ cập nhật Supabase (không upload lại MP3/ảnh) |
 | `py scripts\recut_part1.py --audio "<đề nguyên.mp3>" --words "<cache whisper_full.json>" --out "<Test>"` | Cắt lại Part 1 từ file nghe nguyên đề: giữ lời dẫn, cắt đuôi ngay sau (D). Bản cũ được giữ ở `_backup_part1\` |
+| `py scripts\fix_tail_bleed.py "<thư mục>"` | Rà đuôi TỪNG clip (đo khoảng lặng riêng mỗi file): clip dính lời dẫn câu sau ("Number 4") hoặc bị cắt giữa câu (phần cuối nằm ở đầu clip sau). Mặc định chỉ xem trước và ghi `tail_report.txt`; `--apply` để cắt (bản gốc ở `_backup_tail\`) |
+| | Thư mục bắt đầu bằng `_` (`_backup_part1`, `_backup_tail`, `_fixed`…) không được upload và không được nhận làm audio |
 | `py scripts\delete_r2_prefix.py --test-set "<bộ đề>"` | Xem trước các file của một bộ đề trên R2. Thêm `--yes --confirm "<bộ đề>"` để xóa thật. Không bao giờ xóa được ETS 2023/2024/2026 |
 
 - Khóa an toàn: tổng MP3 và ảnh vượt 2 GB thì script tự dừng; khi đó đẩy từng Test một.

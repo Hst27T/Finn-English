@@ -27,6 +27,8 @@ build_split_test), hoặc Test đã có data.csv; rồi audit_listening (dừng 
 - ETS 2026: giữ nguyên MP3 tách sẵn (có lời dẫn), transcript/đáp án/câu hỏi từ TRANSCRIPT.pdf + LISTENING.pdf.
 - ETS 2023 Part 1 cắt lại bằng `recut_part1.py` (giữ lời dẫn "Number X", dừng ~0,45 s sau (D)); text Part 1 trong
   `transcript.json`. Test 02 có `answers.json` (đáp án đọc từ sách). `questions_fix.json` = câu hỏi/lựa chọn sửa tay.
+- Rà đuôi mọi clip: `scripts/fix_tail_bleed.py` (dính "Number N" câu sau / cắt giữa câu; mặc định xem trước, `--apply` cắt,
+  bản gốc `_backup_tail/`). Thư mục `_…` trong Test không được upload. `strip_next_lead` bỏ lời dẫn câu sau dính đuôi transcript.
 - Xóa bộ đề: `supabase/manual/delete_ets_2021.sql` + `scripts/delete_r2_prefix.py` (mặc định chỉ xem trước).
 - Kiểm tra dữ liệu trên web: `py scripts/audit_listening.py --db` (54 đoạn/đề, đáp án, lựa chọn, ảnh, đuôi transcript).
 

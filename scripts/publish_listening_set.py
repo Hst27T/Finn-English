@@ -55,7 +55,9 @@ def fmt_size(n: float) -> str:
 
 
 def media_files(test_dir: Path) -> list[Path]:
-    files = [p for p in test_dir.rglob("*") if p.is_file() and p.suffix.lower() in AUDIO_EXTS]
+    # bỏ thư mục phụ bắt đầu bằng "_" (_backup_part1, _backup_tail, _fixed…): không upload, không nhận nhầm audio
+    files = [p for p in test_dir.rglob("*") if p.is_file() and p.suffix.lower() in AUDIO_EXTS
+             and not any(x.startswith("_") for x in p.relative_to(test_dir).parts[:-1])]
     img_dir = test_dir / "images"
     if img_dir.is_dir():
         files += [p for p in img_dir.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXTS]
@@ -248,10 +250,26 @@ def build_questions(row: dict) -> list[dict]:
     return out
 
 
+def strip_next_lead(text: str, qn: str) -> str:
+    """Bỏ lời dẫn câu KẾ TIẾP Whisper ghi dính ở đuôi ("…out of a tunnel number Number 4.", "…stacked, Number")."""
+    nums = [int(x) for x in re.findall(r"\d+", qn)]
+    if not nums:
+        return text
+    nxt = nums[-1] + 1
+    t = re.sub(rf"[\s,.]*(?:\bnumber\s+)?\b(?:number|questions?)\s+(?:{nxt}|{NUM_WORD.get(nxt, '@@')})\b[^\n]{{0,80}}$", ".",
+               text.rstrip(), flags=re.I)
+    t = re.sub(r"[\s,]*\bnumber[.,]?$", ".", t, flags=re.I)
+    return re.sub(r"\.\.$", ".", t)
+
+
+NUM_WORD = {i: w for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
 def dictation_for(row: dict, part: int, transcripts: dict, keep_holes: bool, seed: str) -> str | None:
     """transcript.json (nếu có câu này) > cột dictation_text. Ngắt dòng theo Part rồi đục lỗ (trừ --keep-holes)."""
     raw = transcripts.get((row.get("question_numbers") or "").strip())
     raw = raw if isinstance(raw, str) and raw.strip() else (row.get("dictation_text") or "")
+    raw = strip_next_lead(raw, row.get("question_numbers") or "")
     text = format_lines(raw, part)
     if not text:
         return None
