@@ -132,3 +132,9 @@ const SAMPLE_VOCAB = [
     notes: "• TOEIC Bẫy Giới Từ Cực Nặng: comply là nội động từ, BẮT BUỘC đi với giới từ WITH."
   }
 ];
+
+// Nhóm lớp dùng nhanh khi Giảng viên giao bài (chọn 1 lần là tick đủ các lớp trong nhóm).
+const ASSIGN_GROUPS = [
+  { label: "Lớp T16", classes: ["T16"] },
+  { label: "Nhóm luyện đề (T12 + T15)", classes: ["T12", "T15"] }
+];
